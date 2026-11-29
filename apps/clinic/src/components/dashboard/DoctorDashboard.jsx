@@ -3,7 +3,7 @@ import { Routes, Route, useNavigate } from 'react-router-dom';
 import { visitService } from '../../services/visitService';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../components/common/ToastNotification';
-import { getGreeting, formatDateFull, formatRupiah, formatDoctorName } from '../../utils/dateUtils';
+import { getGreeting, formatDateFull, formatDoctorName, formatLocalISO } from '../../utils/dateUtils';
 import PageTransition from '../common/PageTransition';
 import StandarStat from '../ui/StatCard';
 import { Calendar, Users, FileText, Clock, CheckCircle, ArrowRight, Stethoscope, RefreshCw, Activity, TrendingUp } from 'lucide-react';
@@ -35,9 +35,30 @@ const StatCard = ({ label, value, valueColor, loading, subtitle, trend, trendLab
   <StandarStat label={label} value={value} hint={subtitle} tone={nadaDari(valueColor)} loading={loading} trend={trend} trendLabel={trendLabel} />
 );
 
+export function buildLast7DaysSeries(visits = [], baseDate = new Date()) {
+  const counts = new Map();
+  for (const v of visits || []) {
+    if (!v || v.status === 'cancelled' || !v.tanggal_kunjungan) continue;
+    const key = String(v.tanggal_kunjungan).slice(0, 10);
+    counts.set(key, (counts.get(key) || 0) + 1);
+  }
+  const series = [];
+  for (let offset = 6; offset >= 0; offset -= 1) {
+    const d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() - offset);
+    const iso = formatLocalISO(d);
+    series.push({
+      tanggal: iso,
+      label: d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }),
+      pasien: counts.get(iso) || 0,
+    });
+  }
+  return series;
+}
+
 // ─── MAIN ─────────────────────────────────────────────────────────────────────
 const DoctorDashboard = () => {
   const [todayVisits, setTodayVisits] = useState([]);
+  const [weeklyVisits, setWeeklyVisits] = useState([]);
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState(null);
   const { userProfile } = useAuth();
@@ -46,18 +67,38 @@ const DoctorDashboard = () => {
 
   const loadTodayVisits = useCallback(async () => {
     setLoading(true);
-    const { success, data } = await visitService.getTodayVisits();
-    if (success) {
+    const now = new Date();
+    const start7 = formatLocalISO(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6));
+    const endToday = formatLocalISO(now);
+    const dokterIdFilter = userProfile?.role === 'dokter' ? userProfile.id : undefined;
+
+    const [todayRes, weekRes] = await Promise.all([
+      visitService.getTodayVisits(),
+      visitService.getAllVisitsWithPayments({
+        dokterIdFilter,
+        dateFrom: start7,
+        dateTo: endToday,
+        page: 1,
+        limit: 200,
+      }),
+    ]);
+
+    if (todayRes.success) {
       // Sort by jam_kunjungan
-      const sorted = (data || []).sort((a, b) => {
+      const sorted = (todayRes.data || []).sort((a, b) => {
         const ta = a.jam_kunjungan || '00:00';
         const tb = b.jam_kunjungan || '00:00';
         return ta.localeCompare(tb);
       });
       setTodayVisits(sorted);
     }
+    if (weekRes.success) {
+      setWeeklyVisits(weekRes.data || []);
+    } else {
+      setWeeklyVisits([]);
+    }
     setLoading(false);
-  }, []);
+  }, [userProfile?.id, userProfile?.role]);
 
   useEffect(() => { loadTodayVisits(); }, [loadTodayVisits]);
 
@@ -82,11 +123,8 @@ const DoctorDashboard = () => {
   const completed = todayVisits.filter((v) => v.status === 'completed').length;
   const pending   = todayVisits.filter((v) => v.status !== 'completed' && v.status !== 'cancelled').length;
 
-  // Sparkline last-7-days mock from today's count (will be real if data exists)
-  const sparkData = Array.from({ length: 7 }, (_, i) => ({
-    day: i + 1,
-    pasien: Math.max(0, todayVisits.length - (6 - i) * 0 + 0), // placeholder shape
-  }));
+  const sparkData = buildLast7DaysSeries(weeklyVisits);
+  const total7Hari = sparkData.reduce((sum, item) => sum + item.pasien, 0);
 
   return (
     <Routes>
@@ -248,30 +286,38 @@ const DoctorDashboard = () => {
           {/* ── Bottom Row ───────────────────────────────────────── */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
 
-            {/* Pasien Bulan Ini + Sparkline */}
+            {/* Pasien 7 Hari Terakhir + Sparkline */}
             <div className="glass-panel p-5">
               <div className="flex items-center gap-2 mb-1">
                 <TrendingUp size={18} className="text-[var(--color-accent)]" />
-                <h3 className="font-semibold text-gray-900 dark:text-gray-100">Pasien Bulan Ini</h3>
+                <h3 className="font-semibold text-gray-900 dark:text-gray-100">Pasien 7 Hari Terakhir</h3>
               </div>
-              <p className="text-4xl font-semibold text-[var(--color-accent)] mb-3">{todayVisits.length}</p>
-              <p className="text-xs text-gray-400 dark:text-gray-500 mb-3">Hari ini · data real-time</p>
-              <ResponsiveContainer width="100%" height={60}>
-                <BarChart data={sparkData} margin={{ top: 0, right: 0, left: -30, bottom: 0 }}>
-                  <Bar dataKey="pasien" fill="var(--color-accent)" radius={[3, 3, 0, 0]} maxBarSize={16} />
-                  <XAxis hide />
-                  <YAxis hide />
-                  <Tooltip
-                    content={({ active, payload }) =>
-                      active && payload?.length ? (
-                        <div className="bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-lg shadow px-2 py-1 text-xs">
-                          {payload[0].value} pasien
-                        </div>
-                      ) : null
-                    }
-                  />
-                </BarChart>
-              </ResponsiveContainer>
+              <p className="text-4xl font-semibold text-[var(--color-accent)] mb-1">{loading ? '—' : total7Hari}</p>
+              <p className="text-xs text-gray-400 dark:text-gray-500 mb-3">7 hari terakhir · kunjungan aktual</p>
+              {loading ? (
+                <div className="h-[60px] rounded-lg bg-gray-100 dark:bg-gray-800 animate-pulse" />
+              ) : total7Hari === 0 ? (
+                <div className="h-[60px] flex items-center justify-center rounded-lg border border-dashed border-gray-200 dark:border-gray-700 text-xs text-gray-400 dark:text-gray-500">
+                  Belum ada kunjungan dalam 7 hari terakhir
+                </div>
+              ) : (
+                <ResponsiveContainer width="100%" height={60}>
+                  <BarChart data={sparkData} margin={{ top: 0, right: 0, left: -30, bottom: 0 }}>
+                    <Bar dataKey="pasien" fill="var(--color-accent)" radius={[3, 3, 0, 0]} maxBarSize={16} />
+                    <XAxis hide dataKey="label" />
+                    <YAxis hide allowDecimals={false} />
+                    <Tooltip
+                      content={({ active, payload }) =>
+                        active && payload?.length ? (
+                          <div className="bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-lg shadow px-2 py-1 text-xs">
+                            {payload[0].payload.label}: {payload[0].value} pasien
+                          </div>
+                        ) : null
+                      }
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
             </div>
 
             {/* Quick Actions */}
