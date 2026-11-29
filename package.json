@@ -43,7 +43,8 @@
     "check:functions": "bash scripts/check-edge-functions.sh",
     "sbom": "npx -y @cyclonedx/cyclonedx-npm@4 --omit dev --output-format JSON --output-file docs/keamanan/sbom/dentiva-sbom.cdx.json",
     "db:keamanan-k1": "node --test supabase/tests/agent/keamanan-k1.test.mjs",
-    "db:fase1": "node --test supabase/tests/agent/fase1-consent-foto.test.mjs"
+    "db:fase1": "node --test supabase/tests/agent/fase1-consent-foto.test.mjs",
+    "db:fase2": "node --test supabase/tests/agent/fase2-rencana-cicilan.test.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.3.0",
