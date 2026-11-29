@@ -56,6 +56,16 @@ jobs:
         run: npm run db:kode-klinik
       - name: Uji recall WhatsApp otomatis (PGlite)
         run: npm run db:recall-wa
+      - name: Uji penguatan keamanan K1 (PGlite)
+        run: npm run db:keamanan-k1
+      - name: Uji Fase 1 — informed consent v2 & foto klinis (PGlite)
+        run: npm run db:fase1
+      - name: Uji Fase 2 — rencana perawatan bertahap & cicilan (PGlite)
+        run: npm run db:fase2
+      - name: Uji Fase 3 — order laboratorium gigi (PGlite)
+        run: npm run db:fase3
+      - name: Uji Fase 4 — penggajian & fee staf (PGlite)
+        run: npm run db:fase4
 
       - name: Denti Agen — evaluasi percakapan (skrip, tanpa jaringan) + uji penilai
         run: |
