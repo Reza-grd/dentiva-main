@@ -439,7 +439,7 @@ begin
   end if;
 
   -- F3 · Tentukan jendela waktu shift agar shift sore tidak menghitung ulang uang shift pagi.
-  select max(cs.closed_at)
+  select max(coalesce(cs.window_end, cs.closed_at))
   into v_prev_closed_at
   from public.cashier_shifts cs
   where cs.clinic_id = cid
@@ -699,9 +699,34 @@ begin
     raise exception 'Termin cicilan sudah lunas atau dibatalkan' using errcode = '22023';
   end if;
 
-  v_sisa_inst := greatest(v_inst.amount_due_idr - v_inst.amount_paid_idr, 0)::numeric(14,2);
+  -- Termin harus milik pasien yang sama dengan tagihan dan paketnya masih aktif.
+  if not exists (
+    select 1 from public.treatment_plan_cases c
+    where c.id = v_inst.case_id
+      and c.clinic_id = cid
+      and c.patient_id is not distinct from v_pay.patient_id
+      and c.status in ('disetujui', 'berjalan')
+  ) then
+    raise exception 'Termin bukan milik pasien tagihan ini atau paket perawatan tidak aktif' using errcode = '22023';
+  end if;
+
+  if p_amount_idr > coalesce(v_pay.total_bayar, 0) then
+    raise exception 'Nominal klaim (Rp %) melebihi total tagihan (Rp %)', p_amount_idr, v_pay.total_bayar using errcode = '22023';
+  end if;
+
+  -- Sisa termin dikurangi klaim aktif dari tagihan LAIN (klaim tagihan ini akan ditimpa).
+  v_sisa_inst := greatest(
+    v_inst.amount_due_idr - v_inst.amount_paid_idr - coalesce((
+      select sum(pic.amount_idr)
+      from public.payment_installment_claims pic
+      join public.payments pm on pm.id = pic.payment_id
+      where pic.installment_id = p_installment_id
+        and pic.payment_id <> p_payment_id
+        and pic.clinic_id = cid
+        and pm.status_pembayaran in ('pending', 'partial')
+    ), 0), 0)::numeric(14,2);
   if p_amount_idr > v_sisa_inst then
-    raise exception 'Nominal klaim (Rp %) melebihi sisa termin (Rp %)', p_amount_idr, v_sisa_inst using errcode = '22023';
+    raise exception 'Nominal klaim (Rp %) melebihi sisa termin yang belum ditagihkan (Rp %)', p_amount_idr, v_sisa_inst using errcode = '22023';
   end if;
 
   insert into public.payment_installment_claims (

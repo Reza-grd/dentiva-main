@@ -643,6 +643,26 @@ test("F2 · tagihan pending berisi termin Rp1.500.000 tidak dihitung ganda di re
   assert.equal(claimRes.status, "aktif");
   assert.equal(n(claimRes.amount_idr), 1500000);
 
+  // Validasi: klaim melebihi sisa termin ditolak; tagihan pasien lain ditolak
+  await rejects(
+    asUser(F2R, () => one("select public.klaim_termin_tagihan($1, $2, 1600000)", [payPending.id, inst.id])),
+    /melebihi/
+  );
+  const F2Q = "f2000000-0000-4000-8000-0000000000e9";
+  await db.query(
+    "insert into public.patients (id, no_rm, nama_lengkap, clinic_id) values ($1, 'RM-F2B', 'Pasien F2 Lain', $2)",
+    [F2Q, F2C]
+  );
+  const payLain = await buatPayment({
+    clinicId: F2C, patientId: F2Q, totalBayar: 500000, jumlahBayar: 0, status: "pending",
+    tanggal: "2026-12-15T05:00:00Z", processedBy: F2R,
+  });
+  await rejects(
+    asUser(F2R, () => one("select public.klaim_termin_tagihan($1, $2, 100000)", [payLain.id, inst.id])),
+    /bukan milik pasien/
+  );
+  await db.query("update public.payments set status_pembayaran = 'cancelled' where id = $1", [payLain.id]);
+
   // Total piutang TIDAK boleh menjadi Rp3.000.000, tetap Rp1.500.000!
   const arSetelahKlaim = await asUser(F2R, () =>
     one("select public.report_ar_aging('2026-12-20'::date) r").then((x) => x.r)
