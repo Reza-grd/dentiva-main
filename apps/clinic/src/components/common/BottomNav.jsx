@@ -14,38 +14,38 @@ import { useAuth } from "../../contexts/AuthContext";
  * BottomNav — Mobile navigation bar for screen widths < 768px (md breakpoint).
  * Uses env(safe-area-inset-bottom) for notched mobile devices (iOS/Android).
  */
+export function getBottomNavItems(role = "admin") {
+  const baseUrl = `/${role}`;
+  switch (role) {
+    case "dokter":
+      return [
+        { icon: LayoutDashboard, label: "Beranda", path: baseUrl },
+        { icon: Calendar, label: "Jadwal", path: `${baseUrl}/jadwal` },
+        { icon: Users, label: "Pasien", path: "/pasien" },
+        { icon: FileText, label: "EMR", path: `${baseUrl}/rekam-medis` },
+      ];
+    case "resepsionis":
+      return [
+        { icon: LayoutDashboard, label: "Beranda", path: baseUrl },
+        { icon: Users, label: "Pasien", path: "/pasien" },
+        { icon: Calendar, label: "Jadwal", path: `${baseUrl}/jadwal` },
+        { icon: DollarSign, label: "Kasir", path: `${baseUrl}/pembayaran` },
+      ];
+    default: // admin
+      return [
+        { icon: LayoutDashboard, label: "Beranda", path: baseUrl },
+        { icon: Calendar, label: "Jadwal", path: `${baseUrl}/jadwal-dokter` },
+        { icon: DollarSign, label: "Keuangan", path: `${baseUrl}/laporan` },
+        { icon: Settings, label: "Pengaturan", path: `${baseUrl}/pengaturan` },
+      ];
+  }
+}
+
 export default function BottomNav() {
   const { userProfile } = useAuth();
   const role = userProfile?.role || "admin";
 
-  const getNavItems = () => {
-    const baseUrl = `/${role}`;
-    switch (role) {
-      case "dokter":
-        return [
-          { icon: LayoutDashboard, label: "Beranda", path: baseUrl },
-          { icon: Calendar, label: "Jadwal", path: `${baseUrl}/jadwal` },
-          { icon: Users, label: "Pasien", path: "/pasien" },
-          { icon: FileText, label: "EMR", path: `${baseUrl}/rekam-medis` },
-        ];
-      case "resepsionis":
-        return [
-          { icon: LayoutDashboard, label: "Beranda", path: baseUrl },
-          { icon: Users, label: "Pasien", path: "/pasien" },
-          { icon: Calendar, label: "Jadwal", path: `${baseUrl}/jadwal` },
-          { icon: DollarSign, label: "Kasir", path: `${baseUrl}/pembayaran` },
-        ];
-      default: // admin
-        return [
-          { icon: LayoutDashboard, label: "Beranda", path: baseUrl },
-          { icon: Calendar, label: "Jadwal", path: `${baseUrl}/jadwal` },
-          { icon: DollarSign, label: "Keuangan", path: `${baseUrl}/pembayaran` },
-          { icon: Settings, label: "Pengaturan", path: `${baseUrl}/pengaturan` },
-        ];
-    }
-  };
-
-  const navItems = getNavItems();
+  const navItems = getBottomNavItems(role);
 
   return (
     <nav
