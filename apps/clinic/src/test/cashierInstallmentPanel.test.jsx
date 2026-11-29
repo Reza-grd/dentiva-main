@@ -111,6 +111,40 @@ describe('B3-4 · CashierInstallmentPanel (Kasir)', () => {
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
+  it('menonaktifkan tombol Bayar Termin saat pembayaran sudah lunas/terkunci namun Alokasikan ulang tetap aktif (A1)', async () => {
+    const onSelect = vi.fn();
+    const onRetry = vi.fn();
+    render(
+      <CashierInstallmentPanel
+        patientId="pat-1"
+        isPaymentLocked
+        onSelectInstallment={onSelect}
+        failedAllocation={{
+          installmentId: 'inst-2',
+          paymentId: 'pay-paid-1',
+          amountIdr: 2000000,
+          label: 'Termin 2',
+          error: 'Timeout jaringan saat alokasi',
+        }}
+        onRetryAllocation={onRetry}
+      />
+    );
+
+    expect(
+      await screen.findByText(/Pembayaran kunjungan ini sudah lunas\. Tagihkan termin pada kunjungan berikutnya\./i)
+    ).toBeInTheDocument();
+
+    const payBtn = screen.getByRole('button', { name: /Bayar Termin/i });
+    expect(payBtn).toBeDisabled();
+    fireEvent.click(payBtn);
+    expect(onSelect).not.toHaveBeenCalled();
+
+    const retryBtn = screen.getByRole('button', { name: /Alokasikan ulang/i });
+    expect(retryBtn).not.toBeDisabled();
+    fireEvent.click(retryBtn);
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
   it('memungkinkan batalkan alokasi dari riwayat dengan alasan wajib >= 5 karakter', async () => {
     render(<CashierInstallmentPanel patientId="pat-1" />);
 

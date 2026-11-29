@@ -927,6 +927,7 @@ const PaymentForm = () => {
       {userProfile?.role === 'resepsionis' && (visit?.patient_id || visit?.patient?.id) && (
         <CashierInstallmentPanel
           patientId={visit?.patient_id || visit?.patient?.id}
+          isPaymentLocked={isLocked}
           selectedInstallment={selectedInstallment}
           onSelectInstallment={handleSelectInstallment}
           onClearInstallment={handleClearInstallment}

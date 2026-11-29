@@ -37,6 +37,7 @@ const formatTanggal = (iso) => {
  */
 export default function CashierInstallmentPanel({
   patientId,
+  isPaymentLocked = false,
   selectedInstallment = null,
   onSelectInstallment,
   onClearInstallment,
@@ -100,6 +101,7 @@ export default function CashierInstallmentPanel({
   }, [loadPlans, refreshKey]);
 
   const handleApplyToBill = (plan, inst) => {
+    if (isPaymentLocked) return;
     const sisaTermin = Math.max(0, (Number(inst.amount_due_idr) || 0) - (Number(inst.amount_paid_idr) || 0));
     const nominal = Math.round(Number(draftAmountByInst[inst.id]) || 0);
     if (nominal <= 0) {
@@ -172,7 +174,7 @@ export default function CashierInstallmentPanel({
             </p>
           </div>
         </div>
-        {selectedInstallment && (
+        {selectedInstallment && !isPaymentLocked && (
           <button
             type="button"
             onClick={onClearInstallment}
@@ -182,6 +184,16 @@ export default function CashierInstallmentPanel({
           </button>
         )}
       </div>
+
+      {/* Info bila pembayaran kunjungan sudah lunas/terkunci (A1) */}
+      {isPaymentLocked && (
+        <div
+          role="status"
+          className="p-3 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-300 font-medium"
+        >
+          Pembayaran kunjungan ini sudah lunas. Tagihkan termin pada kunjungan berikutnya.
+        </div>
+      )}
 
       {/* Banner Retry bila alokasi RPC gagal setelah pembayaran lunas */}
       {failedAllocation && (
@@ -292,6 +304,7 @@ export default function CashierInstallmentPanel({
                                 max={sisaTermin}
                                 step="1000"
                                 aria-label={`Nominal ${inst.label}`}
+                                disabled={isPaymentLocked}
                                 value={draftAmountByInst[inst.id] ?? sisaTermin}
                                 onChange={(e) =>
                                   setDraftAmountByInst((prev) => ({
@@ -299,12 +312,13 @@ export default function CashierInstallmentPanel({
                                     [inst.id]: Number(e.target.value) || 0,
                                   }))
                                 }
-                                className="glass-input w-28 px-2 py-1 rounded-lg text-xs"
+                                className="glass-input w-28 px-2 py-1 rounded-lg text-xs disabled:opacity-50 disabled:cursor-not-allowed"
                               />
                               <button
                                 type="button"
+                                disabled={isPaymentLocked}
                                 onClick={() => handleApplyToBill(plan, inst)}
-                                className={`px-3 py-1.5 rounded-lg font-semibold flex items-center gap-1 transition-colors ${
+                                className={`px-3 py-1.5 rounded-lg font-semibold flex items-center gap-1 transition-colors disabled:opacity-45 disabled:cursor-not-allowed ${
                                   isSelected
                                     ? 'bg-emerald-600 text-white'
                                     : 'bg-[var(--color-accent)] hover:bg-[var(--color-accent-secondary)] text-white'
