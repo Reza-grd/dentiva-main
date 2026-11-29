@@ -3,6 +3,29 @@ import { Upload, X, Image as ImageIcon, FileText, Loader2, Camera, Info, ZoomIn 
 import { mediaService } from '../../services/mediaService';
 import { useToast } from '../common/ToastNotification';
 import ImageViewer from '../common/ImageViewer';
+import { formatLocalISO } from '../../utils/dateUtils';
+
+export const CLINICAL_PHASES = [
+  { id: '', label: 'Tanpa fase' },
+  { id: 'before', label: 'Sebelum (Before)' },
+  { id: 'progress', label: 'Progres' },
+  { id: 'after', label: 'Sesudah (After)' },
+];
+
+export const CLINICAL_ANGLES = [
+  { id: '', label: 'Tanpa sudut' },
+  { id: 'frontal', label: 'Frontal' },
+  { id: 'smile', label: 'Senyum' },
+  { id: 'lateral_left', label: 'Lateral Kiri' },
+  { id: 'lateral_right', label: 'Lateral Kanan' },
+  { id: 'occlusal_upper', label: 'Oklusal Atas' },
+  { id: 'occlusal_lower', label: 'Oklusal Bawah' },
+  { id: 'radiology', label: 'Radiologi' },
+  { id: 'other', label: 'Lainnya' },
+];
+
+const PHASE_LABEL = Object.fromEntries(CLINICAL_PHASES.filter((p) => p.id).map((p) => [p.id, p.label]));
+const ANGLE_LABEL = Object.fromEntries(CLINICAL_ANGLES.filter((a) => a.id).map((a) => [a.id, a.label]));
 
 const CATEGORIES = {
   radiologi: [
@@ -22,6 +45,12 @@ const PatientMediaUpload = ({ patientId, visitId }) => {
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState({}); // { categoryId: boolean }
   const [lightboxData, setLightboxData] = useState(null); // { images: [], index: 0 }
+  const [metaForm, setMetaForm] = useState({
+    clinical_phase: '',
+    clinical_angle: '',
+    case_label: '',
+    taken_at: formatLocalISO(new Date()),
+  });
   const toast = useToast();
   
   const fileInputRefs = useRef({});
@@ -81,18 +110,21 @@ const PatientMediaUpload = ({ patientId, visitId }) => {
     setUploading(prev => ({ ...prev, [categoryConfig.id]: true }));
 
     let successCount = 0;
+    const uploadMeta = {
+      clinical_phase: metaForm.clinical_phase || null,
+      clinical_angle: metaForm.clinical_angle || (categoryConfig.type === 'radiology' ? 'radiology' : null),
+      case_label: metaForm.case_label.trim() || null,
+      taken_at: metaForm.taken_at ? new Date(`${metaForm.taken_at}T12:00:00`).toISOString() : new Date().toISOString(),
+    };
     for (const file of files) {
-      // Validate file size (max 5MB)
-      if (file.size > 5 * 1024 * 1024) {
-        toast.error(`File ${file.name} terlalu besar (maks 5MB)`);
-        continue;
-      }
-      
       const { success, data, error } = await mediaService.uploadMedia(
         file, 
         categoryConfig.id, 
         patientId, 
-        visitId
+        visitId,
+        '',
+        '',
+        uploadMeta
       );
 
       if (success) {
@@ -188,7 +220,7 @@ const PatientMediaUpload = ({ patientId, visitId }) => {
                   <Upload className="w-6 h-6 text-blue-400 mb-2" />
                   <span className="text-sm font-medium text-blue-700">Pilih File</span>
                   <span className="text-xs text-gray-500 mt-1">
-                    {config.multiple ? 'Bisa pilih lebih dari satu' : 'Maks 5MB'}
+                    {config.multiple ? 'Bisa pilih lebih dari satu · Maks 10MB' : 'Maks 10MB'}
                   </span>
                 </>
               )}
@@ -232,6 +264,27 @@ const PatientMediaUpload = ({ patientId, visitId }) => {
                     </div>
                   </div>
 
+                  {/* Phase & Angle Badges */}
+                  {(item.clinical_phase || item.clinical_angle || item.case_label) && (
+                    <div className="mt-1.5 flex flex-wrap gap-1">
+                      {item.clinical_phase && (
+                        <span className="px-1.5 py-0.5 text-[10px] font-semibold rounded bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300">
+                          {PHASE_LABEL[item.clinical_phase] || item.clinical_phase}
+                        </span>
+                      )}
+                      {item.clinical_angle && (
+                        <span className="px-1.5 py-0.5 text-[10px] font-medium rounded bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300">
+                          {ANGLE_LABEL[item.clinical_angle] || item.clinical_angle}
+                        </span>
+                      )}
+                      {item.case_label && (
+                        <span className="px-1.5 py-0.5 text-[10px] rounded bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 truncate max-w-full">
+                          {item.case_label}
+                        </span>
+                      )}
+                    </div>
+                  )}
+
                   {/* Caption/Notes Input */}
                   <div className="mt-2 flex-1 flex flex-col justify-end">
                     {config.type === 'clinical' || config.isCustom ? (
@@ -272,6 +325,66 @@ const PatientMediaUpload = ({ patientId, visitId }) => {
           </div>
         ) : (
           <div className="space-y-8">
+            {/* Metadata untuk unggahan berikutnya (Before–After) */}
+            <div className="print:hidden p-4 rounded-xl bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700">
+              <p className="text-xs font-semibold text-gray-700 dark:text-gray-200 mb-3">
+                Metadata Foto Klinis (diterapkan ke unggahan berikutnya)
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div>
+                  <label htmlFor="media-phase" className="block text-[11px] font-medium text-gray-500 dark:text-gray-400 mb-1">
+                    Fase Klinis
+                  </label>
+                  <select
+                    id="media-phase"
+                    value={metaForm.clinical_phase}
+                    onChange={(e) => setMetaForm((p) => ({ ...p, clinical_phase: e.target.value }))}
+                    className="w-full px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-xs text-gray-900 dark:text-white"
+                  >
+                    {CLINICAL_PHASES.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="media-angle" className="block text-[11px] font-medium text-gray-500 dark:text-gray-400 mb-1">
+                    Sudut Foto
+                  </label>
+                  <select
+                    id="media-angle"
+                    value={metaForm.clinical_angle}
+                    onChange={(e) => setMetaForm((p) => ({ ...p, clinical_angle: e.target.value }))}
+                    className="w-full px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-xs text-gray-900 dark:text-white"
+                  >
+                    {CLINICAL_ANGLES.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="media-case" className="block text-[11px] font-medium text-gray-500 dark:text-gray-400 mb-1">
+                    Label Kasus (opsional)
+                  </label>
+                  <input
+                    id="media-case"
+                    type="text"
+                    maxLength={120}
+                    value={metaForm.case_label}
+                    onChange={(e) => setMetaForm((p) => ({ ...p, case_label: e.target.value }))}
+                    placeholder="Mis. Ortodonti Rahang Atas"
+                    className="w-full px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-xs text-gray-900 dark:text-white"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="media-taken" className="block text-[11px] font-medium text-gray-500 dark:text-gray-400 mb-1">
+                    Tanggal Ambil
+                  </label>
+                  <input
+                    id="media-taken"
+                    type="date"
+                    value={metaForm.taken_at}
+                    onChange={(e) => setMetaForm((p) => ({ ...p, taken_at: e.target.value }))}
+                    className="w-full px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-xs text-gray-900 dark:text-white"
+                  />
+                </div>
+              </div>
+            </div>
             
             {/* Radiology Section */}
             <div>

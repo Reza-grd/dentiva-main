@@ -57,8 +57,9 @@ export const mediaService = {
 
   /**
    * Upload media file to Supabase storage and create record in patient_media table
+   * @param {object} [meta] — metadata foto before–after (clinical_phase, clinical_angle, taken_at, case_label, treatment_plan_case_id)
    */
-  async uploadMedia(file, category, patientId, visitId = null, caption = '', notes = '') {
+  async uploadMedia(file, category, patientId, visitId = null, caption = '', notes = '', meta = {}) {
     try {
       const isRadiologi = ['panoramic', 'cephalometric', 'dental', 'other'].includes(category);
       const bucketName = isRadiologi ? 'radiologi' : 'klinik';
@@ -89,7 +90,12 @@ export const mediaService = {
         file_url: publicUrl,
         file_type: file.type,
         caption,
-        notes
+        notes,
+        clinical_phase: meta?.clinical_phase || null,
+        clinical_angle: meta?.clinical_angle || null,
+        taken_at: meta?.taken_at || new Date().toISOString(),
+        case_label: meta?.case_label ? String(meta.case_label).trim().slice(0, 120) : null,
+        ...(meta?.treatment_plan_case_id ? { treatment_plan_case_id: meta.treatment_plan_case_id } : {}),
       };
 
       const { data, error: dbError } = await supabase
