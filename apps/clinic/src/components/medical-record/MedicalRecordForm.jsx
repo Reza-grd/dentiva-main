@@ -32,6 +32,8 @@ import RecallSectionRM from '../recall/RecallSectionRM';
 import RecallKonfirmasiModal from '../recall/RecallKonfirmasiModal';
 import { recallService } from '../../services/recallService';
 import { usulanRecall, validasiKeputusan } from '../../utils/recallSop';
+import CompleteStageOfferModal from '../treatment-plan/CompleteStageOfferModal';
+import { treatmentPlanCaseService } from '../../services/treatmentPlanCaseService';
 
 /** Pasien anonim untuk latihan (tur pengenalan dokter). Tidak ada identitas & tidak ada baris di database. */
 export const ID_SIMULASI = 'simulasi';
@@ -105,6 +107,7 @@ const MedicalRecordForm = () => {
   const [recallDraft, setRecallDraft] = useState(null);   // null = tidak diubah di layar ini
   const [recallTersimpan, setRecallTersimpan] = useState(null);
   const [recallModal, setRecallModal] = useState(null);   // { visitId, tanggal }
+  const [stageOffer, setStageOffer] = useState({ isOpen: false, visitId: null, activeCases: [] });
   // Kunjungan sasaran recall = kunjungan baru terakhir, atau kunjungan terbaru yang sudah tersimpan.
   const kunjunganRecall = useMemo(() => {
     const baru = visits.filter((v) => v._isNew);
@@ -749,6 +752,21 @@ const MedicalRecordForm = () => {
       await loadPatientData(); // Reload pristine data and clear _isNew flags to prevent duplicates
       // Setelah dimuat ulang: pop-up recall tidak ikut hilang saat layar memuat.
       await prosesRecallSetelahSimpan(latestVisitId, latestVisitTanggal); // Reload pristine data and clear _isNew flags to prevent duplicates
+
+      // Tawarkan menandai tahap rencana perawatan selesai pada kunjungan ini (khusus dokter).
+      if (latestVisitId && !simulasi && userProfile?.role === 'dokter') {
+        const casesRes = await treatmentPlanCaseService.getCasesByPatient(patientId);
+        if (casesRes.success && Array.isArray(casesRes.data)) {
+          const aktif = casesRes.data.filter(
+            (c) =>
+              (c.status === 'disetujui' || c.status === 'berjalan') &&
+              (c.stages || []).some((s) => s.status === 'rencana' || s.status === 'dijadwalkan')
+          );
+          if (aktif.length > 0) {
+            setStageOffer({ isOpen: true, visitId: latestVisitId, activeCases: aktif });
+          }
+        }
+      }
     } catch (error) { 
       toast.error('Gagal: ' + error.message); 
     } finally { 
@@ -1898,6 +1916,14 @@ const MedicalRecordForm = () => {
           }}
         />
       )}
+
+      {/* Modal tawaran tandai tahap rencana perawatan selesai (B3-2) */}
+      <CompleteStageOfferModal
+        isOpen={stageOffer.isOpen}
+        visitId={stageOffer.visitId}
+        activeCases={stageOffer.activeCases}
+        onClose={() => setStageOffer({ isOpen: false, visitId: null, activeCases: [] })}
+      />
 
     </div>
   );

@@ -8,10 +8,11 @@ import { patientService } from '../../services/patientService';
 import { visitService } from '../../services/visitService';
 import { consentService } from '../../services/consentService';
 import ConsentStatusBadge from '../medical-record/ConsentStatusBadge';
+import TreatmentPlanTab from '../treatment-plan/TreatmentPlanTab';
 import { satusehatService } from '../../services/satusehatService';
 import { pdpService } from '../../services/pdpService';
 import { generatePDPAccessPDF } from '../../utils/pdpExportPdfGenerator';
-import { User, Edit, Save, X, Calendar, FileText, AlertCircle, ChevronLeft, Shield, Loader, Download, Clock, Lock } from 'lucide-react';
+import { User, Edit, Save, X, Calendar, FileText, AlertCircle, ChevronLeft, Shield, Loader, Download, Clock, Lock, Layers } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../common/ToastNotification';
 import { PROVINSI, getKabupatenByProvinsi, getKecamatanByKabupaten, getDesaByKecamatan } from '../../utils/wilayahIndonesia';
@@ -58,6 +59,7 @@ const PatientDetail = () => {
   const [showPdpModal, setShowPdpModal] = useState(false);
   const [pdpForm, setPdpForm] = useState({ requestType: 'access', notes: '' });
   const [submittingPdp, setSubmittingPdp] = useState(false);
+  const [activeTab, setActiveTab] = useState('profil');
 
   useEffect(() => {
     const fetchDoctors = async () => {
@@ -383,6 +385,36 @@ const PatientDetail = () => {
         </div>
       )}
 
+      {role === 'dokter' && (
+        <div className="flex items-center gap-2 border-b border-gray-200 dark:border-gray-800 pb-2">
+          <button
+            type="button"
+            onClick={() => setActiveTab('profil')}
+            className={`px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 transition-colors ${
+              activeTab === 'profil'
+                ? 'bg-[var(--color-accent)] text-white shadow-sm'
+                : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800'
+            }`}
+          >
+            <User size={16} /> Profil &amp; Kunjungan
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('rencana')}
+            className={`px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 transition-colors ${
+              activeTab === 'rencana'
+                ? 'bg-[var(--color-accent)] text-white shadow-sm'
+                : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800'
+            }`}
+          >
+            <Layers size={16} /> Rencana Perawatan
+          </button>
+        </div>
+      )}
+
+      {role === 'dokter' && activeTab === 'rencana' ? (
+        <TreatmentPlanTab patientId={patientId} />
+      ) : (
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-6">
           
@@ -885,6 +917,7 @@ const PatientDetail = () => {
           </div>
         </div>
       </div>
+      )}
 
       {/* Modal Jadwalkan Kunjungan Ulang */}
       {showScheduleModal && (
