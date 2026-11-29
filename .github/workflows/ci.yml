@@ -66,6 +66,10 @@ jobs:
         run: npm run db:fase3
       - name: Uji Fase 4 — penggajian & fee staf (PGlite)
         run: npm run db:fase4
+      - name: Uji KV0 — profitabilitas agregat tindakan (PGlite)
+        run: npm run db:kv0
+      - name: Uji KV1 — buku uang masuk, tutup kasir, & umur piutang (PGlite)
+        run: npm run db:kv1
 
       - name: Denti Agen — evaluasi percakapan (skrip, tanpa jaringan) + uji penilai
         run: |
