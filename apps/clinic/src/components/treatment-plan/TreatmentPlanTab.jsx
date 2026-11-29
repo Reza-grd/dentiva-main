@@ -8,6 +8,7 @@ import {
   hitungSisa,
 } from '../../services/treatmentPlanCaseService';
 import TreatmentPlanCaseBuilder from './TreatmentPlanCaseBuilder';
+import TreatmentPlanTimeline from './TreatmentPlanTimeline';
 import LoadingSpinner from '../common/LoadingSpinner';
 
 const formatRupiah = (n) => `Rp ${Math.round(Number(n) || 0).toLocaleString('id-ID')}`;
@@ -25,6 +26,7 @@ const STATUS_BADGE_STYLE = {
  * Menampilkan daftar paket bertahap, penyusun paket, dan linimasa progres (opsional renderTimeline).
  */
 export default function TreatmentPlanTab({ patientId, renderTimeline = null }) {
+  const effectiveRenderTimeline = renderTimeline || ((paket) => <TreatmentPlanTimeline paket={paket} />);
   const [loading, setLoading] = useState(true);
   const [cases, setCases] = useState([]);
   const [error, setError] = useState('');
@@ -77,7 +79,7 @@ export default function TreatmentPlanTab({ patientId, renderTimeline = null }) {
     );
   }
 
-  if (mode === 'timeline' && selectedCase && renderTimeline) {
+  if (mode === 'timeline' && selectedCase && effectiveRenderTimeline) {
     return (
       <div className="space-y-4">
         <div className="flex items-center justify-between">
@@ -99,7 +101,7 @@ export default function TreatmentPlanTab({ patientId, renderTimeline = null }) {
             <Edit3 size={14} /> Edit Paket
           </button>
         </div>
-        {renderTimeline(selectedCase, loadCases)}
+        {effectiveRenderTimeline(selectedCase, loadCases)}
       </div>
     );
   }
@@ -178,7 +180,7 @@ export default function TreatmentPlanTab({ patientId, renderTimeline = null }) {
                   </div>
 
                   <div className="flex items-center gap-2">
-                    {renderTimeline && (
+                    {effectiveRenderTimeline && (
                       <button
                         type="button"
                         onClick={() => {
