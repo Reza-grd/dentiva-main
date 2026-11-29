@@ -4,6 +4,7 @@ import { encryptionService } from '../services/encryptionService';
 import logger from '../utils/logger';
 import { useToast } from '../components/common/ToastNotification';
 import { PUBLIC_APP_URL } from '../utils/platform';
+import { bersihkanDataSesi } from '../utils/bersihkanDataSesi';
 
 const AuthContext = createContext({});
 
@@ -68,6 +69,7 @@ export const AuthProvider = ({ children }) => {
           else await fetchUserProfile(session.user.id);
         } else {
           logger.debug('ℹ️ No active session');
+          bersihkanDataSesi();
         }
       } catch (err) {
         console.error('❌ Initialization error:', err);
@@ -123,6 +125,7 @@ export const AuthProvider = ({ children }) => {
               else await fetchUserProfile(session.user.id);
             }
           } else {
+            bersihkanDataSesi();
             if (mounted) {
               setUser(null);
               setUserProfile(null);
@@ -209,6 +212,7 @@ export const AuthProvider = ({ children }) => {
 
       if (status && ['suspended', 'deactivated'].includes(status.user_status)) {
         await supabase.auth.signOut();
+        bersihkanDataSesi();
         setAccountStatus(null);
         toast.error(
           status.user_status === 'suspended'
@@ -245,6 +249,7 @@ export const AuthProvider = ({ children }) => {
 
       if (data.status ? !['invited', 'active'].includes(data.status) : data.is_active === false) {
         await supabase.auth.signOut();
+        bersihkanDataSesi();
         toast.error('Akun Anda telah dinonaktifkan. Silakan hubungi administrator.');
         throw new Error('Akun dinonaktifkan');
       }
@@ -303,6 +308,7 @@ export const AuthProvider = ({ children }) => {
         console.error('Profile fetch failed after login:', profileError);
         // Logout dari Supabase Auth karena profil tidak tersedia
         await supabase.auth.signOut();
+        bersihkanDataSesi();
         throw new Error(
           profileError?.message === 'Akun tidak aktif'
             ? 'Akun Anda tidak aktif. Hubungi admin klinik.'
@@ -382,13 +388,8 @@ export const AuthProvider = ({ children }) => {
       const { error } = await supabase.auth.signOut();
       if (error) throw error;
 
-      // Cache pengaturan klinik tidak boleh terbawa ke pengguna/klinik berikutnya di komputer yang sama.
-      try {
-        localStorage.removeItem('clinic_settings');
-        localStorage.removeItem('Dentiva_clinic_settings');
-      } catch {
-        /* storage tidak tersedia */
-      }
+      // Bersihkan draf RM, riwayat chat Eira/AI, dan cache pengaturan klinik agar tidak terbawa ke pengguna berikutnya.
+      bersihkanDataSesi();
 
       setUser(null);
       setUserProfile(null);
@@ -438,6 +439,7 @@ export const AuthProvider = ({ children }) => {
       // Terlalu banyak kode salah → server mengunci & mengakhiri sesi; kembali ke layar login dengan pesannya.
       if (/coba lagi dalam \d+ (menit|jam)/i.test(vErr.message || '')) {
         await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+        bersihkanDataSesi();
         setUser(null);
         setUserProfile(null);
         setMfaDiperlukan(false);
