@@ -278,7 +278,7 @@ describe('Komponen UI Penggajian B5', () => {
     const sumSalary = PAYROLL_ITEMS_K5.reduce((s, i) => s + i.base_salary_idr + i.fixed_allowance_idr, 0);
     const sumFee = PAYROLL_ITEMS_K5.reduce((s, i) => s + i.total_fee_idr, 0);
     const sumNet = PAYROLL_ITEMS_K5.reduce((s, i) => s + i.net_payout_idr, 0);
-    expect(sumSalary).toBe(PAYROLL_RUN_K5.total_salary_idr);
+    expect(sumSalary).toBe(PAYROLL_RUN_K5.total_base_salary_idr);
     expect(sumFee).toBe(PAYROLL_RUN_K5.total_fee_idr);
     expect(sumNet).toBe(PAYROLL_RUN_K5.grand_total_idr);
     expect(sumNet).toBe(17880952);
@@ -294,6 +294,7 @@ describe('Komponen UI Penggajian B5', () => {
     expect(screen.getByText('Perawat Dina')).toBeInTheDocument();
     expect(screen.getByText('Tari')).toBeInTheDocument();
     expect(screen.getByText('Manajer Budi')).toBeInTheDocument();
+    expect(screen.getAllByText(/12\.500\.000/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/17\.880\.952/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Gaji \+ Fee/).length).toBeGreaterThan(0);
     expect(screen.queryByText('gaji_dan_fee')).not.toBeInTheDocument();

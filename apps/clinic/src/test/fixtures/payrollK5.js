@@ -86,7 +86,7 @@ export const PAYROLL_RUN_K5 = {
   clinic_id: CLINIC_ID_K5,
   period_month: PERIOD_MONTH_K5,
   status: 'draft',
-  total_salary_idr: 12500000,
+  total_base_salary_idr: 12500000,
   total_fee_idr: 5380952,
   total_bonus_idr: 0,
   total_deduction_idr: 0,
