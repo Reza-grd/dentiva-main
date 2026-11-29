@@ -1,0 +1,488 @@
+/**
+ * Uji KV1 · Keuangan v2 (payment_receipts, cashier_shifts, report_ar_aging)
+ * pada skema produksi ASLI (PGlite).
+ *   npm run db:kv1
+ *
+ * Mencakup semua skenario wajib:
+ *  1. Uang tunai dengan kembalian (jumlah_bayar > total_bayar) hanya mencatat total_bayar.
+ *  2. Diskon 100% (total_bayar = 0) tidak membuat baris receipt Rp 0.
+ *  3. DP lalu pelunasan (partial -> paid) menghasilkan 2 penerimaan terpisah.
+ *  4. Update non-nominal (wa_sent = true) pada baris paid menghasilkan delta = 0 (tidak ada baris baru).
+ *  5. Pembatalan / koreksi penurunan nominal pada baris partial menghasilkan source = 'koreksi'
+ *     dengan amount_idr < 0 + baris audit_logs risk_level = 'MEDIUM'.
+ *  6. Backfill idempoten (WHERE NOT EXISTS) untuk payments lama 'paid' dan 'partial'.
+ *  7. buka_kasir & tutup_kasir: expected_cash_idr (opening + cash receipts),
+ *     expected_non_tunai_per_metode (5 metode non-tunai), selisih tanpa catatan ditolak,
+ *     selisih dengan catatan sukses, terkunci setelah ditutup, koreksi hanya admin + audit HIGH,
+ *     anti hitung ganda dengan alokasi termin K3.
+ *  8. report_ar_aging: bucket 0-30, 31-60, 61-90, >90 dari payments (pending/partial) +
+ *     termin cicilan K3 aktif jatuh tempo, collection ratio, admin tanpa PHI, resepsionis dapat daftar.
+ *  9. RLS lintas klinik & peran (dokter/anon ditolak, klien tidak bisa tulis langsung).
+ */
+import test, { before } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { buildDb } from "./schema.mjs";
+import { bantu } from "./bantu.mjs";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const KV1_SQL = readFileSync(
+  join(HERE, "..", "..", "migrations", "20261221090000_kv1_kasir_piutang.sql"),
+  "utf8"
+);
+
+const A = "a1000000-0000-4000-8000-000000000001";
+const B = "a1000000-0000-4000-8000-000000000002";
+const ADMIN_A = "a1000000-0000-4000-8000-0000000000a1";
+const DOK_A = "a1000000-0000-4000-8000-0000000000d1";
+const RESEP_A = "a1000000-0000-4000-8000-0000000000c1";
+const ADMIN_B = "a1000000-0000-4000-8000-0000000000b1";
+const RESEP_B = "a1000000-0000-4000-8000-0000000000c2";
+const PA = "a1000000-0000-4000-8000-0000000000e1";
+const PB = "a1000000-0000-4000-8000-0000000000e2";
+
+let db;
+const { asUser, rows, one, rejects, siapkanKlinik } = bantu(() => db);
+const n = (x) => Number(x);
+let invSeq = 0;
+
+async function buatPayment({
+  clinicId = A,
+  patientId = PA,
+  totalBayar,
+  jumlahBayar,
+  biayaTambahan = 0,
+  metode = "cash",
+  status = "paid",
+  tanggal = "2026-11-15T04:00:00Z", // 2026-11-15 11:00 WIB
+  processedBy = RESEP_A,
+}) {
+  return one(
+    `insert into public.payments
+      (patient_id, invoice_number, tanggal_pembayaran, total_treatment, biaya_tambahan, diskon,
+       total_bayar, jumlah_bayar, metode_pembayaran, status_pembayaran, processed_by, clinic_id)
+     values ($1, $2, $3::timestamptz, $4, $5, 0, $6, $7, $8, $9, $10, $11)
+     returning *`,
+    [
+      patientId,
+      `INV-KV1-${++invSeq}`,
+      tanggal,
+      totalBayar - biayaTambahan,
+      biayaTambahan,
+      totalBayar,
+      jumlahBayar,
+      metode,
+      status,
+      processedBy,
+      clinicId,
+    ]
+  );
+}
+
+before(async () => {
+  db = await buildDb();
+  await siapkanKlinik(
+    { [A]: "Klinik KV1 A", [B]: "Klinik KV1 B" },
+    {
+      [ADMIN_A]: ["admin", A, "Admin A"],
+      [DOK_A]: ["dokter", A, "drg. A"],
+      [RESEP_A]: ["resepsionis", A, "Kasir A"],
+      [ADMIN_B]: ["admin", B, "Admin B"],
+      [RESEP_B]: ["resepsionis", B, "Kasir B"],
+    }
+  );
+  await db.exec(`
+    insert into public.patients (id, no_rm, nama_lengkap, no_wa, clinic_id) values
+      ('${PA}', 'RM-KV1-A1', 'Siti Rahasia', '628111111111', '${A}'),
+      ('${PB}', 'RM-KV1-B1', 'Budi Klinik B', '628222222222', '${B}')
+  `);
+});
+
+test("tunai dengan kembalian hanya mencatat total_bayar; diskon 100% tidak mencatat Rp 0; update wa_sent tidak menambah baris", async () => {
+  // 1. Bayar tunai 500.000 untuk tagihan 350.000 (kembalian 150.000) -> receipt harus 350.000
+  const pKembalian = await buatPayment({
+    totalBayar: 350000,
+    jumlahBayar: 500000,
+    metode: "cash",
+    status: "paid",
+    tanggal: "2026-11-10T03:00:00Z",
+  });
+  const r1 = await rows("select * from public.payment_receipts where payment_id = $1", [pKembalian.id]);
+  assert.equal(r1.length, 1);
+  assert.equal(n(r1[0].amount_idr), 350000);
+  assert.equal(r1[0].source, "kasir");
+  assert.equal(r1[0].metode_pembayaran, "cash");
+
+  // 2. Update wa_sent = true pada baris paid (delta = 0) -> tetap 1 baris
+  await db.query("update public.payments set wa_sent = true where id = $1", [pKembalian.id]);
+  const r1AfterWa = await rows("select * from public.payment_receipts where payment_id = $1", [pKembalian.id]);
+  assert.equal(r1AfterWa.length, 1, "update wa_sent tidak boleh menambah baris receipt");
+
+  // 3. Diskon 100% (total_bayar = 0, jumlah_bayar = 0, paid) -> 0 baris receipt
+  const pGratis = await buatPayment({
+    totalBayar: 0,
+    jumlahBayar: 0,
+    metode: "cash",
+    status: "paid",
+    tanggal: "2026-11-10T04:00:00Z",
+  });
+  const rGratis = await rows("select * from public.payment_receipts where payment_id = $1", [pGratis.id]);
+  assert.equal(rGratis.length, 0);
+});
+
+test("DP lalu pelunasan menghasilkan 2 penerimaan; pembatalan/koreksi partial membuat koreksi negatif + audit_logs MEDIUM", async () => {
+  // DP 300.000 transfer, lalu pelunasan 700.000 qris
+  const pDp = await buatPayment({
+    totalBayar: 1000000,
+    jumlahBayar: 300000,
+    metode: "transfer",
+    status: "partial",
+    tanggal: "2026-11-11T03:00:00Z",
+  });
+  await db.query(
+    `update public.payments
+     set jumlah_bayar = 1000000, metode_pembayaran = 'qris', status_pembayaran = 'paid',
+         tanggal_pembayaran = '2026-11-12T04:00:00Z'
+     where id = $1`,
+    [pDp.id]
+  );
+  const rDp = await rows(
+    "select * from public.payment_receipts where payment_id = $1 order by created_at asc, id asc",
+    [pDp.id]
+  );
+  assert.equal(rDp.length, 2);
+  assert.equal(n(rDp[0].amount_idr), 300000);
+  assert.equal(rDp[0].metode_pembayaran, "transfer");
+  assert.equal(n(rDp[1].amount_idr), 700000);
+  assert.equal(rDp[1].metode_pembayaran, "qris");
+
+  // Koreksi penurunan nominal pada partial (500.000 -> 200.000 => delta -300.000)
+  const pKor = await buatPayment({
+    totalBayar: 1000000,
+    jumlahBayar: 500000,
+    metode: "debit",
+    status: "partial",
+    tanggal: "2026-11-12T05:00:00Z",
+  });
+  await db.query("update public.payments set jumlah_bayar = 200000 where id = $1", [pKor.id]);
+  // Lalu dibatalkan (200.000 -> 0 => delta -200.000)
+  await db.query("update public.payments set status_pembayaran = 'cancelled' where id = $1", [pKor.id]);
+
+  const rKor = await rows(
+    "select * from public.payment_receipts where payment_id = $1 order by created_at asc, id asc",
+    [pKor.id]
+  );
+  assert.equal(rKor.length, 3);
+  assert.equal(rKor[0].source, "kasir");
+  assert.equal(n(rKor[0].amount_idr), 500000);
+  assert.equal(rKor[1].source, "koreksi");
+  assert.equal(n(rKor[1].amount_idr), -300000);
+  assert.equal(rKor[2].source, "koreksi");
+  assert.equal(n(rKor[2].amount_idr), -200000);
+
+  // Total neto penerimaan untuk pKor = 500.000 - 300.000 - 200.000 = 0
+  const sumKor = await one("select sum(amount_idr) s from public.payment_receipts where payment_id = $1", [pKor.id]);
+  assert.equal(n(sumKor.s), 0);
+
+  // Pastikan 2 audit_logs dengan risk_level = 'MEDIUM' tercipta
+  const logs = await rows(
+    `select action, risk_level, new_value from public.audit_logs
+     where clinic_id = $1 and action in ('PAYMENT_AMOUNT_CORRECTION', 'PAYMENT_CANCELLED_CORRECTION')
+     order by "timestamp" asc`,
+    [A]
+  );
+  assert.equal(logs.length, 2);
+  assert.equal(logs[0].action, "PAYMENT_AMOUNT_CORRECTION");
+  assert.equal(logs[0].risk_level, "MEDIUM");
+  assert.equal(n(logs[0].new_value.delta_idr), -300000);
+  assert.equal(logs[1].action, "PAYMENT_CANCELLED_CORRECTION");
+  assert.equal(logs[1].risk_level, "MEDIUM");
+  assert.equal(n(logs[1].new_value.delta_idr), -200000);
+});
+
+test("backfill idempoten: database lama dengan payments paid & partial hanya ter-backfill satu kali", async () => {
+  // Bangun DB sebelum KV1, masukkan payments lama, lalu jalankan migrasi KV1 dua kali
+  const dbOld = await buildDb({ upTo: "20261220090000" });
+  const h = bantu(() => dbOld);
+  await h.siapkanKlinik({ [A]: "Klinik Backfill" }, { [RESEP_A]: ["resepsionis", A, "Kasir BF"] });
+  await dbOld.exec(`insert into public.patients (id, no_rm, nama_lengkap, clinic_id) values ('${PA}', 'RM-BF-1', 'Pasien BF', '${A}')`);
+
+  await dbOld.query(
+    `insert into public.payments (patient_id, invoice_number, tanggal_pembayaran, total_treatment, total_bayar, jumlah_bayar, metode_pembayaran, status_pembayaran, processed_by, clinic_id)
+     values
+       ($1, 'INV-OLD-1', '2026-11-01T03:00:00Z', 400000, 400000, 500000, 'cash', 'paid', $2, $3),
+       ($1, 'INV-OLD-2', '2026-11-02T03:00:00Z', 600000, 600000, 250000, 'insurance', 'partial', null, $3),
+       ($1, 'INV-OLD-3', '2026-11-03T03:00:00Z', 300000, 300000, 0, 'cash', 'pending', $2, $3)`,
+    [PA, RESEP_A, A]
+  );
+
+  // Jalankan KV1 pertama kali
+  await dbOld.exec(KV1_SQL);
+  const after1 = await h.rows("select amount_idr, metode_pembayaran, received_by from public.payment_receipts order by amount_idr desc");
+  assert.equal(after1.length, 2);
+  assert.equal(n(after1[0].amount_idr), 400000); // bukan 500.000
+  assert.equal(after1[0].metode_pembayaran, "cash");
+  assert.equal(n(after1[1].amount_idr), 250000);
+  assert.equal(after1[1].metode_pembayaran, "insurance");
+  assert.equal(after1[1].received_by, null);
+
+  // Jalankan KV1 kedua kali (idempoten) -> jumlah baris tetap 2
+  await dbOld.exec(KV1_SQL);
+  const after2 = await h.rows("select * from public.payment_receipts");
+  assert.equal(after2.length, 2, "backfill harus idempoten");
+});
+
+test("buka_kasir & tutup_kasir: expected cash + 5 metode non-tunai, anti hitung ganda K3, selisih wajib catatan, koreksi hanya admin", async () => {
+  // Tanggal shift uji: 2026-11-20 (WIB)
+  // Modal awal: 200.000
+  // Transaksi 2026-11-20:
+  //   - cash: 300.000 (termasuk biaya_tambahan 100.000 yang dialokasikan ke termin K3 -> tidak boleh dihitung 2x!)
+  //   - transfer: 400.000
+  //   - qris: 150.000
+  //   - debit: 250.000
+  //   - credit: 500.000
+  //   - insurance: 600.000
+  // Ekspektasi:
+  //   expected_cash_idr = 200.000 + 300.000 = 500.000
+  //   expected_non_tunai_per_metode = { transfer: 400000, qris: 150000, debit: 250000, credit: 500000, insurance: 600000 }
+  const shift = await asUser(RESEP_A, () =>
+    one("select public.buka_kasir(200000, '2026-11-20'::date, 'Shift pagi') r").then((x) => x.r)
+  );
+  assert.equal(shift.status, "buka");
+  assert.equal(n(shift.opening_cash_idr), 200000);
+
+  // Tidak boleh buka shift kedua di hari sama saat masih buka
+  await rejects(
+    asUser(RESEP_A, () => one("select public.buka_kasir(100000, '2026-11-20'::date)")),
+    /Sudah ada shift kasir yang terbuka/
+  );
+
+  // Buat paket K3 + termin dan alokasikan sebagian biaya_tambahan dari pembayaran cash hari itu
+  const pCash = await buatPayment({
+    totalBayar: 300000,
+    jumlahBayar: 300000,
+    biayaTambahan: 100000,
+    metode: "cash",
+    status: "paid",
+    tanggal: "2026-11-20T03:00:00Z", // 10:00 WIB
+  });
+  const kase = await asUser(DOK_A, () =>
+    one(
+      `insert into public.treatment_plan_cases (clinic_id, patient_id, doctor_id, title, status, total_estimated_idr, payment_scheme)
+       values ($1, $2, $3, 'Paket Behel Uji', 'disetujui', 1000000, 'cicilan') returning id`,
+      [A, PA, DOK_A]
+    )
+  );
+  const inst = await asUser(DOK_A, () =>
+    one(
+      `insert into public.treatment_plan_installments (clinic_id, case_id, installment_no, label, amount_due_idr, due_date)
+       values ($1, $2, 1, 'DP Behel', 100000, '2026-11-20') returning id`,
+      [A, kase.id]
+    )
+  );
+  await asUser(RESEP_A, () =>
+    one("select public.bayar_cicilan_rencana($1, $2, 100000)", [inst.id, pCash.id])
+  );
+
+  // 5 metode non-tunai pada tanggal yang sama
+  await buatPayment({ totalBayar: 400000, jumlahBayar: 400000, metode: "transfer", tanggal: "2026-11-20T04:00:00Z" });
+  await buatPayment({ totalBayar: 150000, jumlahBayar: 150000, metode: "qris", tanggal: "2026-11-20T05:00:00Z" });
+  await buatPayment({ totalBayar: 250000, jumlahBayar: 250000, metode: "debit", tanggal: "2026-11-20T06:00:00Z" });
+  await buatPayment({ totalBayar: 500000, jumlahBayar: 500000, metode: "credit", tanggal: "2026-11-20T07:00:00Z" });
+  await buatPayment({ totalBayar: 600000, jumlahBayar: 600000, metode: "insurance", tanggal: "2026-11-20T08:00:00Z" });
+
+  // Transaksi Klinik B pada tanggal yang sama tidak boleh masuk ke Klinik A
+  await buatPayment({
+    clinicId: B,
+    patientId: PB,
+    totalBayar: 999000,
+    jumlahBayar: 999000,
+    metode: "cash",
+    tanggal: "2026-11-20T04:00:00Z",
+    processedBy: RESEP_B,
+  });
+
+  // Tutup kasir dengan selisih (480.000 vs 500.000) TANPA catatan -> ditolak
+  await rejects(
+    asUser(RESEP_A, () => one("select public.tutup_kasir(480000, null, $1)", [shift.id])),
+    /Catatan wajib diisi/
+  );
+
+  // Tutup kasir dengan catatan -> sukses
+  const closed = await asUser(RESEP_A, () =>
+    one("select public.tutup_kasir(480000, 'Kurang Rp20.000 uang receh', $1) r", [shift.id]).then((x) => x.r)
+  );
+  assert.equal(closed.status, "ditutup");
+  assert.equal(n(closed.cash_receipts_idr), 300000, "alokasi termin K3 tidak boleh dihitung ganda");
+  assert.equal(n(closed.expected_cash_idr), 500000);
+  assert.equal(n(closed.actual_cash_idr), 480000);
+  assert.equal(n(closed.variance_idr), -20000);
+  assert.equal(n(closed.expected_non_tunai_per_metode.transfer), 400000);
+  assert.equal(n(closed.expected_non_tunai_per_metode.qris), 150000);
+  assert.equal(n(closed.expected_non_tunai_per_metode.debit), 250000);
+  assert.equal(n(closed.expected_non_tunai_per_metode.credit), 500000);
+  assert.equal(n(closed.expected_non_tunai_per_metode.insurance), 600000);
+
+  // Shift sudah ditutup tidak bisa ditutup ulang
+  await rejects(
+    asUser(RESEP_A, () => one("select public.tutup_kasir(500000, 'Coba lagi', $1)", [shift.id])),
+    /sudah ditutup/
+  );
+
+  // Resepsionis tidak boleh koreksi shift tertutup
+  await rejects(
+    asUser(RESEP_A, () => one("select public.koreksi_shift_kasir($1, 500000, 'Ketemu receh')", [shift.id])),
+    /Hanya admin/
+  );
+
+  // Admin boleh koreksi shift tertutup + tercatat di audit_logs HIGH
+  const corrected = await asUser(ADMIN_A, () =>
+    one("select public.koreksi_shift_kasir($1, 500000, 'Uang receh ditemukan di amplop') r", [shift.id]).then((x) => x.r)
+  );
+  assert.equal(n(corrected.actual_cash_idr), 500000);
+  assert.equal(n(corrected.variance_idr), 0);
+  const korLog = await one(
+    "select risk_level from public.audit_logs where clinic_id = $1 and action = 'CASHIER_SHIFT_CORRECTED'",
+    [A]
+  );
+  assert.equal(korLog.risk_level, "HIGH");
+});
+
+test("report_ar_aging: bucket 0-30, 31-60, 61-90, >90 (payments + cicilan K3), collection ratio, anti-PHI admin", async () => {
+  // Gunakan Klinik B agar angka bersih dan mudah dihitung manual!
+  // Tanggal as_of = 2026-12-31
+  // Piutang Klinik B:
+  //  1) Tagihan pending 2026-12-20 (umur 11 hari -> 0-30): total 500.000, bayar 0 -> sisa 500.000
+  //  2) Tagihan partial 2026-11-15 (umur 46 hari -> 31-60): total 1.000.000, bayar 400.000 -> sisa 600.000
+  //  3) Tagihan pending 2026-10-15 (umur 77 hari -> 61-90): total 800.000, bayar 0 -> sisa 800.000
+  //  4) Termin cicilan K3 jatuh tempo 2026-09-01 (umur 121 hari -> >90): due 1.200.000, paid 0 -> sisa 1.200.000
+  //  5) Tagihan lunas Desember 2026-12-10: total 1.500.000, bayar 1.500.000 -> sisa 0
+  //
+  // Ekspektasi pada 2026-12-31:
+  //  - total_piutang_tagihan_idr = 500.000 + 600.000 + 800.000 = 1.900.000
+  //  - total_piutang_cicilan_idr = 1.200.000
+  //  - total_piutang_idr         = 3.100.000 (4 item)
+  //  - buckets: 0-30 = 500.000 (1), 31-60 = 600.000 (1), 61-90 = 800.000 (1), >90 = 1.200.000 (1)
+  //  - Collection ratio Des 2026: tagihan Des = 500.000 + 1.500.000 = 2.000.000;
+  //    uang masuk Des = 1.500.000 -> ratio = 75.00%
+  await buatPayment({
+    clinicId: B,
+    patientId: PB,
+    totalBayar: 500000,
+    jumlahBayar: 0,
+    status: "pending",
+    tanggal: "2026-12-20T04:00:00Z",
+    processedBy: RESEP_B,
+  });
+  await buatPayment({
+    clinicId: B,
+    patientId: PB,
+    totalBayar: 1000000,
+    jumlahBayar: 400000,
+    status: "partial",
+    tanggal: "2026-11-15T04:00:00Z",
+    processedBy: RESEP_B,
+  });
+  await buatPayment({
+    clinicId: B,
+    patientId: PB,
+    totalBayar: 800000,
+    jumlahBayar: 0,
+    status: "pending",
+    tanggal: "2026-10-15T04:00:00Z",
+    processedBy: RESEP_B,
+  });
+  await buatPayment({
+    clinicId: B,
+    patientId: PB,
+    totalBayar: 1500000,
+    jumlahBayar: 1500000,
+    status: "paid",
+    tanggal: "2026-12-10T04:00:00Z",
+    processedBy: RESEP_B,
+  });
+
+  // Paket K3 & termin jatuh tempo >90 hari di Klinik B
+  const caseB = await one(
+    `insert into public.treatment_plan_cases (clinic_id, patient_id, title, status, total_estimated_idr, payment_scheme)
+     values ($1, $2, 'Paket Implan B', 'berjalan', 2400000, 'cicilan') returning id`,
+    [B, PB]
+  );
+  await db.query(
+    `insert into public.treatment_plan_installments (clinic_id, case_id, installment_no, label, amount_due_idr, due_date)
+     values ($1, $2, 1, 'Termin 1', 1200000, '2026-09-01')`,
+    [B, caseB.id]
+  );
+
+  // 1. Admin Klinik B: dapat agregat akurat, daftar_piutang kosong (tanpa PHI)
+  const arAdmin = await asUser(ADMIN_B, () =>
+    one("select public.report_ar_aging('2026-12-31'::date) r").then((x) => x.r)
+  );
+  assert.equal(arAdmin.as_of, "2026-12-31");
+  assert.equal(n(arAdmin.ringkasan.total_piutang_tagihan_idr), 1900000);
+  assert.equal(n(arAdmin.ringkasan.total_piutang_cicilan_idr), 1200000);
+  assert.equal(n(arAdmin.ringkasan.total_piutang_idr), 3100000);
+  assert.equal(arAdmin.ringkasan.jumlah_item, 4);
+  assert.equal(n(arAdmin.ringkasan.total_tagihan_periode_idr), 2000000);
+  assert.equal(n(arAdmin.ringkasan.total_uang_masuk_periode_idr), 1500000);
+  assert.equal(n(arAdmin.ringkasan.collection_ratio_persen), 75);
+
+  assert.equal(n(arAdmin.buckets["0-30"].total_idr), 500000);
+  assert.equal(n(arAdmin.buckets["31-60"].total_idr), 600000);
+  assert.equal(n(arAdmin.buckets["61-90"].total_idr), 800000);
+  assert.equal(n(arAdmin.buckets[">90"].total_idr), 1200000);
+
+  assert.equal(arAdmin.daftar_piutang.length, 0, "admin tidak boleh menerima daftar pasien / PHI");
+  assert.equal(JSON.stringify(arAdmin).includes("Budi Klinik B"), false);
+  assert.equal(JSON.stringify(arAdmin).includes("RM-KV1-B1"), false);
+
+  // 2. Resepsionis Klinik B: menerima daftar_piutang 4 item untuk penagihan
+  const arResep = await asUser(RESEP_B, () =>
+    one("select public.report_ar_aging('2026-12-31'::date) r").then((x) => x.r)
+  );
+  assert.equal(arResep.daftar_piutang.length, 4);
+  assert.equal(arResep.daftar_piutang[0].bucket, ">90");
+  assert.equal(arResep.daftar_piutang[0].nama_pasien, "Budi Klinik B");
+});
+
+test("RLS lintas klinik & penolakan peran/tulis langsung", async () => {
+  // Dokter tidak boleh baca payment_receipts, cashier_shifts, atau panggil RPC KV1
+  const prDok = await asUser(DOK_A, () => rows("select id from public.payment_receipts"));
+  assert.equal(prDok.length, 0);
+  const csDok = await asUser(DOK_A, () => rows("select id from public.cashier_shifts"));
+  assert.equal(csDok.length, 0);
+  await rejects(asUser(DOK_A, () => one("select public.buka_kasir(0)")), /Hanya admin atau resepsionis/);
+  await rejects(asUser(DOK_A, () => one("select public.report_ar_aging('2026-12-31'::date)")), /Hanya admin atau resepsionis/);
+
+  // Admin Klinik A hanya melihat payment_receipts dan cashier_shifts milik Klinik A
+  const prA = await asUser(ADMIN_A, () => rows("select distinct clinic_id from public.payment_receipts"));
+  assert.deepEqual(prA.map((r) => r.clinic_id), [A]);
+  const csA = await asUser(ADMIN_A, () => rows("select distinct clinic_id from public.cashier_shifts"));
+  assert.deepEqual(csA.map((r) => r.clinic_id), [A]);
+
+  // Klien (admin/resepsionis) tidak boleh INSERT langsung ke payment_receipts atau cashier_shifts
+  await rejects(
+    asUser(ADMIN_A, () =>
+      db.query(
+        `insert into public.cashier_shifts (clinic_id, shift_date, opening_cash_idr) values ($1, '2026-11-25', 0)`,
+        [A]
+      )
+    ),
+    /permission denied/i
+  );
+
+  // Anon ditolak pada RPC
+  await rejects(
+    (async () => {
+      await db.exec("set role anon");
+      try {
+        await one("select public.report_ar_aging('2026-12-31'::date)");
+      } finally {
+        await db.exec("reset role");
+      }
+    })(),
+    /permission denied/i
+  );
+});
