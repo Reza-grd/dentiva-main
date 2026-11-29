@@ -33,7 +33,12 @@ vi.mock('../utils/payrollSlipPdf', () => ({
 
 import { userManagementService } from '../services/userManagementService';
 import { treatmentService } from '../services/treatmentService';
-import { payrollService } from '../services/payrollService';
+import { payrollService, getCompensationSchemeLabel } from '../services/payrollService';
+import {
+  PAYROLL_RUN_K5,
+  PAYROLL_ITEMS_K5,
+  ESTIMASI_FEE_DOKTER_K5,
+} from './fixtures/payrollK5';
 import StaffCompensationSettings from '../components/payroll/StaffCompensationSettings';
 import PayrollRunPage from '../components/payroll/PayrollRunPage';
 import AssistantStaffSelect from '../components/payroll/AssistantStaffSelect';
@@ -259,5 +264,39 @@ describe('Komponen UI Penggajian B5', () => {
       expect(screen.getByText(/Slip Gaji Saya/i)).toBeInTheDocument();
       expect(screen.getByText(/November 2026/i)).toBeInTheDocument();
     });
+  });
+
+  it('fixture payrollK5 konsisten secara aritmetika dan label skema tak dikenal tampil Tidak dikenal (A3)', async () => {
+    expect(getCompensationSchemeLabel('fee_plus_gaji')).toBe('Gaji + Fee');
+    expect(getCompensationSchemeLabel('gaji_saja')).toBe('Gaji Saja');
+    expect(getCompensationSchemeLabel('fee_saja')).toBe('Fee Saja');
+    expect(getCompensationSchemeLabel('gaji_dan_fee')).toBe('Tidak dikenal');
+    expect(getCompensationSchemeLabel(null)).toBe('Tidak dikenal');
+
+    // Verifikasi konsistensi aritmetika fixture K5 (4 staf, total 17.880.952)
+    expect(PAYROLL_ITEMS_K5).toHaveLength(4);
+    const sumSalary = PAYROLL_ITEMS_K5.reduce((s, i) => s + i.base_salary_idr + i.fixed_allowance_idr, 0);
+    const sumFee = PAYROLL_ITEMS_K5.reduce((s, i) => s + i.total_fee_idr, 0);
+    const sumNet = PAYROLL_ITEMS_K5.reduce((s, i) => s + i.net_payout_idr, 0);
+    expect(sumSalary).toBe(PAYROLL_RUN_K5.total_base_salary_idr);
+    expect(sumFee).toBe(PAYROLL_RUN_K5.total_fee_idr);
+    expect(sumNet).toBe(PAYROLL_RUN_K5.grand_total_idr);
+    expect(sumNet).toBe(17880952);
+    expect(ESTIMASI_FEE_DOKTER_K5.estimated_fee_idr).toBe(5340952);
+
+    vi.spyOn(payrollService, 'getPayrollRunByPeriod').mockResolvedValue({
+      success: true,
+      data: { run: PAYROLL_RUN_K5, items: PAYROLL_ITEMS_K5 },
+    });
+
+    renderWithToast(<PayrollRunPage />);
+    expect(await screen.findByText('drg. Wulan')).toBeInTheDocument();
+    expect(screen.getByText('Perawat Dina')).toBeInTheDocument();
+    expect(screen.getByText('Tari')).toBeInTheDocument();
+    expect(screen.getByText('Manajer Budi')).toBeInTheDocument();
+    expect(screen.getAllByText(/12\.500\.000/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/17\.880\.952/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Gaji \+ Fee/).length).toBeGreaterThan(0);
+    expect(screen.queryByText('gaji_dan_fee')).not.toBeInTheDocument();
   });
 });

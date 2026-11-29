@@ -21,7 +21,9 @@ import {
   payrollService,
   STAFF_CATEGORY_LABELS,
   COMPENSATION_SCHEME_LABELS,
+  getCompensationSchemeLabel,
   MODAL_DEDUCTION_MODE_LABELS,
+  getModalDeductionModeLabel,
   MODAL_DEDUCTION_MODE_DESCRIPTIONS,
   FEE_TYPE_LABELS,
   RULE_FEE_TYPE_LABELS,
@@ -420,7 +422,7 @@ export default function StaffCompensationSettings() {
                         {p ? (
                           <div>
                             <span className="font-medium text-gray-800 dark:text-gray-200">
-                              {COMPENSATION_SCHEME_LABELS[p.compensation_scheme] || p.compensation_scheme}
+                              {getCompensationSchemeLabel(p.compensation_scheme)}
                             </span>
                             <div className="text-[11px] text-gray-500 dark:text-gray-400">
                               {getFeeBasisLabel(p)}
@@ -462,8 +464,7 @@ export default function StaffCompensationSettings() {
                                 {formatTarifFee(p.default_fee_type, p.default_fee_value)}
                               </div>
                               <div className="text-gray-500 dark:text-gray-400">
-                                {MODAL_DEDUCTION_MODE_LABELS[p.modal_deduction_mode] ||
-                                  p.modal_deduction_mode}
+                                {getModalDeductionModeLabel(p.modal_deduction_mode)}
                               </div>
                               {Number(p.min_revenue_threshold_idr) > 0 && (
                                 <div className="text-amber-600 dark:text-amber-400">

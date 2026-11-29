@@ -32,6 +32,7 @@ vi.mock('../services/treatmentPlanCaseService', async (importOriginal) => {
 });
 
 import CashierInstallmentPanel from '../components/treatment-plan/CashierInstallmentPanel';
+import { gabungBiayaTambahan } from '../components/payment/PaymentForm';
 
 describe('B3-4 · CashierInstallmentPanel (Kasir)', () => {
   beforeEach(() => {
@@ -111,6 +112,40 @@ describe('B3-4 · CashierInstallmentPanel (Kasir)', () => {
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
+  it('menonaktifkan tombol Bayar Termin saat pembayaran sudah lunas/terkunci namun Alokasikan ulang tetap aktif (A1)', async () => {
+    const onSelect = vi.fn();
+    const onRetry = vi.fn();
+    render(
+      <CashierInstallmentPanel
+        patientId="pat-1"
+        isPaymentLocked
+        onSelectInstallment={onSelect}
+        failedAllocation={{
+          installmentId: 'inst-2',
+          paymentId: 'pay-paid-1',
+          amountIdr: 2000000,
+          label: 'Termin 2',
+          error: 'Timeout jaringan saat alokasi',
+        }}
+        onRetryAllocation={onRetry}
+      />
+    );
+
+    expect(
+      await screen.findByText(/Pembayaran kunjungan ini sudah lunas\. Tagihkan termin pada kunjungan berikutnya\./i)
+    ).toBeInTheDocument();
+
+    const payBtn = screen.getByRole('button', { name: /Bayar Termin/i });
+    expect(payBtn).toBeDisabled();
+    fireEvent.click(payBtn);
+    expect(onSelect).not.toHaveBeenCalled();
+
+    const retryBtn = screen.getByRole('button', { name: /Alokasikan ulang/i });
+    expect(retryBtn).not.toBeDisabled();
+    fireEvent.click(retryBtn);
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
   it('memungkinkan batalkan alokasi dari riwayat dengan alasan wajib >= 5 karakter', async () => {
     render(<CashierInstallmentPanel patientId="pat-1" />);
 
@@ -131,5 +166,21 @@ describe('B3-4 · CashierInstallmentPanel (Kasir)', () => {
         alasan: 'Salah input termin pasien',
       });
     });
+  });
+
+  it('gabungBiayaTambahan menjaga biaya tambahan non-cicilan saat memilih dan melepas termin (A2)', () => {
+    const dipilih = gabungBiayaTambahan(50000, 'Biaya administrasi', {
+      caseTitle: 'Behel Metal',
+      label: 'Termin 2',
+      amountIdr: 1500000,
+    });
+    expect(dipilih.biaya_tambahan).toBe(1550000);
+    expect(dipilih.keterangan_tambahan).toBe('Biaya administrasi; Cicilan Behel Metal — Termin 2');
+    expect(dipilih.alokasi_termin_idr).toBe(1500000);
+
+    const dibatalkan = gabungBiayaTambahan(50000, 'Biaya administrasi', null);
+    expect(dibatalkan.biaya_tambahan).toBe(50000);
+    expect(dibatalkan.keterangan_tambahan).toBe('Biaya administrasi');
+    expect(dibatalkan.alokasi_termin_idr).toBe(0);
   });
 });

@@ -25,6 +25,24 @@ export function buildReceiptClinicInfo(settings = {}) {
   };
 }
 
+/**
+ * Gabungkan biaya tambahan non-cicilan dengan porsi termin cicilan (A2).
+ * Mengembalikan biaya_tambahan gabungan, keterangan gabungan, dan nominal alokasi RPC (hanya porsi termin).
+ */
+export function gabungBiayaTambahan(biayaLain = 0, keteranganLain = '', selectedInstallment = null) {
+  const nominalLain = Math.max(0, Number(biayaLain) || 0);
+  const nominalTermin = selectedInstallment ? Math.max(0, Number(selectedInstallment.amountIdr) || 0) : 0;
+  const ketLain = String(keteranganLain || '').trim();
+  const ketTermin = selectedInstallment
+    ? `Cicilan ${selectedInstallment.caseTitle} — ${selectedInstallment.label}`
+    : '';
+  return {
+    biaya_tambahan: nominalLain + nominalTermin,
+    keterangan_tambahan: [ketLain, ketTermin].filter(Boolean).join('; '),
+    alokasi_termin_idr: nominalTermin,
+  };
+}
+
 const PaymentForm = () => {
   const { visitId } = useParams();
   const { userProfile } = useAuth();
@@ -57,6 +75,10 @@ const PaymentForm = () => {
   const [searchObat, setSearchObat] = useState('');
   const [showObatSearch, setShowObatSearch] = useState(false);
 
+  // State biaya tambahan non-cicilan terpisah agar memilih/melepas termin tidak menimpa biaya lain (A2)
+  const [otherExtraCost, setOtherExtraCost] = useState(0);
+  const [otherExtraNote, setOtherExtraNote] = useState('');
+
   // State cicilan rencana perawatan (B3-4)
   const [selectedInstallment, setSelectedInstallment] = useState(null);
   const [failedAllocation, setFailedAllocation] = useState(null);
@@ -65,19 +87,21 @@ const PaymentForm = () => {
 
   const handleSelectInstallment = (info) => {
     setSelectedInstallment(info);
+    const merged = gabungBiayaTambahan(otherExtraCost, otherExtraNote, info);
     setPaymentData((prev) => ({
       ...prev,
-      biaya_tambahan: info.amountIdr,
-      keterangan_tambahan: `Cicilan ${info.caseTitle} — ${info.label}`,
+      biaya_tambahan: merged.biaya_tambahan,
+      keterangan_tambahan: merged.keterangan_tambahan,
     }));
   };
 
   const handleClearInstallment = () => {
     setSelectedInstallment(null);
+    const merged = gabungBiayaTambahan(otherExtraCost, otherExtraNote, null);
     setPaymentData((prev) => ({
       ...prev,
-      biaya_tambahan: 0,
-      keterangan_tambahan: '',
+      biaya_tambahan: merged.biaya_tambahan,
+      keterangan_tambahan: merged.keterangan_tambahan,
     }));
   };
 
@@ -175,9 +199,13 @@ const PaymentForm = () => {
     const paymentResult = await paymentService.getPaymentByVisitId(visitId);
     if (paymentResult.success && paymentResult.data) {
       setExistingPayment(paymentResult.data);
+      const savedExtraCost = paymentResult.data.biaya_tambahan || 0;
+      const savedExtraNote = paymentResult.data.keterangan_tambahan || '';
+      setOtherExtraCost(savedExtraCost);
+      setOtherExtraNote(savedExtraNote);
       setPaymentData({
-        biaya_tambahan: paymentResult.data.biaya_tambahan || 0,
-        keterangan_tambahan: paymentResult.data.keterangan_tambahan || '',
+        biaya_tambahan: savedExtraCost,
+        keterangan_tambahan: savedExtraNote,
         diskon: paymentResult.data.diskon || 0,
         metode_pembayaran: paymentResult.data.metode_pembayaran || 'cash',
         status_pembayaran: paymentResult.data.status_pembayaran || 'paid',
@@ -927,6 +955,7 @@ const PaymentForm = () => {
       {userProfile?.role === 'resepsionis' && (visit?.patient_id || visit?.patient?.id) && (
         <CashierInstallmentPanel
           patientId={visit?.patient_id || visit?.patient?.id}
+          isPaymentLocked={isLocked}
           selectedInstallment={selectedInstallment}
           onSelectInstallment={handleSelectInstallment}
           onClearInstallment={handleClearInstallment}
@@ -1217,30 +1246,60 @@ const PaymentForm = () => {
           <h3 className="font-semibold text-lg text-gray-900 dark:text-white mb-6 border-b border-gray-100 dark:border-gray-800 pb-2">Biaya & Diskon</h3>
           <div className="space-y-5">
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">Biaya Tambahan (Rp)</label>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+                {selectedInstallment ? 'Biaya Tambahan Non-Cicilan (Rp)' : 'Biaya Tambahan (Rp)'}
+              </label>
               <input
                 type="number"
                 min="0"
-                value={paymentData.biaya_tambahan}
+                value={otherExtraCost}
                 onChange={(e) => {
-                  setPaymentData({...paymentData, biaya_tambahan: parseFloat(e.target.value) || 0});
+                  const nextOther = parseFloat(e.target.value) || 0;
+                  setOtherExtraCost(nextOther);
+                  const merged = gabungBiayaTambahan(nextOther, otherExtraNote, selectedInstallment);
+                  setPaymentData((prev) => ({
+                    ...prev,
+                    biaya_tambahan: merged.biaya_tambahan,
+                    keterangan_tambahan: merged.keterangan_tambahan,
+                  }));
                   if (formErrors.biaya_tambahan) setFormErrors(p => ({...p, biaya_tambahan: null}));
                 }}
                 disabled={isLocked}
                 className={`glass-input w-full px-4 py-2.5 rounded-xl ${formErrors.biaya_tambahan ? 'border-red-500 ring-1 ring-red-500' : ''} disabled:opacity-50`}
               />
+              {selectedInstallment && (
+                <p className="text-xs text-teal-700 dark:text-teal-300 mt-1">
+                  + Cicilan {formatCurrency(selectedInstallment.amountIdr)} = Total biaya tambahan {formatCurrency(paymentData.biaya_tambahan)}
+                </p>
+              )}
               <FieldError name="biaya_tambahan" />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">Keterangan Biaya Tambahan</label>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+                {selectedInstallment ? 'Keterangan Biaya Tambahan Non-Cicilan' : 'Keterangan Biaya Tambahan'}
+              </label>
               <input
                 type="text"
-                value={paymentData.keterangan_tambahan}
-                onChange={(e) => setPaymentData({...paymentData, keterangan_tambahan: e.target.value})}
+                value={otherExtraNote}
+                onChange={(e) => {
+                  const nextNote = e.target.value;
+                  setOtherExtraNote(nextNote);
+                  const merged = gabungBiayaTambahan(otherExtraCost, nextNote, selectedInstallment);
+                  setPaymentData((prev) => ({
+                    ...prev,
+                    biaya_tambahan: merged.biaya_tambahan,
+                    keterangan_tambahan: merged.keterangan_tambahan,
+                  }));
+                }}
                 placeholder="Opsional"
                 disabled={isLocked}
                 className="glass-input w-full px-4 py-2.5 rounded-xl disabled:opacity-50"
               />
+              {selectedInstallment && (
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                  Keterangan tagihan: {paymentData.keterangan_tambahan}
+                </p>
+              )}
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">Diskon (Rp)</label>

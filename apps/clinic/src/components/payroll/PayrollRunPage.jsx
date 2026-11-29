@@ -20,7 +20,7 @@ import { getTodayLocal } from '../../utils/dateUtils';
 import {
   payrollService,
   STAFF_CATEGORY_LABELS,
-  COMPENSATION_SCHEME_LABELS,
+  getCompensationSchemeLabel,
   MODAL_DEDUCTION_MODE_LABELS,
   PAYROLL_STATUS_LABELS,
   formatRupiahPayroll,
@@ -465,8 +465,7 @@ export default function PayrollRunPage() {
                               {STAFF_CATEGORY_LABELS[item.staff_category_snapshot] ||
                                 item.staff_category_snapshot}{' '}
                               •{' '}
-                              {COMPENSATION_SCHEME_LABELS[item.compensation_scheme_snapshot] ||
-                                item.compensation_scheme_snapshot}
+                              {getCompensationSchemeLabel(item.compensation_scheme_snapshot)}
                             </div>
                             {item.notes && (
                               <div className="text-[11px] italic text-gray-500 dark:text-gray-400 mt-0.5">

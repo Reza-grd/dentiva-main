@@ -15,14 +15,28 @@ export const STAFF_CATEGORY_LABELS = {
 export const COMPENSATION_SCHEME_LABELS = {
   gaji_saja: 'Gaji Saja',
   fee_saja: 'Fee Saja',
-  fee_plus_gaji: 'Fee + Gaji Pokok',
+  fee_plus_gaji: 'Gaji + Fee',
 };
+
+export function getCompensationSchemeLabel(scheme) {
+  if (scheme && COMPENSATION_SCHEME_LABELS[scheme]) {
+    return COMPENSATION_SCHEME_LABELS[scheme];
+  }
+  return 'Tidak dikenal';
+}
 
 export const MODAL_DEDUCTION_MODE_LABELS = {
   bahan_dan_lab: 'Potong Bahan & Lab',
   bahan_lab_dan_overhead: 'Potong Bahan, Lab & Overhead',
   bruto: 'Bruto (Tanpa Potong Modal)',
 };
+
+export function getModalDeductionModeLabel(mode) {
+  if (mode && MODAL_DEDUCTION_MODE_LABELS[mode]) {
+    return MODAL_DEDUCTION_MODE_LABELS[mode];
+  }
+  return 'Tidak dikenal';
+}
 
 export const MODAL_DEDUCTION_MODE_DESCRIPTIONS = {
   bahan_dan_lab:
