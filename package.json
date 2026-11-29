@@ -45,7 +45,8 @@
     "db:keamanan-k1": "node --test supabase/tests/agent/keamanan-k1.test.mjs",
     "db:fase1": "node --test supabase/tests/agent/fase1-consent-foto.test.mjs",
     "db:fase2": "node --test supabase/tests/agent/fase2-rencana-cicilan.test.mjs",
-    "db:fase3": "node --test supabase/tests/agent/fase3-order-lab.test.mjs"
+    "db:fase3": "node --test supabase/tests/agent/fase3-order-lab.test.mjs",
+    "db:fase4": "node --test supabase/tests/agent/fase4-penggajian.test.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.3.0",
