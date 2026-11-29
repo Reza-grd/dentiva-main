@@ -1,14 +1,16 @@
 import React, { lazy, Suspense } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { BarChart3, TrendingUp } from 'lucide-react';
+import { BarChart3, TrendingUp, Clock } from 'lucide-react';
 
 // Dulu "Lap. Keuangan" (/keuangan) dan "Laporan" (/admin/laporan) berdiri sebagai dua menu terpisah dengan
-// angka yang sama (pendapatan, pengeluaran, laba). Kini satu menu "Laporan" dengan dua tab.
+// angka yang sama (pendapatan, pengeluaran, laba). Kini satu menu "Laporan" dengan tab Keuangan, Piutang (AR), dan Tahunan.
 const FinancialDashboard = lazy(() => import('../financial/FinancialDashboard'));
+const AccountsReceivableTab = lazy(() => import('../financial/AccountsReceivableTab'));
 const ReportsPage = lazy(() => import('./ReportsPage'));
 
 const TABS = [
   { id: 'keuangan', label: 'Keuangan', hint: 'Pendapatan, pengeluaran, laba per periode', icon: BarChart3 },
+  { id: 'piutang', label: 'Piutang (AR)', hint: 'Umur piutang 4 bucket dan rasio penagihan', icon: Clock },
   { id: 'tahunan', label: 'Tahunan & Kunjungan', hint: 'Ringkasan bulanan, kunjungan, tindakan terpopuler, PDF', icon: TrendingUp },
 ];
 
@@ -42,7 +44,13 @@ export default function LaporanPage() {
       </div>
       <div role="tabpanel" id={`panel-laporan-${aktif}`} aria-labelledby={`tab-laporan-${aktif}`}>
         <Suspense fallback={<div className="py-16 text-center text-text-muted">Memuat laporan…</div>}>
-          {aktif === 'keuangan' ? <FinancialDashboard /> : <ReportsPage />}
+          {aktif === 'keuangan' ? (
+            <FinancialDashboard />
+          ) : aktif === 'piutang' ? (
+            <AccountsReceivableTab />
+          ) : (
+            <ReportsPage />
+          )}
         </Suspense>
       </div>
     </div>
