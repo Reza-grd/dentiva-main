@@ -37,7 +37,12 @@ export const scheduleVisitSchema = z.object({
 
 export const userManagementSchema = z.object({
   email: zSanitizedString().pipe(z.string().email("Format email tidak valid")),
-  password: zSanitizedString().pipe(z.string().min(6, "Password minimal 6 karakter")),
+  password: zSanitizedString().pipe(
+    z.string()
+      .min(8, "Password minimal 8 karakter")
+      .regex(/[A-Za-z]/, "Password harus mengandung huruf")
+      .regex(/[0-9]/, "Password harus mengandung angka")
+  ),
   full_name: zSanitizedString().pipe(z.string().min(3, "Nama lengkap minimal 3 karakter")),
   role: zSanitizedString().pipe(z.string().min(1, "Pilih peran")),
   phone: zSanitizedString().pipe(z.string().regex(/^[0-9]{9,15}$/, "Nomor telepon tidak valid (9-15 angka)")),

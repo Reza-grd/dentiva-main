@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { userManagementService } from '../../services/userManagementService';
 import { useToast } from '../common/ToastNotification';
 import ConfirmDialog from '../common/ConfirmDialog';
-import { UserPlus, UserX, UserCheck, RefreshCw, KeyRound } from 'lucide-react';
+import { UserPlus, UserX, UserCheck, RefreshCw, KeyRound, Eye, EyeOff } from 'lucide-react';
 import AturPasswordStafModal from './AturPasswordStafModal';
 import { useAuth } from '../../contexts/AuthContext';
 import { useForm } from 'react-hook-form';
@@ -16,6 +16,7 @@ const UserManagementPage = () => {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showAddModal, setShowAddModal] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const toast = useToast();
   const { userProfile } = useAuth();
   const [aturPw, setAturPw] = useState(null); // staf yang passwordnya diatur ulang
@@ -268,13 +269,25 @@ const UserManagementPage = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-text-muted mb-1.5">Password Sementara</label>
-                <input
-                  type="text"
-                  {...register('password')}
-                  className="w-full px-4 py-2.5 rounded-xl border border-border bg-background text-text-primary text-sm focus:ring-2 focus:ring-accent-primary outline-none font-mono"
-                  placeholder="Minimal 6 karakter"
-                />
+                <label htmlFor="staff-temp-password" className="block text-xs font-semibold text-text-muted mb-1.5">Password Sementara</label>
+                <div className="relative">
+                  <input
+                    id="staff-temp-password"
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    {...register('password')}
+                    className="w-full px-4 py-2.5 pr-11 rounded-xl border border-border bg-background text-text-primary text-sm focus:ring-2 focus:ring-accent-primary outline-none font-mono"
+                    placeholder="Minimal 8 karakter, huruf dan angka"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={showPassword ? 'Sembunyikan sandi' : 'Tampilkan sandi'}
+                    className="absolute inset-y-0 right-0 px-3 flex items-center text-text-muted hover:text-text-primary transition-colors"
+                  >
+                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
                 {errors.password && <p className="text-red-500 text-xs mt-1">{errors.password.message}</p>}
               </div>
 

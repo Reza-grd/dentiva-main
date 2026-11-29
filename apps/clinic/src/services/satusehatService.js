@@ -1,6 +1,6 @@
 import { supabase } from './supabase.js';
 
-export const OUTBOX_STATUS_COLUMNS =
+export const SATUSEHAT_OUTBOX_SAFE_COLUMNS =
   'id, resource_type, status, attempt_count, last_attempt_at, next_retry_at, last_error, satusehat_resource_id, trigger_source, related_visit_id, created_at, updated_at';
 
 export const satusehatService = {
@@ -92,7 +92,7 @@ export const satusehatService = {
       const { data, error } = await supabase
         .from('satusehat_outbox')
         // Tanpa payload/related_patient_id/triggered_by: kolom itu tidak diberikan ke klien (K1 · HIGH-1).
-        .select(OUTBOX_STATUS_COLUMNS)
+        .select(SATUSEHAT_OUTBOX_SAFE_COLUMNS)
         .eq('clinic_id', clinicId)
         .order('created_at', { ascending: false });
 

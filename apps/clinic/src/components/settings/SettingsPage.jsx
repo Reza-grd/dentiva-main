@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { CreditCard, User, Lock, Bell, Database, Save, Check, MessageSquare, Send, Shield, Loader, MapPin, Building, Activity, Palette, BellRing } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { CreditCard, User, Lock, Database, Save, Check, MessageSquare, Send, Shield, Loader, MapPin, Building, Activity, Palette, BellRing, ArrowRight } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../common/ToastNotification';
 import { supabase } from '../../services/supabase';
@@ -25,7 +26,8 @@ const SettingsPage = () => {
   const [activeTab, setActiveTab] = useState(() => {
     // ?tab= dipakai tautan panduan onboarding; non-admin hanya boleh membuka tab umum.
     const fromUrl = new URLSearchParams(window.location.search).get('tab');
-    const allowed = isAdmin || ['appearance', 'security', 'audit-logs'].includes(fromUrl);
+    const validAdminTabs = ['appearance', 'profile', 'whatsapp', 'treatment-education', 'soap-templates', 'sop-recall', 'satusehat', 'payments', 'booking', 'security', 'audit-logs', 'billing', 'database'];
+    const allowed = isAdmin ? validAdminTabs.includes(fromUrl) : ['appearance', 'security', 'audit-logs'].includes(fromUrl);
     return (fromUrl && allowed ? fromUrl : null) || (isAdmin ? 'profile' : 'security');
   });
   const [saved, setSaved] = useState(false);
@@ -305,57 +307,17 @@ const SettingsPage = () => {
       setUpdatingPassword(false);
     }
   };
-  const [formData, setFormData] = useState(() => {
-    const defaults = {
-      clinicName: 'Dentiva Dental Clinic',
-      clinicAddress: '',
-      clinicPhone: '',
-      clinicEmail: '',
-      timezone: 'Asia/Jakarta',
-      currency: 'IDR',
-      language: 'id',
-      emailNotif: true,
-      smsNotif: false,
-      appointmentReminder: true,
-      paymentReminder: true,
-      waPaymentConfirmationEnabled: true,
-      waReminderH1DayEnabled: true,
-      waReminderH1HourEnabled: true,
-      waPostTreatmentEducationEnabled: false,
-      waTemplateReminderDay: '',
-      waTemplateReminderHour: '',
-    };
-
-    try {
-      const saved = localStorage.getItem('Dentiva_clinic_settings');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed && typeof parsed === 'object') {
-          return {
-            clinicName: parsed.clinicName || defaults.clinicName,
-            clinicAddress: parsed.clinicAddress || defaults.clinicAddress,
-            clinicPhone: parsed.clinicPhone || defaults.clinicPhone,
-            clinicEmail: parsed.clinicEmail || defaults.clinicEmail,
-            timezone: parsed.timezone || defaults.timezone,
-            currency: parsed.currency || defaults.currency,
-            language: parsed.language || defaults.language,
-            emailNotif: parsed.emailNotif !== false,
-            smsNotif: !!parsed.smsNotif,
-            appointmentReminder: parsed.appointmentReminder !== false,
-            paymentReminder: parsed.paymentReminder !== false,
-            waPaymentConfirmationEnabled: parsed.waPaymentConfirmationEnabled !== false,
-            waReminderH1DayEnabled: parsed.waReminderH1DayEnabled !== false,
-            waReminderH1HourEnabled: parsed.waReminderH1HourEnabled !== false,
-            waPostTreatmentEducationEnabled: !!parsed.waPostTreatmentEducationEnabled,
-            waTemplateReminderDay: '',
-            waTemplateReminderHour: '',
-          };
-        }
-      }
-    } catch (e) {
-      console.error('Error parsing localStorage settings:', e);
-    }
-    return defaults;
+  const [formData, setFormData] = useState({
+    clinicName: 'Dentiva Dental Clinic',
+    clinicAddress: '',
+    clinicPhone: '',
+    clinicEmail: '',
+    waPaymentConfirmationEnabled: true,
+    waReminderH1DayEnabled: true,
+    waReminderH1HourEnabled: true,
+    waPostTreatmentEducationEnabled: false,
+    waTemplateReminderDay: '',
+    waTemplateReminderHour: '',
   });
 
   useEffect(() => {
@@ -387,10 +349,6 @@ const SettingsPage = () => {
     if ((formData.waTemplateReminderHour || '').length > MAX_TEMPLATE_LENGTH) newErrors.waTemplateReminderHour = `Maksimal ${MAX_TEMPLATE_LENGTH} karakter`;
     setErrors(newErrors);
     if (Object.keys(newErrors).length > 0) return;
-
-    try {
-      localStorage.setItem('Dentiva_clinic_settings', JSON.stringify(formData));
-    } catch {}
 
     if (isAdmin) {
       const { success, error } = await updateClinicSettings({
@@ -453,7 +411,6 @@ const SettingsPage = () => {
     { id: 'appearance', label: 'Tampilan Tema', icon: Palette },
     ...(isAdmin ? [
       { id: 'profile', label: 'Profil Klinik', icon: User },
-      { id: 'notifications', label: 'Notifikasi', icon: Bell },
       { id: 'whatsapp', label: 'Pengaturan WhatsApp', icon: MessageSquare },
       { id: 'treatment-education', label: 'Edukasi Perawatan', icon: MessageSquare },
       { id: 'soap-templates', label: 'Template SOAP', icon: Save },
@@ -569,123 +526,6 @@ const SettingsPage = () => {
                         className="glass-input w-full px-4 py-2.5 rounded-xl"
                       />
                     </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                        Zona Waktu
-                      </label>
-                      <select
-                        value={formData.timezone}
-                        onChange={(e) => setFormData({ ...formData, timezone: e.target.value })}
-                        className="glass-input w-full px-4 py-2.5 rounded-xl"
-                      >
-                        <option value="Asia/Jakarta">WIB (Jakarta)</option>
-                        <option value="Asia/Makassar">WITA (Makassar)</option>
-                        <option value="Asia/Jayapura">WIT (Jayapura)</option>
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                        Mata Uang
-                      </label>
-                      <select
-                        value={formData.currency}
-                        onChange={(e) => setFormData({ ...formData, currency: e.target.value })}
-                        className="glass-input w-full px-4 py-2.5 rounded-xl"
-                      >
-                        <option value="IDR">IDR (Rupiah)</option>
-                        <option value="USD">USD (Dollar)</option>
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                        Bahasa
-                      </label>
-                      <select
-                        value={formData.language}
-                        onChange={(e) => setFormData({ ...formData, language: e.target.value })}
-                        className="glass-input w-full px-4 py-2.5 rounded-xl"
-                      >
-                        <option value="id">Indonesia</option>
-                        <option value="en">English</option>
-                      </select>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Notifications Tab */}
-            {activeTab === 'notifications' && (
-              <div>
-                <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-6">Pengaturan Notifikasi</h2>
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between p-5 bg-gray-50/50 dark:bg-gray-800/30 rounded-xl border border-gray-100 dark:border-gray-800">
-                    <div>
-                      <h3 className="font-semibold text-gray-900 dark:text-white">Email Notifications</h3>
-                      <p className="text-sm text-gray-500 dark:text-gray-400">Terima notifikasi melalui email</p>
-                    </div>
-                    <label className="relative inline-flex items-center cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={formData.emailNotif}
-                        onChange={(e) => setFormData({ ...formData, emailNotif: e.target.checked })}
-                        className="sr-only peer"
-                      />
-                      <div className="w-11 h-6 bg-gray-200 dark:bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[var(--color-accent)]"></div>
-                    </label>
-                  </div>
-
-                  <div className="flex items-center justify-between p-5 bg-gray-50/50 dark:bg-gray-800/30 rounded-xl border border-gray-100 dark:border-gray-800">
-                    <div>
-                      <h3 className="font-semibold text-gray-900 dark:text-white">SMS Notifications</h3>
-                      <p className="text-sm text-gray-500 dark:text-gray-400">Terima notifikasi melalui SMS</p>
-                    </div>
-                    <label className="relative inline-flex items-center cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={formData.smsNotif}
-                        onChange={(e) => setFormData({ ...formData, smsNotif: e.target.checked })}
-                        className="sr-only peer"
-                      />
-                      <div className="w-11 h-6 bg-gray-200 dark:bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[var(--color-accent)]"></div>
-                    </label>
-                  </div>
-
-                  <div className="flex items-center justify-between p-5 bg-gray-50/50 dark:bg-gray-800/30 rounded-xl border border-gray-100 dark:border-gray-800">
-                    <div>
-                      <h3 className="font-semibold text-gray-900 dark:text-white">Appointment Reminders</h3>
-                      <p className="text-sm text-gray-500 dark:text-gray-400">Kirim pengingat janji temu ke pasien</p>
-                    </div>
-                    <label className="relative inline-flex items-center cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={formData.appointmentReminder}
-                        onChange={(e) => setFormData({ ...formData, appointmentReminder: e.target.checked })}
-                        className="sr-only peer"
-                      />
-                      <div className="w-11 h-6 bg-gray-200 dark:bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[var(--color-accent)]"></div>
-                    </label>
-                  </div>
-
-                  <div className="flex items-center justify-between p-5 bg-gray-50/50 dark:bg-gray-800/30 rounded-xl border border-gray-100 dark:border-gray-800">
-                    <div>
-                      <h3 className="font-semibold text-gray-900 dark:text-white">Payment Reminders</h3>
-                      <p className="text-sm text-gray-500 dark:text-gray-400">Kirim pengingat pembayaran</p>
-                    </div>
-                    <label className="relative inline-flex items-center cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={formData.paymentReminder}
-                        onChange={(e) => setFormData({ ...formData, paymentReminder: e.target.checked })}
-                        className="sr-only peer"
-                      />
-                      <div className="w-11 h-6 bg-gray-200 dark:bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[var(--color-accent)]"></div>
-                    </label>
                   </div>
                 </div>
               </div>
@@ -883,15 +723,22 @@ const SettingsPage = () => {
               <div>
                 <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-6">Keamanan</h2>
                 <div className="space-y-6">
-                  <div className="p-5 bg-blue-50/50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/20 rounded-xl relative">
-                    <span className="absolute top-4 right-4 px-2 py-0.5 text-xs font-semibold bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200 rounded">Segera Hadir</span>
-                    <h3 className="font-semibold text-blue-900 dark:text-blue-400 mb-2">Two-Factor Authentication</h3>
-                    <p className="text-sm text-blue-700 dark:text-blue-300 mb-4 opacity-70">
-                      Tingkatkan keamanan akun dengan autentikasi dua faktor
-                    </p>
-                    <button disabled className="px-4 py-2 bg-gray-300 dark:bg-gray-700 text-gray-500 dark:text-gray-400 rounded-lg text-sm cursor-not-allowed">
-                      Aktifkan 2FA (Nonaktif)
-                    </button>
+                  <div className="p-5 bg-blue-50/50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/20 rounded-xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div>
+                      <h3 className="font-semibold text-blue-900 dark:text-blue-300 mb-1">
+                        Verifikasi 2 Langkah (2FA) &amp; Perangkat Masuk
+                      </h3>
+                      <p className="text-sm text-blue-800/80 dark:text-blue-200/80">
+                        Aktifkan autentikasi dua langkah (TOTP) dan kelola sesi perangkat yang sedang masuk melalui halaman Profil → Keamanan Akun.
+                      </p>
+                    </div>
+                    <Link
+                      to="/profil"
+                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--color-accent)] text-white text-sm font-semibold hover:opacity-90 transition-opacity whitespace-nowrap self-start sm:self-center"
+                    >
+                      Buka Keamanan Akun
+                      <ArrowRight size={16} />
+                    </Link>
                   </div>
 
                   <div>
@@ -937,17 +784,6 @@ const SettingsPage = () => {
                         )}
                       </button>
                     </div>
-                  </div>
-
-                  <div className="relative">
-                    <span className="absolute top-0 right-4 px-2 py-0.5 text-xs font-semibold bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200 rounded">Segera Hadir</span>
-                    <h3 className="font-semibold text-gray-900 dark:text-white mb-4">Session Management</h3>
-                    <p className="text-sm text-gray-600 dark:text-gray-400 mb-3 opacity-70">
-                      Kelola sesi login aktif Anda
-                    </p>
-                    <button disabled className="px-5 py-2.5 border border-gray-200 dark:border-gray-800 rounded-xl text-sm font-semibold text-gray-450 dark:text-gray-500 cursor-not-allowed">
-                      Lihat Sesi Aktif (Nonaktif)
-                    </button>
                   </div>
                 </div>
               </div>
@@ -1363,51 +1199,14 @@ const SettingsPage = () => {
             {/* Database Tab */}
             {activeTab === 'database' && (
               <div>
-                <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-6 flex justify-between items-center">
-                  <span>Data & Cadangan</span>
-                  <span className="px-3 py-1 text-xs font-semibold bg-amber-500/20 text-amber-500 rounded-xl border border-amber-500/30">Hubungi Administrator</span>
-                </h2>
-                <div className="space-y-6">
-                  <div className="relative p-5 bg-gray-50/50 dark:bg-gray-800/10 border border-gray-200 dark:border-gray-800/50 rounded-xl">
-                    <span className="absolute top-0 right-4 px-2 py-0.5 text-xs font-semibold bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 rounded">Belum Terverifikasi</span>
-                    <h3 className="font-semibold text-gray-900 dark:text-white mb-2">Automatic Backup</h3>
+                <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-6">Data &amp; Cadangan</h2>
+                <div className="p-5 bg-gray-50/50 dark:bg-gray-800/30 border border-gray-200 dark:border-gray-800 rounded-xl flex items-start gap-3">
+                  <Database size={20} className="text-[var(--color-accent)] mt-0.5 shrink-0" />
+                  <div>
+                    <h3 className="font-semibold text-gray-900 dark:text-white mb-1">Cadangan Otomatis Harian</h3>
                     <p className="text-sm text-gray-600 dark:text-gray-400">
-                      Backup dikelola oleh provider database (Supabase). Status backup terverifikasi belum tersedia di dashboard ini — hubungi administrator sistem untuk info backup terakhir.
+                      Cadangan otomatis harian dikelola Dentiva di server. Hubungi dukungan untuk pemulihan.
                     </p>
-                  </div>
-
-                  <div className="relative">
-                    <span className="absolute top-0 right-4 px-2 py-0.5 text-xs font-semibold bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 rounded">Dalam Pengembangan</span>
-                    <h3 className="font-semibold text-gray-900 dark:text-white mb-4">Manual Backup</h3>
-                    <p className="text-sm text-gray-600 dark:text-gray-400 mb-4 opacity-70">
-                      Buat backup manual dari database saat ini
-                    </p>
-                    <button disabled className="px-5 py-2.5 bg-gray-300 dark:bg-gray-700 text-gray-500 dark:text-gray-400 rounded-xl text-sm font-semibold flex items-center gap-2 cursor-not-allowed">
-                      <Database size={18} />
-                      Buat Backup Sekarang (Nonaktif)
-                    </button>
-                  </div>
-
-                  <div className="relative">
-                    <span className="absolute top-0 right-4 px-2 py-0.5 text-xs font-semibold bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 rounded">Dalam Pengembangan</span>
-                    <h3 className="font-semibold text-gray-900 dark:text-white mb-4">Pulihkan Data</h3>
-                    <p className="text-sm text-gray-600 dark:text-gray-400 mb-4 opacity-70">
-                      Pulihkan database dari backup sebelumnya
-                    </p>
-                    <button disabled className="px-5 py-2.5 border border-gray-200 dark:border-gray-800 rounded-xl text-sm font-semibold text-gray-400 dark:text-gray-500 cursor-not-allowed">
-                      Pilih File Backup (Nonaktif)
-                    </button>
-                  </div>
-
-                  <div className="p-5 bg-rose-50/50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 rounded-xl mt-8 relative">
-                    <span className="absolute top-4 right-4 px-2 py-0.5 text-xs font-semibold bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300 rounded">Khusus Superadmin</span>
-                    <h3 className="font-semibold text-rose-900 dark:text-rose-400 mb-2 flex items-center gap-2">⚠️ Danger Zone</h3>
-                    <p className="text-sm text-rose-700 dark:text-rose-300 mb-4 opacity-70">
-                      Tindakan di bawah ini bersifat permanen dan tidak dapat dibatalkan
-                    </p>
-                    <button disabled className="px-5 py-2.5 bg-gray-305 dark:bg-gray-705 text-gray-500 dark:text-gray-450 rounded-xl text-sm font-semibold cursor-not-allowed">
-                      Reset Semua Data (Dilindungi)
-                    </button>
                   </div>
                 </div>
               </div>
@@ -1423,8 +1222,8 @@ const SettingsPage = () => {
 
             {activeTab === 'sop-recall' && isAdmin && <SopRecallSettings />}
 
-            {/* Save Button */}
-            {activeTab !== 'security' && activeTab !== 'audit-logs' && activeTab !== 'satusehat' && activeTab !== 'billing' && activeTab !== 'payments' && activeTab !== 'booking' && activeTab !== 'sop-recall' && (
+            {/* Save Button — hanya untuk tab yang memakai handleSave() */}
+            {['profile', 'whatsapp'].includes(activeTab) && (
               <div className="mt-8 pt-6 border-t border-gray-100 dark:border-gray-800 flex justify-end gap-3 items-center">
                 {saved && (
                   <div className="flex items-center gap-2 text-green-600 dark:text-green-400 mr-2 bg-green-50 dark:bg-green-500/10 px-3 py-1.5 rounded-lg">
