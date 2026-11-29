@@ -14,7 +14,7 @@ import { useToast } from '../common/ToastNotification';
 import { useClinicSettings } from '../../contexts/ClinicSettingsContext';
 import {
   payrollService,
-  COMPENSATION_SCHEME_LABELS,
+  getCompensationSchemeLabel,
   MODAL_DEDUCTION_MODE_LABELS,
   PAYROLL_STATUS_LABELS,
   formatRupiahPayroll,
@@ -142,8 +142,7 @@ export default function PayrollStaffWidget() {
               {estimate?.period_month && (
                 <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                   Periode {formatPeriodeBulan(estimate.period_month)} • Skema:{' '}
-                  {COMPENSATION_SCHEME_LABELS[estimate.compensation_scheme] ||
-                    estimate.compensation_scheme}
+                  {getCompensationSchemeLabel(estimate.compensation_scheme)}
                 </p>
               )}
             </div>

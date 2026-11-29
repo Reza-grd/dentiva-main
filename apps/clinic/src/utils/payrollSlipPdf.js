@@ -2,7 +2,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import {
   STAFF_CATEGORY_LABELS,
-  COMPENSATION_SCHEME_LABELS,
+  getCompensationSchemeLabel,
   MODAL_DEDUCTION_MODE_LABELS,
   PAYROLL_STATUS_LABELS,
   formatRupiahPayroll,
@@ -82,10 +82,7 @@ function renderSlipStafKeDoc(doc, { item, details = [], run = {}, clinic = {}, p
   const namaStaf = item?.staff_name_snapshot || '-';
   const kategoriStaf =
     STAFF_CATEGORY_LABELS[item?.staff_category_snapshot] || item?.staff_category_snapshot || '-';
-  const skemaStaf =
-    COMPENSATION_SCHEME_LABELS[item?.compensation_scheme_snapshot] ||
-    item?.compensation_scheme_snapshot ||
-    '-';
+  const skemaStaf = getCompensationSchemeLabel(item?.compensation_scheme_snapshot);
 
   autoTable(doc, {
     startY: y,
