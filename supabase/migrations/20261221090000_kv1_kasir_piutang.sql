@@ -53,6 +53,44 @@ create index if not exists pr_clinic_received
 create index if not exists pr_payment
   on public.payment_receipts (payment_id);
 
+-- 1b. F2 · Tabel payment_installment_claims (anti piutang ganda termin pada tagihan pending/partial)
+create table if not exists public.payment_installment_claims (
+  id             uuid primary key default gen_random_uuid(),
+  clinic_id      uuid not null references public.clinics (id) on delete cascade,
+  payment_id     uuid not null references public.payments (id) on delete cascade,
+  installment_id uuid not null references public.treatment_plan_installments (id) on delete cascade,
+  amount_idr     numeric(14,2) not null check (amount_idr > 0),
+  created_by     uuid references public.users (id) on delete set null,
+  created_at     timestamptz not null default now(),
+  updated_at     timestamptz not null default now(),
+  unique (payment_id, installment_id)
+);
+
+create index if not exists pic_clinic_inst
+  on public.payment_installment_claims (clinic_id, installment_id);
+create index if not exists pic_payment
+  on public.payment_installment_claims (payment_id);
+
+-- Hapus klaim otomatis ketika alokasi termin K3 benar-benar tercatat.
+create or replace function public.bersihkan_klaim_saat_alokasi_k3()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  delete from public.payment_installment_claims
+  where payment_id = new.payment_id
+    and installment_id = new.installment_id;
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_k3_alokasi_bersihkan_klaim on public.treatment_plan_installment_payments;
+create trigger trg_k3_alokasi_bersihkan_klaim
+  after insert on public.treatment_plan_installment_payments
+  for each row execute function public.bersihkan_klaim_saat_alokasi_k3();
+
 -- 2. Trigger AFTER INSERT OR UPDATE pada public.payments ----------------------
 create or replace function public.catat_penerimaan_pembayaran()
 returns trigger
@@ -80,6 +118,11 @@ begin
       when old.status_pembayaran = 'cancelled' then 0
       else greatest(least(coalesce(old.jumlah_bayar, 0), coalesce(old.total_bayar, 0)), 0)
     end;
+  end if;
+
+  -- F2 · Jika tagihan menjadi lunas atau dibatalkan, hapus klaim termin pending/partial-nya.
+  if tg_op = 'UPDATE' and new.status_pembayaran in ('paid', 'cancelled') then
+    delete from public.payment_installment_claims where payment_id = new.id;
   end if;
 
   v_delta := v_efektif_baru - v_efektif_lama;
@@ -214,12 +257,15 @@ create table if not exists public.cashier_shifts (
   opened_at                     timestamptz not null default now(),
   closed_by                     uuid references public.users (id) on delete set null,
   closed_at                     timestamptz,
+  -- F3 · Jendela waktu shift (dari closed_at shift sebelumnya di tanggal sama / awal hari WIB s/d waktu tutup)
+  window_start                  timestamptz,
+  window_end                    timestamptz,
   opening_cash_idr              numeric(14,2) not null default 0 check (opening_cash_idr >= 0),
-  -- expected_cash_idr = opening_cash_idr + total payment_receipts metode 'cash' pada shift_date (WIB)
+  -- expected_cash_idr = opening_cash_idr + total payment_receipts metode 'cash' dalam jendela shift
   expected_cash_idr             numeric(14,2) not null default 0,
   actual_cash_idr               numeric(14,2) check (actual_cash_idr is null or actual_cash_idr >= 0),
   variance_idr                  numeric(14,2),
-  -- Peta 5 metode non-tunai (transfer, qris, debit, credit, insurance) dari payment_receipts pada shift_date (WIB)
+  -- Peta 5 metode non-tunai (transfer, qris, debit, credit, insurance) dari payment_receipts dalam jendela shift
   expected_non_tunai_per_metode jsonb not null default '{"transfer":0,"qris":0,"debit":0,"credit":0,"insurance":0}'::jsonb,
   status                        text not null default 'buka' check (status in ('buka', 'ditutup')),
   notes                         text check (notes is null or length(notes) <= 2000),
@@ -238,21 +284,22 @@ create index if not exists cs_clinic_date
 do $$
 declare t text;
 begin
-  foreach t in array array['payment_receipts', 'cashier_shifts'] loop
+  foreach t in array array['payment_receipts', 'cashier_shifts', 'payment_installment_claims'] loop
     execute format('drop trigger if exists zz_audit_tenant_relations on public.%I', t);
     execute format('create trigger zz_audit_tenant_relations before insert or update on public.%I for each row execute function public.audit_tenant_relations()', t);
   end loop;
 end $$;
 
 -- 5. Hak akses & RLS ----------------------------------------------------------
-alter table public.payment_receipts enable row level security;
-alter table public.cashier_shifts   enable row level security;
+alter table public.payment_receipts            enable row level security;
+alter table public.cashier_shifts              enable row level security;
+alter table public.payment_installment_claims  enable row level security;
 
-revoke all on public.payment_receipts, public.cashier_shifts from anon, authenticated;
-grant all on public.payment_receipts, public.cashier_shifts to service_role;
+revoke all on public.payment_receipts, public.cashier_shifts, public.payment_installment_claims from anon, authenticated;
+grant all on public.payment_receipts, public.cashier_shifts, public.payment_installment_claims to service_role;
 
 -- Klien hanya boleh SELECT (tulis hanya via trigger / RPC).
-grant select on public.payment_receipts, public.cashier_shifts to authenticated;
+grant select on public.payment_receipts, public.cashier_shifts, public.payment_installment_claims to authenticated;
 
 drop policy if exists payment_receipts_baca on public.payment_receipts;
 create policy payment_receipts_baca on public.payment_receipts
@@ -264,6 +311,14 @@ create policy payment_receipts_baca on public.payment_receipts
 
 drop policy if exists cashier_shifts_baca on public.cashier_shifts;
 create policy cashier_shifts_baca on public.cashier_shifts
+  for select to authenticated
+  using (
+    clinic_id = (select public.get_user_clinic_id())
+    and (select public.get_user_role()) in ('admin', 'resepsionis')
+  );
+
+drop policy if exists payment_installment_claims_baca on public.payment_installment_claims;
+create policy payment_installment_claims_baca on public.payment_installment_claims
   for select to authenticated
   using (
     clinic_id = (select public.get_user_clinic_id())
@@ -282,13 +337,18 @@ security definer
 set search_path = ''
 as $$
 declare
-  cid    uuid := public.get_user_clinic_id();
-  v_role text := public.get_user_role();
-  v_date date := coalesce(p_shift_date, (now() at time zone 'Asia/Jakarta')::date);
-  v_s    public.cashier_shifts;
+  cid     uuid := public.get_user_clinic_id();
+  v_role  text := public.get_user_role();
+  v_today date := (now() at time zone 'Asia/Jakarta')::date;
+  v_date  date := coalesce(p_shift_date, (now() at time zone 'Asia/Jakarta')::date);
+  v_s     public.cashier_shifts;
 begin
   if cid is null or v_role not in ('admin', 'resepsionis') then
     raise exception 'Hanya admin atau resepsionis yang dapat membuka shift kasir' using errcode = '42501';
+  end if;
+
+  if v_date < (v_today - 1) or v_date > v_today then
+    raise exception 'Tanggal shift hanya diperbolehkan hari ini atau kemarin (WIB)' using errcode = '22023';
   end if;
 
   if p_opening_cash_idr is null or p_opening_cash_idr < 0 or p_opening_cash_idr::text in ('NaN', 'Infinity') then
@@ -333,14 +393,20 @@ security definer
 set search_path = ''
 as $$
 declare
-  cid             uuid := public.get_user_clinic_id();
-  v_role          text := public.get_user_role();
-  v_s             public.cashier_shifts;
-  v_cash_receipts numeric(14,2) := 0;
-  v_expected_cash numeric(14,2) := 0;
-  v_variance      numeric(14,2) := 0;
-  v_non_tunai     jsonb;
-  v_catatan       text := nullif(trim(coalesce(p_catatan, '')), '');
+  cid              uuid := public.get_user_clinic_id();
+  v_role           text := public.get_user_role();
+  v_s              public.cashier_shifts;
+  v_prev_closed_at timestamptz;
+  v_day_start      timestamptz;
+  v_day_end        timestamptz;
+  v_now            timestamptz := now();
+  v_window_start   timestamptz;
+  v_window_end     timestamptz;
+  v_cash_receipts  numeric(14,2) := 0;
+  v_expected_cash  numeric(14,2) := 0;
+  v_variance       numeric(14,2) := 0;
+  v_non_tunai      jsonb;
+  v_catatan        text := nullif(trim(coalesce(p_catatan, '')), '');
 begin
   if cid is null or v_role not in ('admin', 'resepsionis') then
     raise exception 'Hanya admin atau resepsionis yang dapat menutup shift kasir' using errcode = '42501';
@@ -372,7 +438,21 @@ begin
     raise exception 'Shift kasir sudah ditutup dan terkunci' using errcode = '22023';
   end if;
 
-  -- Hitung penerimaan hari shift HANYA dari payment_receipts (anti hitung ganda dengan alokasi termin K3).
+  -- F3 · Tentukan jendela waktu shift agar shift sore tidak menghitung ulang uang shift pagi.
+  select max(coalesce(cs.window_end, cs.closed_at))
+  into v_prev_closed_at
+  from public.cashier_shifts cs
+  where cs.clinic_id = cid
+    and cs.shift_date = v_s.shift_date
+    and cs.status = 'ditutup'
+    and cs.id <> v_s.id;
+
+  v_day_start    := (v_s.shift_date::timestamp at time zone 'Asia/Jakarta');
+  v_day_end      := ((v_s.shift_date + 1)::timestamp at time zone 'Asia/Jakarta');
+  v_window_start := coalesce(v_prev_closed_at, v_day_start);
+  v_window_end   := least(v_now, v_day_end);
+
+  -- Hitung penerimaan dalam jendela shift HANYA dari payment_receipts (anti hitung ganda dengan alokasi termin K3).
   select
     coalesce(sum(pr.amount_idr) filter (where pr.metode_pembayaran = 'cash'), 0)::numeric(14,2),
     jsonb_build_object(
@@ -385,7 +465,14 @@ begin
   into v_cash_receipts, v_non_tunai
   from public.payment_receipts pr
   where pr.clinic_id = cid
-    and (pr.received_at at time zone 'Asia/Jakarta')::date = v_s.shift_date;
+    and (
+      (v_prev_closed_at is null and pr.received_at >= v_window_start)
+      or (v_prev_closed_at is not null and pr.received_at > v_window_start)
+    )
+    and (
+      (v_now < v_day_end and pr.received_at <= v_window_end)
+      or (v_now >= v_day_end and pr.received_at < v_day_end)
+    );
 
   v_expected_cash := v_s.opening_cash_idr + v_cash_receipts;
   v_variance := p_actual_cash_idr - v_expected_cash;
@@ -397,14 +484,16 @@ begin
   update public.cashier_shifts
   set
     closed_by                     = auth.uid(),
-    closed_at                     = now(),
+    closed_at                     = v_now,
+    window_start                  = v_window_start,
+    window_end                    = v_window_end,
     expected_cash_idr             = v_expected_cash,
     actual_cash_idr               = p_actual_cash_idr,
     variance_idr                  = v_variance,
     expected_non_tunai_per_metode = v_non_tunai,
     status                        = 'ditutup',
     notes                         = coalesce(v_catatan, notes),
-    updated_at                    = now()
+    updated_at                    = v_now
   where id = v_s.id
   returning * into v_s;
 
@@ -419,6 +508,8 @@ begin
     jsonb_build_object(
       'shift_id', v_s.id,
       'shift_date', v_s.shift_date,
+      'window_start', v_s.window_start,
+      'window_end', v_s.window_end,
       'opening_cash_idr', v_s.opening_cash_idr,
       'cash_receipts_idr', v_cash_receipts,
       'expected_cash_idr', v_s.expected_cash_idr,
@@ -436,6 +527,8 @@ begin
     'opened_by', v_s.opened_by,
     'closed_by', v_s.closed_by,
     'closed_at', v_s.closed_at,
+    'window_start', v_s.window_start,
+    'window_end', v_s.window_end,
     'opening_cash_idr', v_s.opening_cash_idr,
     'cash_receipts_idr', v_cash_receipts,
     'expected_cash_idr', v_s.expected_cash_idr,
@@ -539,6 +632,123 @@ begin
 end;
 $$;
 
+-- 6b. F2 · RPC klaim_termin_tagihan (anti piutang ganda termin pada tagihan pending/partial)
+create or replace function public.klaim_termin_tagihan(
+  p_payment_id     uuid,
+  p_installment_id uuid,
+  p_amount_idr     numeric
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  cid         uuid := public.get_user_clinic_id();
+  v_role      text := public.get_user_role();
+  v_pay       public.payments;
+  v_inst      public.treatment_plan_installments;
+  v_sisa_inst numeric(14,2);
+  v_claim     public.payment_installment_claims;
+begin
+  if cid is null or v_role is distinct from 'resepsionis' then
+    raise exception 'Hanya resepsionis yang dapat menandai klaim termin pada tagihan' using errcode = '42501';
+  end if;
+
+  if p_payment_id is null or p_installment_id is null then
+    raise exception 'ID tagihan dan ID termin wajib diisi' using errcode = '22023';
+  end if;
+
+  if p_amount_idr is null or p_amount_idr < 0 or p_amount_idr::text in ('NaN', 'Infinity') then
+    raise exception 'Nominal klaim termin tidak valid' using errcode = '22023';
+  end if;
+
+  -- Nominal 0 menghapus klaim untuk pasangan (payment_id, installment_id).
+  if p_amount_idr = 0 then
+    delete from public.payment_installment_claims
+    where clinic_id = cid
+      and payment_id = p_payment_id
+      and installment_id = p_installment_id;
+    return jsonb_build_object(
+      'status', 'dihapus',
+      'payment_id', p_payment_id,
+      'installment_id', p_installment_id,
+      'amount_idr', 0
+    );
+  end if;
+
+  select * into v_pay
+  from public.payments
+  where id = p_payment_id and clinic_id = cid;
+  if not found then
+    raise exception 'Tagihan tidak ditemukan di klinik ini' using errcode = '22023';
+  end if;
+
+  if v_pay.status_pembayaran not in ('pending', 'partial') then
+    raise exception 'Klaim termin hanya berlaku untuk tagihan berstatus pending atau partial' using errcode = '22023';
+  end if;
+
+  select * into v_inst
+  from public.treatment_plan_installments
+  where id = p_installment_id and clinic_id = cid;
+  if not found then
+    raise exception 'Termin cicilan tidak ditemukan di klinik ini' using errcode = '22023';
+  end if;
+
+  if v_inst.dibatalkan or v_inst.status not in ('belum_bayar', 'sebagian') then
+    raise exception 'Termin cicilan sudah lunas atau dibatalkan' using errcode = '22023';
+  end if;
+
+  -- Termin harus milik pasien yang sama dengan tagihan dan paketnya masih aktif.
+  if not exists (
+    select 1 from public.treatment_plan_cases c
+    where c.id = v_inst.case_id
+      and c.clinic_id = cid
+      and c.patient_id is not distinct from v_pay.patient_id
+      and c.status in ('disetujui', 'berjalan')
+  ) then
+    raise exception 'Termin bukan milik pasien tagihan ini atau paket perawatan tidak aktif' using errcode = '22023';
+  end if;
+
+  if p_amount_idr > coalesce(v_pay.total_bayar, 0) then
+    raise exception 'Nominal klaim (Rp %) melebihi total tagihan (Rp %)', p_amount_idr, v_pay.total_bayar using errcode = '22023';
+  end if;
+
+  -- Sisa termin dikurangi klaim aktif dari tagihan LAIN (klaim tagihan ini akan ditimpa).
+  v_sisa_inst := greatest(
+    v_inst.amount_due_idr - v_inst.amount_paid_idr - coalesce((
+      select sum(pic.amount_idr)
+      from public.payment_installment_claims pic
+      join public.payments pm on pm.id = pic.payment_id
+      where pic.installment_id = p_installment_id
+        and pic.payment_id <> p_payment_id
+        and pic.clinic_id = cid
+        and pm.status_pembayaran in ('pending', 'partial')
+    ), 0), 0)::numeric(14,2);
+  if p_amount_idr > v_sisa_inst then
+    raise exception 'Nominal klaim (Rp %) melebihi sisa termin yang belum ditagihkan (Rp %)', p_amount_idr, v_sisa_inst using errcode = '22023';
+  end if;
+
+  insert into public.payment_installment_claims (
+    clinic_id, payment_id, installment_id, amount_idr, created_by
+  ) values (
+    cid, p_payment_id, p_installment_id, p_amount_idr::numeric(14,2), auth.uid()
+  )
+  on conflict (payment_id, installment_id) do update
+    set amount_idr = excluded.amount_idr,
+        updated_at = now()
+  returning * into v_claim;
+
+  return jsonb_build_object(
+    'status', 'aktif',
+    'id', v_claim.id,
+    'payment_id', v_claim.payment_id,
+    'installment_id', v_claim.installment_id,
+    'amount_idr', v_claim.amount_idr
+  );
+end;
+$$;
+
 -- 7. RPC report_ar_aging (Umur Piutang & Collection Ratio) --------------------
 create or replace function public.report_ar_aging(
   p_as_of date default null
@@ -566,13 +776,14 @@ begin
   end if;
 
   -- Collection ratio periode bulan berjalan (awal bulan s/d v_as_of WIB).
+  -- F1 · Memakai tanggal terbit tagihan yang tidak berubah (p.created_at WIB).
   -- HANYA menghitung payment_receipts vs payments (tidak menjumlahkan alokasi termin K3).
   select coalesce(sum(p.total_bayar), 0)::numeric(14,2)
   into v_tagihan_bln
   from public.payments p
   where p.clinic_id = cid
     and coalesce(p.status_pembayaran, 'pending') <> 'cancelled'
-    and (coalesce(p.tanggal_pembayaran, p.created_at) at time zone 'Asia/Jakarta')::date between v_awal_bulan and v_as_of;
+    and (p.created_at at time zone 'Asia/Jakarta')::date between v_awal_bulan and v_as_of;
 
   select coalesce(sum(pr.amount_idr), 0)::numeric(14,2)
   into v_masuk_bln
@@ -592,7 +803,7 @@ begin
       p.id                                                           as ref_id,
       p.patient_id                                                   as patient_id,
       coalesce(p.invoice_number, 'Tagihan')::text                    as referensi,
-      (coalesce(p.tanggal_pembayaran, p.created_at) at time zone 'Asia/Jakarta')::date as tanggal_acuan,
+      (p.created_at at time zone 'Asia/Jakarta')::date               as tanggal_acuan,
       coalesce(p.total_bayar, 0)::numeric(14,2)                      as total_tagihan_idr,
       coalesce(pr_sum.terbayar, 0)::numeric(14,2)                    as sudah_bayar_idr,
       greatest(coalesce(p.total_bayar, 0) - coalesce(pr_sum.terbayar, 0), 0)::numeric(14,2) as sisa_piutang_idr
@@ -604,7 +815,7 @@ begin
     ) pr_sum on true
     where p.clinic_id = cid
       and p.status_pembayaran in ('pending', 'partial')
-      and (coalesce(p.tanggal_pembayaran, p.created_at) at time zone 'Asia/Jakarta')::date <= v_as_of
+      and (p.created_at at time zone 'Asia/Jakarta')::date <= v_as_of
       and greatest(coalesce(p.total_bayar, 0) - coalesce(pr_sum.terbayar, 0), 0) > 0
   ),
   piutang_cicilan as (
@@ -616,16 +827,25 @@ begin
       coalesce(i.due_date, (i.created_at at time zone 'Asia/Jakarta')::date) as tanggal_acuan,
       i.amount_due_idr::numeric(14,2)                                as total_tagihan_idr,
       i.amount_paid_idr::numeric(14,2)                               as sudah_bayar_idr,
-      greatest(i.amount_due_idr - i.amount_paid_idr, 0)::numeric(14,2) as sisa_piutang_idr
+      greatest(i.amount_due_idr - i.amount_paid_idr - coalesce(klaim_sum.diklaim, 0), 0)::numeric(14,2) as sisa_piutang_idr
     from public.treatment_plan_installments i
     join public.treatment_plan_cases c on c.id = i.case_id
+    left join lateral (
+      select coalesce(sum(pic.amount_idr), 0) as diklaim
+      from public.payment_installment_claims pic
+      join public.payments pm on pm.id = pic.payment_id
+      where pic.installment_id = i.id
+        and pic.clinic_id = cid
+        and pm.clinic_id = cid
+        and pm.status_pembayaran in ('pending', 'partial')
+    ) klaim_sum on true
     where i.clinic_id = cid
       and c.clinic_id = cid
       and not i.dibatalkan
       and i.status in ('belum_bayar', 'sebagian')
       and c.status in ('disetujui', 'berjalan')
       and coalesce(i.due_date, (i.created_at at time zone 'Asia/Jakarta')::date) <= v_as_of
-      and greatest(i.amount_due_idr - i.amount_paid_idr, 0) > 0
+      and greatest(i.amount_due_idr - i.amount_paid_idr - coalesce(klaim_sum.diklaim, 0), 0) > 0
   ),
   semua as (
     select
@@ -710,12 +930,17 @@ end;
 $$;
 
 -- 8. Grant & Revoke fungsi ----------------------------------------------------
-revoke all on function public.catat_penerimaan_pembayaran(), public.cegah_hapus_tagihan_berpenerimaan() from public, anon, authenticated;
+revoke all on function
+  public.catat_penerimaan_pembayaran(),
+  public.cegah_hapus_tagihan_berpenerimaan(),
+  public.bersihkan_klaim_saat_alokasi_k3()
+from public, anon, authenticated;
 
 revoke all on function
   public.buka_kasir(numeric, date, text),
   public.tutup_kasir(numeric, text, uuid),
   public.koreksi_shift_kasir(uuid, numeric, text),
+  public.klaim_termin_tagihan(uuid, uuid, numeric),
   public.report_ar_aging(date)
 from public, anon;
 
@@ -723,5 +948,6 @@ grant execute on function
   public.buka_kasir(numeric, date, text),
   public.tutup_kasir(numeric, text, uuid),
   public.koreksi_shift_kasir(uuid, numeric, text),
+  public.klaim_termin_tagihan(uuid, uuid, numeric),
   public.report_ar_aging(date)
 to authenticated;

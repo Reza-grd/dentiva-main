@@ -57,18 +57,20 @@ async function buatPayment({
   metode = "cash",
   status = "paid",
   tanggal = "2026-11-15T04:00:00Z", // 2026-11-15 11:00 WIB
+  createdAt = null,
   processedBy = RESEP_A,
 }) {
   return one(
     `insert into public.payments
-      (patient_id, invoice_number, tanggal_pembayaran, total_treatment, biaya_tambahan, diskon,
+      (patient_id, invoice_number, tanggal_pembayaran, created_at, total_treatment, biaya_tambahan, diskon,
        total_bayar, jumlah_bayar, metode_pembayaran, status_pembayaran, processed_by, clinic_id)
-     values ($1, $2, $3::timestamptz, $4, $5, 0, $6, $7, $8, $9, $10, $11)
+     values ($1, $2, $3::timestamptz, $4::timestamptz, $5, $6, 0, $7, $8, $9, $10, $11, $12)
      returning *`,
     [
       patientId,
       `INV-KV1-${++invSeq}`,
       tanggal,
+      createdAt || tanggal,
       totalBayar - biayaTambahan,
       biayaTambahan,
       totalBayar,
@@ -237,7 +239,18 @@ test("backfill idempoten: database lama dengan payments paid & partial hanya ter
 test("buka_kasir & tutup_kasir: expected cash + 5 metode non-tunai, anti hitung ganda K3, selisih wajib catatan, koreksi hanya admin", async () => {
   // Tanggal shift uji: 2026-11-20 (WIB)
   // Modal awal: 200.000
-  // Transaksi 2026-11-20:
+  // Gunakan tanggal kemarin (WIB) agar cocok dengan aturan batas buka_kasir (hari ini / kemarin WIB).
+  const { tgl_kemarin: tglShift } = await one(
+    "select ((now() at time zone 'Asia/Jakarta')::date - 1)::text as tgl_kemarin"
+  );
+
+  // Tanggal terlalu lama harus ditolak
+  await rejects(
+    asUser(RESEP_A, () => one("select public.buka_kasir(100000, '2026-01-01'::date)")),
+    /hari ini atau kemarin/
+  );
+
+  // Transaksi pada tglShift:
   //   - cash: 300.000 (termasuk biaya_tambahan 100.000 yang dialokasikan ke termin K3 -> tidak boleh dihitung 2x!)
   //   - transfer: 400.000
   //   - qris: 150.000
@@ -248,14 +261,14 @@ test("buka_kasir & tutup_kasir: expected cash + 5 metode non-tunai, anti hitung 
   //   expected_cash_idr = 200.000 + 300.000 = 500.000
   //   expected_non_tunai_per_metode = { transfer: 400000, qris: 150000, debit: 250000, credit: 500000, insurance: 600000 }
   const shift = await asUser(RESEP_A, () =>
-    one("select public.buka_kasir(200000, '2026-11-20'::date, 'Shift pagi') r").then((x) => x.r)
+    one("select public.buka_kasir(200000, $1::date, 'Shift pagi') r", [tglShift]).then((x) => x.r)
   );
   assert.equal(shift.status, "buka");
   assert.equal(n(shift.opening_cash_idr), 200000);
 
   // Tidak boleh buka shift kedua di hari sama saat masih buka
   await rejects(
-    asUser(RESEP_A, () => one("select public.buka_kasir(100000, '2026-11-20'::date)")),
+    asUser(RESEP_A, () => one("select public.buka_kasir(100000, $1::date)", [tglShift])),
     /Sudah ada shift kasir yang terbuka/
   );
 
@@ -266,7 +279,7 @@ test("buka_kasir & tutup_kasir: expected cash + 5 metode non-tunai, anti hitung 
     biayaTambahan: 100000,
     metode: "cash",
     status: "paid",
-    tanggal: "2026-11-20T03:00:00Z", // 10:00 WIB
+    tanggal: `${tglShift}T03:00:00Z`, // 10:00 WIB
   });
   const kase = await asUser(DOK_A, () =>
     one(
@@ -278,8 +291,8 @@ test("buka_kasir & tutup_kasir: expected cash + 5 metode non-tunai, anti hitung 
   const inst = await asUser(DOK_A, () =>
     one(
       `insert into public.treatment_plan_installments (clinic_id, case_id, installment_no, label, amount_due_idr, due_date)
-       values ($1, $2, 1, 'DP Behel', 100000, '2026-11-20') returning id`,
-      [A, kase.id]
+       values ($1, $2, 1, 'DP Behel', 100000, $3::date) returning id`,
+      [A, kase.id, tglShift]
     )
   );
   await asUser(RESEP_A, () =>
@@ -287,11 +300,11 @@ test("buka_kasir & tutup_kasir: expected cash + 5 metode non-tunai, anti hitung 
   );
 
   // 5 metode non-tunai pada tanggal yang sama
-  await buatPayment({ totalBayar: 400000, jumlahBayar: 400000, metode: "transfer", tanggal: "2026-11-20T04:00:00Z" });
-  await buatPayment({ totalBayar: 150000, jumlahBayar: 150000, metode: "qris", tanggal: "2026-11-20T05:00:00Z" });
-  await buatPayment({ totalBayar: 250000, jumlahBayar: 250000, metode: "debit", tanggal: "2026-11-20T06:00:00Z" });
-  await buatPayment({ totalBayar: 500000, jumlahBayar: 500000, metode: "credit", tanggal: "2026-11-20T07:00:00Z" });
-  await buatPayment({ totalBayar: 600000, jumlahBayar: 600000, metode: "insurance", tanggal: "2026-11-20T08:00:00Z" });
+  await buatPayment({ totalBayar: 400000, jumlahBayar: 400000, metode: "transfer", tanggal: `${tglShift}T04:00:00Z` });
+  await buatPayment({ totalBayar: 150000, jumlahBayar: 150000, metode: "qris", tanggal: `${tglShift}T05:00:00Z` });
+  await buatPayment({ totalBayar: 250000, jumlahBayar: 250000, metode: "debit", tanggal: `${tglShift}T06:00:00Z` });
+  await buatPayment({ totalBayar: 500000, jumlahBayar: 500000, metode: "credit", tanggal: `${tglShift}T07:00:00Z` });
+  await buatPayment({ totalBayar: 600000, jumlahBayar: 600000, metode: "insurance", tanggal: `${tglShift}T08:00:00Z` });
 
   // Transaksi Klinik B pada tanggal yang sama tidak boleh masuk ke Klinik A
   await buatPayment({
@@ -300,7 +313,7 @@ test("buka_kasir & tutup_kasir: expected cash + 5 metode non-tunai, anti hitung 
     totalBayar: 999000,
     jumlahBayar: 999000,
     metode: "cash",
-    tanggal: "2026-11-20T04:00:00Z",
+    tanggal: `${tglShift}T04:00:00Z`,
     processedBy: RESEP_B,
   });
 
@@ -516,4 +529,227 @@ test("F4 · hapus tagihan berpenerimaan ditolak dengan pesan Indonesia; hapus kl
   const sisaReceipt = await rows("select id from public.payment_receipts where clinic_id = $1", [C]);
   assert.equal(sisaKlinik.length, 0);
   assert.equal(sisaReceipt.length, 0);
+});
+
+test("F1 · umur piutang memakai tanggal terbit tagihan (created_at), tidak tereset saat cicilan ditambah", async () => {
+  // Klinik baru F1 agar perhitungan bucket terisolasi bersih
+  const F1C = "f1000000-0000-4000-8000-000000000011";
+  const F1A = "f1000000-0000-4000-8000-0000000000a1";
+  const F1P = "f1000000-0000-4000-8000-0000000000e1";
+  await siapkanKlinik(
+    { [F1C]: "Klinik F1 Aging" },
+    { [F1A]: ["admin", F1C, "Admin F1"] }
+  );
+  await db.query(
+    "insert into public.patients (id, no_rm, nama_lengkap, clinic_id) values ($1, 'RM-F1', 'Pasien F1', $2)",
+    [F1P, F1C]
+  );
+
+  // Tagihan dibuat 40 hari lalu (2026-11-21 WIB vs as_of 2026-12-31 -> umur 40 hari -> bucket 31-60)
+  const pOld = await buatPayment({
+    clinicId: F1C,
+    patientId: F1P,
+    totalBayar: 1000000,
+    jumlahBayar: 300000,
+    metode: "cash",
+    status: "partial",
+    tanggal: "2026-11-21T04:00:00Z",
+    createdAt: "2026-11-21T04:00:00Z",
+    processedBy: F1A,
+  });
+
+  // Hari ini (2026-12-31) ditambah pembayaran Rp200.000 (menjadi 500.000, masih partial)
+  // dan tanggal_pembayaran ditimpa seperti yang dilakukan save_visit_payment.
+  await db.query(
+    `update public.payments
+     set jumlah_bayar = 500000, tanggal_pembayaran = '2026-12-31T05:00:00Z'::timestamptz, status_pembayaran = 'partial'
+     where id = $1`,
+    [pOld.id]
+  );
+
+  const ar = await asUser(F1A, () =>
+    one("select public.report_ar_aging('2026-12-31'::date) r").then((x) => x.r)
+  );
+  assert.equal(n(ar.ringkasan.total_piutang_idr), 500000);
+  assert.equal(n(ar.buckets["0-30"].total_idr), 0, "tagihan lama tidak boleh pindah ke 0-30 saat dicicil ulang");
+  assert.equal(n(ar.buckets["31-60"].total_idr), 500000, "tagihan berumur 40 hari wajib tetap di bucket 31-60");
+  assert.equal(ar.buckets["31-60"].jumlah, 1);
+});
+
+test("F2 · tagihan pending berisi termin Rp1.500.000 tidak dihitung ganda di report_ar_aging", async () => {
+  const F2C = "f2000000-0000-4000-8000-000000000012";
+  const F2R = "f2000000-0000-4000-8000-0000000000b2";
+  const F2D = "f2000000-0000-4000-8000-0000000000d2";
+  const F2P = "f2000000-0000-4000-8000-0000000000e2";
+  await siapkanKlinik(
+    { [F2C]: "Klinik F2 Klaim" },
+    {
+      [F2R]: ["resepsionis", F2C, "Kasir F2"],
+      [F2D]: ["dokter", F2C, "Dokter F2"],
+    }
+  );
+  await db.query(
+    "insert into public.patients (id, no_rm, nama_lengkap, clinic_id) values ($1, 'RM-F2', 'Pasien F2', $2)",
+    [F2P, F2C]
+  );
+
+  // 1. Buat rencana perawatan + termin Rp1.500.000 yang jatuh tempo
+  const kase = await asUser(F2D, () =>
+    one(
+      `insert into public.treatment_plan_cases (clinic_id, patient_id, doctor_id, title, status, total_estimated_idr, payment_scheme)
+       values ($1, $2, $3, 'Paket Ortho F2', 'berjalan', 3000000, 'cicilan') returning id`,
+      [F2C, F2P, F2D]
+    )
+  );
+  const inst = await asUser(F2D, () =>
+    one(
+      `insert into public.treatment_plan_installments (clinic_id, case_id, installment_no, label, amount_due_idr, due_date)
+       values ($1, $2, 1, 'Termin 1', 1500000, '2026-12-10') returning id`,
+      [F2C, kase.id]
+    )
+  );
+
+  // Sebelum ditagihkan di kasir: piutang = 1.500.000 (cicilan)
+  const arAwal = await asUser(F2R, () =>
+    one("select public.report_ar_aging('2026-12-20'::date) r").then((x) => x.r)
+  );
+  assert.equal(n(arAwal.ringkasan.total_piutang_idr), 1500000);
+  assert.equal(n(arAwal.ringkasan.total_piutang_cicilan_idr), 1500000);
+  assert.equal(n(arAwal.ringkasan.total_piutang_tagihan_idr), 0);
+
+  // 2. Kasir membuat tagihan pending Rp1.500.000 berisi termin tsb + memanggil klaim_termin_tagihan
+  const payPending = await buatPayment({
+    clinicId: F2C,
+    patientId: F2P,
+    totalBayar: 1500000,
+    jumlahBayar: 0,
+    biayaTambahan: 1500000,
+    metode: "cash",
+    status: "pending",
+    tanggal: "2026-12-15T04:00:00Z",
+    createdAt: "2026-12-15T04:00:00Z",
+    processedBy: F2R,
+  });
+
+  // Dokter tidak boleh memanggil klaim_termin_tagihan
+  await rejects(
+    asUser(F2D, () => one("select public.klaim_termin_tagihan($1, $2, 1500000)", [payPending.id, inst.id])),
+    /Hanya resepsionis/
+  );
+
+  const claimRes = await asUser(F2R, () =>
+    one("select public.klaim_termin_tagihan($1, $2, 1500000) r", [payPending.id, inst.id]).then((x) => x.r)
+  );
+  assert.equal(claimRes.status, "aktif");
+  assert.equal(n(claimRes.amount_idr), 1500000);
+
+  // Validasi: klaim melebihi sisa termin ditolak; tagihan pasien lain ditolak
+  await rejects(
+    asUser(F2R, () => one("select public.klaim_termin_tagihan($1, $2, 1600000)", [payPending.id, inst.id])),
+    /melebihi/
+  );
+  const F2Q = "f2000000-0000-4000-8000-0000000000e9";
+  await db.query(
+    "insert into public.patients (id, no_rm, nama_lengkap, clinic_id) values ($1, 'RM-F2B', 'Pasien F2 Lain', $2)",
+    [F2Q, F2C]
+  );
+  const payLain = await buatPayment({
+    clinicId: F2C, patientId: F2Q, totalBayar: 500000, jumlahBayar: 0, status: "pending",
+    tanggal: "2026-12-15T05:00:00Z", processedBy: F2R,
+  });
+  await rejects(
+    asUser(F2R, () => one("select public.klaim_termin_tagihan($1, $2, 100000)", [payLain.id, inst.id])),
+    /bukan milik pasien/
+  );
+  await db.query("update public.payments set status_pembayaran = 'cancelled' where id = $1", [payLain.id]);
+
+  // Total piutang TIDAK boleh menjadi Rp3.000.000, tetap Rp1.500.000!
+  const arSetelahKlaim = await asUser(F2R, () =>
+    one("select public.report_ar_aging('2026-12-20'::date) r").then((x) => x.r)
+  );
+  assert.equal(n(arSetelahKlaim.ringkasan.total_piutang_idr), 1500000, "tidak boleh dihitung ganda menjadi 3.000.000");
+  assert.equal(n(arSetelahKlaim.ringkasan.total_piutang_tagihan_idr), 1500000);
+  assert.equal(n(arSetelahKlaim.ringkasan.total_piutang_cicilan_idr), 0);
+
+  // 3. Jika tagihan pending dibatalkan -> klaim otomatis terhapus & piutang kembali Rp1.500.000 di cicilan
+  await db.query("update public.payments set status_pembayaran = 'cancelled' where id = $1", [payPending.id]);
+  const sisaKlaim = await rows("select id from public.payment_installment_claims where payment_id = $1", [payPending.id]);
+  assert.equal(sisaKlaim.length, 0);
+  const arBatal = await asUser(F2R, () =>
+    one("select public.report_ar_aging('2026-12-20'::date) r").then((x) => x.r)
+  );
+  assert.equal(n(arBatal.ringkasan.total_piutang_idr), 1500000);
+  assert.equal(n(arBatal.ringkasan.total_piutang_cicilan_idr), 1500000);
+  assert.equal(n(arBatal.ringkasan.total_piutang_tagihan_idr), 0);
+});
+
+test("F3 · shift kedua di hari yang sama hanya menghitung penerimaan dalam jendela shift (tidak menghitung ulang shift pagi)", async () => {
+  const F3C = "a1000000-0000-4000-8000-000000000013";
+  const F3R = "a1000000-0000-4000-8000-0000000000b3";
+  const F3P = "a1000000-0000-4000-8000-0000000000e3";
+  await siapkanKlinik(
+    { [F3C]: "Klinik F3 Multi Shift" },
+    { [F3R]: ["resepsionis", F3C, "Kasir F3"] }
+  );
+  await db.query(
+    "insert into public.patients (id, no_rm, nama_lengkap, clinic_id) values ($1, 'RM-F3', 'Pasien F3', $2)",
+    [F3P, F3C]
+  );
+
+  // Gunakan hari ini (WIB) agar window_end = now() berjalan alami untuk dua shift berurutan
+  const { hari_ini: hariIni, t_pagi: tPagi } = await one(
+    `select
+       (now() at time zone 'Asia/Jakarta')::date::text as hari_ini,
+       (now() - interval '2 seconds')::text as t_pagi`
+  );
+
+  // Shift pagi: modal 100.000 + tunai masuk 200.000 -> expected 300.000
+  const shiftPagi = await asUser(F3R, () =>
+    one("select public.buka_kasir(100000, $1::date, 'Shift pagi') r", [hariIni]).then((x) => x.r)
+  );
+  await buatPayment({
+    clinicId: F3C,
+    patientId: F3P,
+    totalBayar: 200000,
+    jumlahBayar: 200000,
+    metode: "cash",
+    status: "paid",
+    tanggal: tPagi,
+    createdAt: tPagi,
+    processedBy: F3R,
+  });
+  const tutupPagi = await asUser(F3R, () =>
+    one("select public.tutup_kasir(300000, null, $1) r", [shiftPagi.id]).then((x) => x.r)
+  );
+  assert.equal(n(tutupPagi.cash_receipts_idr), 200000);
+  assert.equal(n(tutupPagi.expected_cash_idr), 300000);
+  assert.ok(tutupPagi.window_start, "window_start wajib tersimpan");
+  assert.ok(tutupPagi.window_end, "window_end wajib tersimpan");
+
+  // Shift sore di hari yang sama: modal 150.000 + tunai masuk 300.000 (tercatat setelah tutupPagi.closed_at)
+  const shiftSore = await asUser(F3R, () =>
+    one("select public.buka_kasir(150000, $1::date, 'Shift sore') r", [hariIni]).then((x) => x.r)
+  );
+  // Pastikan timestamp penerimaan shift sore berada setelah closed_at shift pagi dan <= now() saat tutup shift sore
+  await new Promise((r) => setTimeout(r, 30));
+  const { t_sore: tSore } = await one("select now()::text as t_sore");
+  await buatPayment({
+    clinicId: F3C,
+    patientId: F3P,
+    totalBayar: 300000,
+    jumlahBayar: 300000,
+    metode: "cash",
+    status: "paid",
+    tanggal: tSore,
+    createdAt: tSore,
+    processedBy: F3R,
+  });
+  await new Promise((r) => setTimeout(r, 30));
+  const tutupSore = await asUser(F3R, () =>
+    one("select public.tutup_kasir(450000, null, $1) r", [shiftSore.id]).then((x) => x.r)
+  );
+  assert.equal(n(tutupSore.cash_receipts_idr), 300000, "shift sore hanya menghitung Rp300.000, bukan Rp500.000");
+  assert.equal(n(tutupSore.expected_cash_idr), 450000, "expected sore = modal 150.000 + tunai 300.000 = 450.000");
+  assert.equal(n(tutupSore.variance_idr), 0);
+  assert.equal(tutupSore.window_start, tutupPagi.closed_at, "window_start shift sore harus sama dengan closed_at shift pagi");
 });
