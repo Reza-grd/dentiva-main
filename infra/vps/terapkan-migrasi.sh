@@ -4,6 +4,8 @@
 #
 #   bash infra/vps/terapkan-migrasi.sh              # daftar migrasi yang belum diterapkan
 #   bash infra/vps/terapkan-migrasi.sh --uji        # jalankan dalam transaksi lalu ROLLBACK (aman)
+#   bash infra/vps/terapkan-migrasi.sh --uji-berantai  # SEMUA migrasi tertunda berurutan dalam SATU transaksi lalu ROLLBACK
+#                                                     # (wajib bila migrasi saling bergantung, mis. K3 butuh kolom dari K2)
 #   bash infra/vps/terapkan-migrasi.sh --terapkan   # terapkan + catat di supabase_migrations.schema_migrations
 #
 # Setiap berkas dijalankan sebagai role `postgres` dalam SATU transaksi (gagal = tidak ada yang berubah).
@@ -24,7 +26,20 @@ done
 if [ ${#pending[@]} -eq 0 ]; then echo "✓ Semua migrasi sudah diterapkan."; exit 0; fi
 printf 'Belum diterapkan (%s):\n' "${#pending[@]}"; printf '  %s\n' "${pending[@]}"
 [ -n "$MODE" ] || exit 0
-case "$MODE" in --uji|--terapkan) ;; *) echo "Mode tidak dikenal: $MODE"; exit 1;; esac
+case "$MODE" in --uji|--uji-berantai|--terapkan) ;; *) echo "Mode tidak dikenal: $MODE"; exit 1;; esac
+
+if [ "$MODE" = --uji-berantai ]; then
+  {
+    echo "begin;"
+    for f in "${pending[@]}"; do
+      echo "\echo '>> $(basename "$f" .sql)'"
+      cat "$f"; echo
+    done
+    echo "rollback;"
+  } | remote
+  echo "✓ uji berantai lolos (di-rollback): ${#pending[@]} migrasi"
+  exit 0
+fi
 
 for f in "${pending[@]}"; do
   base=$(basename "$f" .sql); version="${base%%_*}"; name="${base#*_}"
