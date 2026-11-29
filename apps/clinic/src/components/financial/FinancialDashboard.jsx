@@ -8,6 +8,7 @@ import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContai
 import { BarChart3, Download, RefreshCw, Receipt } from 'lucide-react';
 import StatCard from '../ui/StatCard';
 import EmptyState from '../ui/EmptyState';
+import TreatmentPlanReceivablesCard from '../treatment-plan/TreatmentPlanReceivablesCard';
 
 const FinancialDashboard = () => {
   const [loading, setLoading] = useState(true);
@@ -278,6 +279,9 @@ const FinancialDashboard = () => {
               )}
             </section>
           </div>
+
+          {/* Kartu Piutang Rencana Perawatan (Agregat Admin, B3-6) */}
+          <TreatmentPlanReceivablesCard />
         </>
       )}
     </div>
