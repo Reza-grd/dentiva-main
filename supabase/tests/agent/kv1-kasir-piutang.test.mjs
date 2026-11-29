@@ -486,3 +486,34 @@ test("RLS lintas klinik & penolakan peran/tulis langsung", async () => {
     /permission denied/i
   );
 });
+
+test("F4 · hapus tagihan berpenerimaan ditolak dengan pesan Indonesia; hapus klinik sintetis tetap berhasil", async () => {
+  const C = "a1000000-0000-4000-8000-000000000003";
+  await db.query("insert into public.clinics (id, name, slug) values ($1, 'Klinik Sintetis Hapus', 'klinik-sintetis-hapus')", [C]);
+
+  const payC = await buatPayment({
+    clinicId: C,
+    patientId: null,
+    totalBayar: 400000,
+    jumlahBayar: 200000,
+    metode: "cash",
+    status: "partial",
+    tanggal: "2026-11-26T04:00:00Z",
+    processedBy: null,
+  });
+
+  // 1. Hapus satu tagihan yang sudah punya penerimaan -> DITOLAK dengan pesan Indonesia
+  await rejects(
+    db.query("delete from public.payments where id = $1", [payC.id]),
+    /Tagihan sudah menerima pembayaran; batalkan \(status cancelled\) agar tercatat sebagai koreksi\./
+  );
+
+  // 2. Cleanup klinik sintetis tetap berhasil (receipts -> payments -> clinics)
+  await db.query("delete from public.payment_receipts where clinic_id = $1", [C]);
+  await db.query("delete from public.payments where clinic_id = $1", [C]);
+  await db.query("delete from public.clinics where id = $1", [C]);
+  const sisaKlinik = await rows("select id from public.clinics where id = $1", [C]);
+  const sisaReceipt = await rows("select id from public.payment_receipts where clinic_id = $1", [C]);
+  assert.equal(sisaKlinik.length, 0);
+  assert.equal(sisaReceipt.length, 0);
+});
