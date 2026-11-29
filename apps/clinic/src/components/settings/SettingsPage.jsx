@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { CreditCard, User, Lock, Database, Save, Check, MessageSquare, Send, Shield, Loader, MapPin, Building, Activity, Palette, BellRing, ArrowRight } from 'lucide-react';
+import { CreditCard, User, Lock, Database, Save, Check, MessageSquare, Send, Shield, Loader, MapPin, Building, Activity, Palette, BellRing, ArrowRight, FileCheck2 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../common/ToastNotification';
 import { supabase } from '../../services/supabase';
@@ -8,6 +8,7 @@ import BillingSettings from './BillingSettings';
 import { useClinicSettings } from '../../contexts/ClinicSettingsContext';
 import TreatmentEducationTemplates from './TreatmentEducationTemplates';
 import SoapTemplates from './SoapTemplates';
+import ConsentTemplatesSettings from './ConsentTemplatesSettings';
 import { satusehatService } from '../../services/satusehatService';
 import ThemeGallery from '../common/ThemeGallery';
 import { TEMPLATE_VARS, DEFAULT_REMINDER_DAY, DEFAULT_REMINDER_HOUR, MAX_TEMPLATE_LENGTH, renderPreview, unknownPlaceholders } from '../../utils/waTemplates';
@@ -23,11 +24,14 @@ const SettingsPage = () => {
 
   const { settings: clinicSettings, updateSettings: updateClinicSettings } = useClinicSettings();
   const isAdmin = userProfile?.role === 'admin';
+  const isDoctor = userProfile?.role === 'dokter';
+  const canManageConsentTemplates = isAdmin || isDoctor;
   const [activeTab, setActiveTab] = useState(() => {
     // ?tab= dipakai tautan panduan onboarding; non-admin hanya boleh membuka tab umum.
     const fromUrl = new URLSearchParams(window.location.search).get('tab');
-    const validAdminTabs = ['appearance', 'profile', 'whatsapp', 'treatment-education', 'soap-templates', 'sop-recall', 'satusehat', 'payments', 'booking', 'security', 'audit-logs', 'billing', 'database'];
-    const allowed = isAdmin ? validAdminTabs.includes(fromUrl) : ['appearance', 'security', 'audit-logs'].includes(fromUrl);
+    const validAdminTabs = ['appearance', 'profile', 'whatsapp', 'treatment-education', 'soap-templates', 'consent-templates', 'sop-recall', 'satusehat', 'payments', 'booking', 'security', 'audit-logs', 'billing', 'database'];
+    const validNonAdminTabs = ['appearance', 'security', 'audit-logs', ...(isDoctor ? ['consent-templates'] : [])];
+    const allowed = isAdmin ? validAdminTabs.includes(fromUrl) : validNonAdminTabs.includes(fromUrl);
     return (fromUrl && allowed ? fromUrl : null) || (isAdmin ? 'profile' : 'security');
   });
   const [saved, setSaved] = useState(false);
@@ -418,6 +422,9 @@ const SettingsPage = () => {
       { id: 'satusehat', label: 'SATUSEHAT', icon: Shield },
       { id: 'payments', label: 'Pembayaran & QRIS', icon: CreditCard },
       { id: 'booking', label: 'Booking Online', icon: Activity },
+    ] : []),
+    ...(canManageConsentTemplates ? [
+      { id: 'consent-templates', label: 'Templat Consent', icon: FileCheck2 },
     ] : []),
     { id: 'security', label: 'Keamanan', icon: Lock },
     { id: 'audit-logs', label: 'Log Audit', icon: Shield },
@@ -1221,6 +1228,8 @@ const SettingsPage = () => {
             {activeTab === 'booking' && <BookingSettings />}
 
             {activeTab === 'sop-recall' && isAdmin && <SopRecallSettings />}
+
+            {activeTab === 'consent-templates' && canManageConsentTemplates && <ConsentTemplatesSettings />}
 
             {/* Save Button — hanya untuk tab yang memakai handleSave() */}
             {['profile', 'whatsapp'].includes(activeTab) && (
