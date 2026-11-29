@@ -18,6 +18,7 @@ import { Badge } from '@dentiva/ui';
 import { Button } from '@dentiva/ui';
 import PageTransition from '../common/PageTransition';
 import AiBriefCard from './AiBriefCard';
+import DueInstallmentsWidget from '../treatment-plan/DueInstallmentsWidget';
 import StandarStat from '../ui/StatCard';
 import { namaPanggilan } from '../../utils/stringUtils';
 
@@ -388,6 +389,9 @@ const ReceptionistDashboard = () => {
                 </ResponsiveContainer>
                 </CardContent>
               </Card>
+
+              {/* Widget Cicilan Jatuh Tempo 7 Hari (B3-5) */}
+              <DueInstallmentsWidget />
 
               {/* Quick actions */}
               <Card>
