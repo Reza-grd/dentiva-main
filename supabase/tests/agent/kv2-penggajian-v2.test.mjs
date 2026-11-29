@@ -251,3 +251,292 @@ test("Tahap 1 · atribusi recall: prioritas 2 recall_contacts (30 hari, hanya re
   const v6 = await buatKunjungan(P6, await hari(0), { status: "completed" });
   assert.equal((await one("select recall_handled_by from public.visits where id = $1", [v6])).recall_handled_by, null);
 });
+
+// =============================================================================
+// TAHAP 2 · Cash-Basis, Diskon, Production, Cicilan Paket K3, Tier Progresif, & Bonus
+// =============================================================================
+const C = "e3000000-0000-4000-8000-000000000003";
+const ADMIN_C = "e3000000-0000-4000-8000-0000000000a1";
+const DOK_C1 = "e3000000-0000-4000-8000-0000000000d1"; // Dokter PJ Medis & cash-basis
+const DOK_C2 = "e3000000-0000-4000-8000-0000000000d2"; // Dokter production / tier progresif
+const RESEP_C = "e3000000-0000-4000-8000-0000000000c1";
+const PROF_C_DOK1 = "e3000000-0000-4000-8000-000000000201";
+const PROF_C_DOK2 = "e3000000-0000-4000-8000-000000000202";
+const PROF_C_RESEP = "e3000000-0000-4000-8000-000000000203";
+const PROF_C_PER = "e3000000-0000-4000-8000-000000000204";
+const PC1 = "e3000000-0000-4000-8000-000000000101";
+const PC2 = "e3000000-0000-4000-8000-000000000102";
+
+const n = (x) => Number(x);
+let PERIODE_C;
+let T_C = {};
+
+async function buatKunjunganC({ patientId = PC1, dokterId = DOK_C1, baris = [], diskon = 0, jumlahBayar = 0, statusBayar = "pending", biayaTambahan = 0 }) {
+  const tgl = (await one("select (now() at time zone 'Asia/Jakarta')::date::text d")).d;
+  const v = (await one(
+    `insert into public.visits (patient_id, visit_number, tanggal_kunjungan, status, dokter_id, clinic_id)
+     values ($1, $2, $3, 'scheduled', $4, $5) returning id`,
+    [patientId, ++urut, tgl, dokterId, C],
+  )).id;
+  let totalTind = 0;
+  for (const [tid, harga, bahan = null, overhead = null] of baris) {
+    const vt = (await one(
+      `insert into public.visit_treatments (visit_id, treatment_id, quantity, harga_satuan, subtotal, clinic_id)
+       values ($1, $2, 1, $3, $3, $4) returning id`,
+      [v, tid, harga, C],
+    )).id;
+    totalTind += harga;
+    await db.query("delete from public.treatment_cost_snapshot where visit_treatment_id = $1", [vt]);
+    if (bahan != null) {
+      await db.query(
+        `insert into public.treatment_cost_snapshot (visit_treatment_id, tier_saat_itu, bobot_saat_itu,
+          overhead_per_unit_bobot, overhead_allocated, total_biaya_bahan, harga_jual_saat_itu)
+         values ($1, 'sedang', 1, 1, $2, $3, $4)`,
+        [vt, overhead ?? 0, bahan, harga],
+      );
+    }
+  }
+  await db.query("update public.visits set status = 'completed' where id = $1", [v]);
+  const totalBayar = totalTind + biayaTambahan - diskon;
+  const pay = (await one(
+    `insert into public.payments (visit_id, patient_id, invoice_number, tanggal_pembayaran, total_treatment, biaya_tambahan, diskon,
+       total_bayar, jumlah_bayar, metode_pembayaran, status_pembayaran, processed_by, clinic_id)
+     values ($1, $2, $3, now(), $4, $5, $6, $7, $8, 'cash', $9, $10, $11) returning id`,
+    [v, patientId, `INV-KV2-${urut}`, totalTind, biayaTambahan, diskon, totalBayar, jumlahBayar, statusBayar, RESEP_C, C],
+  )).id;
+  return { visitId: v, paymentId: pay };
+}
+
+test("Tahap 2 · cash-basis proporsional (DP Behel, Crown 50% + lab, pelunasan) & kebijakan diskon", async () => {
+  await siapkanKlinik(
+    { [C]: "Klinik KV2 Cash" },
+    {
+      [ADMIN_C]: ["admin", C, "Admin C"],
+      [DOK_C1]: ["dokter", C, "drg. Cash"],
+      [DOK_C2]: ["dokter", C, "drg. Tier"],
+      [RESEP_C]: ["resepsionis", C, "Rani"],
+    },
+  );
+  PERIODE_C = (await one("select date_trunc('month', now() at time zone 'Asia/Jakarta')::date::text p")).p;
+  await db.exec(`
+    insert into public.patients (id, no_rm, nama_lengkap, clinic_id) values
+      ('${PC1}', 'RM-C-1', 'Pasien Cash 1', '${C}'),
+      ('${PC2}', 'RM-C-2', 'Pasien Cash 2', '${C}');
+  `);
+  for (const [k, nama, kat] of [
+    ["BEHEL", "Behel Metal", "Ortodonti"],
+    ["CROWN", "Crown Porselen", "Prostodonti"],
+    ["SCAL", "Scaling", "Periodonti"],
+    ["IMPLAN", "Implan", "Bedah"],
+  ]) {
+    T_C[k] = (await one(
+      `insert into public.treatments (kode_treatment, nama_treatment, kategori, harga_dasar, clinic_id)
+       values ($1, $2, $3, 0, $4) returning id`,
+      [`KV2-${k}`, nama, kat, C],
+    )).id;
+  }
+
+  await asUser(ADMIN_C, async () => {
+    await db.query("select public.set_penanggung_jawab_medis($1)", [DOK_C1]);
+    await db.query(
+      `insert into public.staff_compensation_profiles (id, clinic_id, user_id, full_name, staff_category, compensation_scheme,
+         base_salary_idr, modal_deduction_mode, default_fee_type, default_fee_value, fee_basis, discount_policy) values
+         ($1, $5, $6, 'drg. Cash', 'dokter', 'fee_saja', 0, 'bahan_dan_lab', 'persen_net', 40, 'cash_collected', 'shared_net'),
+         ($2, $5, $7, 'drg. Tier', 'dokter', 'fee_saja', 0, 'bruto', 'persen_net', 40, 'production', 'shared_net'),
+         ($3, $5, $8, 'Rani', 'resepsionis', 'gaji_saja', 3000000, 'bruto', 'persen_net', 0, 'cash_collected', 'shared_net'),
+         ($4, $5, null, 'Perawat Ayu', 'perawat', 'gaji_saja', 3000000, 'bruto', 'persen_net', 0, 'cash_collected', 'shared_net')`,
+      [PROF_C_DOK1, PROF_C_DOK2, PROF_C_RESEP, PROF_C_PER, C, DOK_C1, DOK_C2, RESEP_C],
+    );
+  });
+
+  // 1) Behel Rp 6.000.000, DP Rp 1.500.000 (25%), 40% bruto → fee = 40% × 1.500.000 = 600.000
+  await buatKunjunganC({ baris: [[T_C.BEHEL, 6000000]], jumlahBayar: 1500000, statusBayar: "partial" });
+
+  // 2) Crown Rp 2.500.000 (lab Rp 800.000), dibayar 50% (Rp 1.250.000), 40% bahan_dan_lab
+  //    net = 1.250.000, lab = 400.000, basis = 850.000 → fee = 40% × 850.000 = 340.000
+  const crown = await buatKunjunganC({ baris: [[T_C.CROWN, 2500000]], jumlahBayar: 1250000, statusBayar: "partial" });
+  await db.query(
+    `insert into public.dental_lab_orders (clinic_id, patient_id, visit_id, prosthesis_type, tooth_numbers, lab_cost_idr)
+     values ($1, $2, $3, 'crown', '{11}', 800000)`,
+    [C, PC1, crown.visitId],
+  );
+
+  // 3) Scaling Rp 300.000 diskon 10% (Rp 30.000), lunas Rp 270.000
+  //    shared_net: 40% × 270.000 = 108.000
+  //    clinic_absorbs: 40% × 300.000 = 120.000
+  await buatKunjunganC({ baris: [[T_C.SCAL, 300000]], diskon: 30000, jumlahBayar: 270000, statusBayar: "paid" });
+
+  // 4) Kunjungan pending Rp 1.000.000 untuk DOK_C2 (mode production) → tetap dapat 40% × 1.000.000 = 400.000
+  await buatKunjunganC({ dokterId: DOK_C2, baris: [[T_C.SCAL, 1000000]], jumlahBayar: 0, statusBayar: "pending" });
+
+  // Hitung dengan shared_net: DOK_C1 = 600.000 + 340.000 + 108.000 = 1.048.000; DOK_C2 = 400.000
+  const run1 = (await asUser(ADMIN_C, () => one("select public.hitung_payroll_periode($1) r", [PERIODE_C]))).r;
+  const slipDok1 = await one("select total_fee_idr from public.payroll_items where payroll_run_id = $1 and staff_profile_id = $2", [run1.payroll_run_id, PROF_C_DOK1]);
+  const slipDok2 = await one("select total_fee_idr from public.payroll_items where payroll_run_id = $1 and staff_profile_id = $2", [run1.payroll_run_id, PROF_C_DOK2]);
+  assert.equal(n(slipDok1.total_fee_idr), 1048000);
+  assert.equal(n(slipDok2.total_fee_idr), 400000);
+
+  // Ubah discount_policy DOK_C1 ke clinic_absorbs → Scaling jadi 120.000 (+12.000) → total = 1.060.000
+  await asUser(ADMIN_C, () => db.query("update public.staff_compensation_profiles set discount_policy = 'clinic_absorbs' where id = $1", [PROF_C_DOK1]));
+  const run2 = (await asUser(ADMIN_C, () => one("select public.hitung_payroll_periode($1) r", [PERIODE_C]))).r;
+  const slipDok1Absorb = await one("select total_fee_idr from public.payroll_items where payroll_run_id = $1 and staff_profile_id = $2", [run2.payroll_run_id, PROF_C_DOK1]);
+  assert.equal(n(slipDok1Absorb.total_fee_idr), 1060000);
+
+  // Pelunasan sisa Crown Rp 1.250.000 (sekarang 100% lunas): Crown fee jadi 40% × (2.500.000 − 800.000) = 680.000 (+340.000)
+  // Total DOK_C1 = 600.000 + 680.000 + 120.000 = 1.400.000 (anti hitung ganda 2 payment_receipts)
+  await db.query("update public.payments set jumlah_bayar = 2500000, status_pembayaran = 'paid' where id = $1", [crown.paymentId]);
+  await asUser(ADMIN_C, () => one("select public.hitung_payroll_periode($1)", [PERIODE_C]));
+  const slipDok1Lunas = await one("select total_fee_idr from public.payroll_items where payroll_run_id = $1 and staff_profile_id = $2", [run2.payroll_run_id, PROF_C_DOK1]);
+  assert.equal(n(slipDok1Lunas.total_fee_idr), 1400000);
+});
+
+test("Tahap 2 · cicilan paket K3 (potong lab paket proporsional, anti hitung ganda)", async () => {
+  // Paket Rp 10.000.000 untuk DOK_C1, ada order lab tahap paket Rp 2.000.000
+  const paket = await asUser(DOK_C1, async () => {
+    const c = (await one(
+      `insert into public.treatment_plan_cases (clinic_id, patient_id, doctor_id, title, category, status, total_estimated_idr, discount_idr, payment_scheme)
+       values ($1, $2, $3, 'Paket Implant Full', 'implan', 'berjalan', 10000000, 0, 'cicilan') returning id`,
+      [C, PC1, DOK_C1],
+    )).id;
+    const st = (await one(
+      `insert into public.treatment_plan_stages (clinic_id, case_id, stage_order, title, estimated_cost_idr)
+       values ($1, $2, 1, 'Tahap Crown Lab', 10000000) returning id`,
+      [C, c],
+    )).id;
+    const inst = (await one(
+      `insert into public.treatment_plan_installments (clinic_id, case_id, stage_id, installment_no, label, amount_due_idr)
+       values ($1, $2, $3, 1, 'DP Termin 1', 2500000) returning id`,
+      [C, c, st],
+    )).id;
+    return { caseId: c, stageId: st, instId: inst };
+  });
+
+  await db.query(
+    `insert into public.dental_lab_orders (clinic_id, patient_id, treatment_plan_stage_id, prosthesis_type, tooth_numbers, lab_cost_idr)
+     values ($1, $2, $3, 'implant_abutment', '{46}', 2000000)`,
+    [C, PC1, paket.stageId],
+  );
+
+  // Pembayaran kasir untuk cicilan (total_treatment = 0, biaya_tambahan = 2.500.000) + alokasi K3
+  const bayarPaket = await buatKunjunganC({ baris: [], biayaTambahan: 2500000, jumlahBayar: 2500000, statusBayar: "paid" });
+  await asUser(RESEP_C, () =>
+    one("select public.bayar_cicilan_rencana($1, $2, 2500000)", [paket.instId, bayarPaket.paymentId]),
+  );
+
+  // Basis paket = 2.500.000 − (2.000.000 × 2.500.000 / 10.000.000) = 2.500.000 − 500.000 = 2.000.000
+  // Fee paket (40%) = 800.000 → Total DOK_C1 sebelumnya 1.400.000 + 800.000 = 2.200.000
+  const run = (await asUser(ADMIN_C, () => one("select public.hitung_payroll_periode($1) r", [PERIODE_C]))).r;
+  const slipDok1 = await one("select id, total_fee_idr from public.payroll_items where payroll_run_id = $1 and staff_profile_id = $2", [run.payroll_run_id, PROF_C_DOK1]);
+  assert.equal(n(slipDok1.total_fee_idr), 2200000);
+
+  const detPaket = await rows("select detail_kind, biaya_lab_idr, basis_fee_idr, fee_amount_idr from public.payroll_fee_details where payroll_item_id = $1 and detail_kind = 'paket_cicilan'", [slipDok1.id]);
+  assert.equal(detPaket.length, 1);
+  assert.equal(n(detPaket[0].biaya_lab_idr), 500000);
+  assert.equal(n(detPaket[0].basis_fee_idr), 2000000);
+  assert.equal(n(detPaket[0].fee_amount_idr), 800000);
+});
+
+test("Tahap 2 · tier progresif (25%/35% di 45 jt + override 50%) dan aturan bonus (manajer, tim, recall)", async () => {
+  // Siapkan tier progresif untuk DOK_C2 (ubah ke cash_collected agar kas klinik juga tembus 90 jt):
+  // Tier 1: 0–45 jt = 25%, Tier 2: >45 jt = 35%; override Implan = 50% bruto (tidak ikut tier).
+  await asUser(ADMIN_C, async () => {
+    await db.query("update public.staff_compensation_profiles set fee_basis = 'cash_collected', default_fee_value = 0 where id = $1", [PROF_C_DOK2]);
+    await db.query(
+      `insert into public.staff_fee_tiers (clinic_id, staff_profile_id, min_basis_idr, max_basis_idr, fee_percent, tier_order) values
+         ($1, $2, 0, 45000000, 25, 1),
+         ($1, $2, 45000000, null, 35, 2)`,
+      [C, PROF_C_DOK2],
+    );
+    await db.query(
+      `insert into public.staff_treatment_fee_rules (clinic_id, staff_profile_id, treatment_id, fee_type, fee_value, modal_deduction_mode)
+       values ($1, $2, $3, 'persen_net', 50, 'bruto')`,
+      [C, PROF_C_DOK2, T_C.IMPLAN],
+    );
+  });
+
+  // Total kas klinik C sejauh ini: 1.500.000 + 2.500.000 + 270.000 + 2.500.000 = 6.770.000.
+  // Tambah kas dari DOK_C2:
+  //   - Scaling (ikut tier) Rp 60.000.000 lunas
+  //   - Implan (override 50%) Rp 10.000.000 lunas
+  //   - Tambahan Scaling DOK_C1 Rp 13.230.000 lunas agar total kas klinik PERSIS = 90.000.000!
+  await buatKunjunganC({ dokterId: DOK_C2, baris: [[T_C.SCAL, 60000000]], jumlahBayar: 60000000, statusBayar: "paid" });
+  await buatKunjunganC({ dokterId: DOK_C2, baris: [[T_C.IMPLAN, 10000000]], jumlahBayar: 10000000, statusBayar: "paid" });
+
+  // Siapkan 2 pasien recall datang yang ditangani RESEP_C:
+  //   - PC1: bayar Rp 13.230.000 (membuat total kas klinik = 90.000.000, dan memenuhi require_payment = true)
+  //   - PC2: belum bayar (jumlahBayar = 0, pending) → tidak dihitung saat require_payment = true
+  await asUser(RESEP_C, () => one("select public.recall_mark_contacted($1, 'wa')", [PC1]));
+  await buatKunjunganC({ patientId: PC1, dokterId: DOK_C1, baris: [[T_C.SCAL, 13230000]], jumlahBayar: 13230000, statusBayar: "paid" });
+
+  await asUser(RESEP_C, () => one("select public.recall_mark_contacted($1, 'wa')", [PC2]));
+  await buatKunjunganC({ patientId: PC2, dokterId: DOK_C1, baris: [[T_C.SCAL, 200000]], jumlahBayar: 0, statusBayar: "pending" });
+
+  // Pasang aturan bonus klinik:
+  //   1) revenue_target_pct: target 80 jt, 2% untuk dokter PJ medis (DOK_C1) → 2% × 90 jt = 1.800.000
+  //   2) profit_share_pct: target 70 jt, 10% kelebihan (20 jt → pool 2.000.000) dibagi rata ke ['perawat','resepsionis'] (2 org) → 1.000.000/org
+  //   3) team_target_flat: target 80 jt, flat 250.000 untuk ['perawat'] → Perawat Ayu +250.000
+  //   4) recall_arrival_flat: 10.000/pasien datang, require_payment = true → Rani +10.000 (1 dari 2 pasien bayar)
+  let recallRuleId;
+  await asUser(ADMIN_C, async () => {
+    await db.query(
+      `insert into public.clinic_bonus_rules (clinic_id, staff_profile_id, rule_type, target_idr, bonus_value, eligible_categories, split_method, require_payment, notes) values
+         ($1, null, 'revenue_target_pct', 80000000, 2, null, 'equal', true, 'Bonus PJ Medis 2%'),
+         ($1, null, 'profit_share_pct', 70000000, 10, array['perawat','resepsionis'], 'equal', true, 'Bonus Tim 10% di atas 70 jt'),
+         ($1, null, 'team_target_flat', 80000000, 250000, array['perawat'], 'equal', true, 'Bonus Flat Perawat')`,
+      [C],
+    );
+    recallRuleId = (await one(
+      `insert into public.clinic_bonus_rules (clinic_id, staff_profile_id, rule_type, target_idr, bonus_value, require_payment, notes)
+       values ($1, null, 'recall_arrival_flat', 0, 10000, true, 'Bonus Recall Datang') returning id`,
+      [C],
+    )).id;
+  });
+
+  const run = (await asUser(ADMIN_C, () => one("select public.hitung_payroll_periode($1) r", [PERIODE_C]))).r;
+
+  // Verifikasi DOK_C2 (tier progresif + override):
+  //   Tier 1: 45 jt × 25% = 11.250.000
+  //   Tier 2: 15 jt × 35% = 5.250.000
+  //   Override Implan: 10 jt × 50% = 5.000.000
+  //   Total fee DOK_C2 = 21.500.000
+  const slipDok2 = await one("select total_fee_idr, auto_bonus_idr from public.payroll_items where payroll_run_id = $1 and staff_profile_id = $2", [run.payroll_run_id, PROF_C_DOK2]);
+  assert.equal(n(slipDok2.total_fee_idr), 21500000);
+  assert.equal(n(slipDok2.auto_bonus_idr), 0);
+
+  // Verifikasi bonus PJ Medis (DOK_C1): 1.800.000
+  const slipDok1 = await one("select auto_bonus_idr from public.payroll_items where payroll_run_id = $1 and staff_profile_id = $2", [run.payroll_run_id, PROF_C_DOK1]);
+  assert.equal(n(slipDok1.auto_bonus_idr), 1800000);
+
+  // Verifikasi bonus Perawat Ayu: 1.000.000 (tim) + 250.000 (flat) = 1.250.000
+  const slipPer = await one("select auto_bonus_idr, net_payout_idr from public.payroll_items where payroll_run_id = $1 and staff_profile_id = $2", [run.payroll_run_id, PROF_C_PER]);
+  assert.equal(n(slipPer.auto_bonus_idr), 1250000);
+  assert.equal(n(slipPer.net_payout_idr), 4250000);
+
+  // Verifikasi bonus Resepsionis Rani: 1.000.000 (tim) + 10.000 (1 recall berbayar) = 1.010.000
+  const slipRes = await one("select auto_bonus_idr from public.payroll_items where payroll_run_id = $1 and staff_profile_id = $2", [run.payroll_run_id, PROF_C_RESEP]);
+  assert.equal(n(slipRes.auto_bonus_idr), 1010000);
+
+  // Verifikasi estimasi_fee_saya untuk DOK_C2 & RESEP_C
+  const estDok2 = (await asUser(DOK_C2, () => one("select public.estimasi_fee_saya($1) e", [PERIODE_C]))).e;
+  assert.equal(n(estDok2.estimated_fee_idr), 21500000);
+  assert.equal(estDok2.fee_basis, "cash_collected");
+
+  const estRes = (await asUser(RESEP_C, () => one("select public.estimasi_fee_saya($1) e", [PERIODE_C]))).e;
+  assert.equal(n(estRes.estimated_bonus_idr), 1010000);
+
+  // Ubah require_payment = false pada aturan recall → kedua pasien recall dihitung (20.000) → Rani = 1.020.000
+  await asUser(ADMIN_C, () => db.query("update public.clinic_bonus_rules set require_payment = false where id = $1", [recallRuleId]));
+  await asUser(ADMIN_C, () => one("select public.hitung_payroll_periode($1)", [PERIODE_C]));
+  const slipRes2 = await one("select auto_bonus_idr from public.payroll_items where payroll_run_id = $1 and staff_profile_id = $2", [run.payroll_run_id, PROF_C_RESEP]);
+  assert.equal(n(slipRes2.auto_bonus_idr), 1020000);
+
+  // Pastikan payroll_fee_details tetap bebas kolom PHI untuk admin
+  await asUser(ADMIN_C, async () => {
+    const det = await rows("select * from public.payroll_fee_details limit 1");
+    assert.ok(det.length > 0);
+    for (const k of Object.keys(det[0])) {
+      assert.ok(!/patient|nama_lengkap|nik|diagnos/i.test(k), `Kolom PHI terdeteksi: ${k}`);
+    }
+  });
+});
+
