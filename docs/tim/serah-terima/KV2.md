@@ -1,14 +1,14 @@
-# Serah Terima KV2 · Penggajian Cash-Basis, Tier Progresif, Bonus & Atribusi Recall (Backend)
+﻿# Serah Terima KV2 Â· Penggajian Cash-Basis, Tier Progresif, Bonus & Atribusi Recall (Backend)
 
-- **Agen:** Agen B · Pengembang Backend KV2
-- **Worktree / Cabang:** `D:\dentiva\antigravity-agen3` · `antigravity/KV2-backend`
+- **Agen:** Agen B Â· Pengembang Backend KV2
+- **Worktree / Cabang:** `D:\dentiva\antigravity-agen3` Â· `antigravity/KV2-backend`
 - **Status:** Backend KV2 (Tahap 1 & Tahap 2) siap ditinjau Ketua (UI KV2 menyusul di paket frontend).
 
 ---
 
 ## 1. Berkas Migrasi & Tes Baru
-1. `supabase/migrations/20261222090000_kv2_penggajian_recall_struktur.sql` (Tahap 1 — struktur, dokter PJ medis, tier, aturan bonus, atribusi recall)
-2. `supabase/migrations/20261223090000_kv2_penggajian_cash_basis.sql` (Tahap 2 — mesin hitung penggajian cash-basis, production, diskon, cicilan paket K3, tier progresif, aturan bonus)
+1. `supabase/migrations/20261222090000_kv2_penggajian_recall_struktur.sql` (Tahap 1 â€” struktur, dokter PJ medis, tier, aturan bonus, atribusi recall)
+2. `supabase/migrations/20261222120000_kv2_penggajian_cash_basis.sql` (Tahap 2 â€” mesin hitung penggajian cash-basis, production, diskon, cicilan paket K3, tier progresif, aturan bonus)
 3. `supabase/tests/agent/kv2-penggajian-v2.test.mjs` (uji PGlite lengkap pada skema produksi asli)
 
 ### Baris skrip `package.json` yang perlu ditambahkan Koordinator
