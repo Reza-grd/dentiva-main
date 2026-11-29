@@ -3,7 +3,7 @@ import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard, Users, FileText, DollarSign,
   BarChart3, Calendar, Settings, UserPlus, X,
-  ClipboardList, Package, CalendarClock, User, Shield, CalendarCheck, Sparkles, Receipt, BellRing, Monitor, FlaskConical,
+  ClipboardList, Package, CalendarClock, User, Shield, CalendarCheck, Sparkles, Receipt, BellRing, Monitor, FlaskConical, Wallet,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
@@ -32,6 +32,7 @@ const Sidebar = ({ isOpen, onClose }) => {
         { icon: BellRing,        label: 'Recall Pasien',    path: `${baseUrl}/recall` },
         { group: 'KEUANGAN' },
         { icon: Receipt,         label: 'Pengeluaran',      path: `${baseUrl}/pengeluaran` },
+        { icon: Wallet,          label: 'Penggajian & Fee', path: `${baseUrl}/penggajian` },
         { icon: BarChart3,       label: 'Laporan',          path: `${baseUrl}/laporan` },
         { icon: Sparkles,        label: 'Asisten AI',       path: `${baseUrl}/asisten-ai` },
         { group: 'LAINNYA' },
@@ -52,6 +53,7 @@ const Sidebar = ({ isOpen, onClose }) => {
         { icon: FlaskConical,    label: 'Order Lab Gigi',     path: `${baseUrl}/lab-gigi` },
         { icon: BellRing,        label: 'Recall Pasien',      path: `${baseUrl}/recall` },
         { group: 'AKUN' },
+        { icon: Wallet,          label: 'Fee & Slip Gaji',    path: `${baseUrl}/slip-gaji` },
         { icon: User,            label: 'Profil Dokter',      path: `${baseUrl}/profil-dokter` },
       ],
       resepsionis: [
@@ -68,6 +70,7 @@ const Sidebar = ({ isOpen, onClose }) => {
         { icon: ClipboardList,   label: 'Riwayat Kunjungan', path: `${baseUrl}/kunjungan` },
         { icon: Monitor,         label: 'Layar Antrean',      path: '/layar-antrean' },
         { icon: DollarSign,      label: 'Pembayaran',         path: `${baseUrl}/pembayaran` },
+        { icon: Wallet,          label: 'Fee & Slip Gaji',    path: `${baseUrl}/slip-gaji` },
       ],
     };
     return menus[role] || [];

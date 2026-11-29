@@ -34,6 +34,7 @@ import { recallService } from '../../services/recallService';
 import { usulanRecall, validasiKeputusan } from '../../utils/recallSop';
 import CompleteStageOfferModal from '../treatment-plan/CompleteStageOfferModal';
 import DentalLabOrderModal from '../lab/DentalLabOrderModal';
+import AssistantStaffSelect from '../payroll/AssistantStaffSelect';
 import { treatmentPlanCaseService } from '../../services/treatmentPlanCaseService';
 
 /** Pasien anonim untuk latihan (tur pengenalan dokter). Tidak ada identitas & tidak ada baris di database. */
@@ -617,7 +618,8 @@ const MedicalRecordForm = () => {
           pemeriksaan_fisik: v.pemeriksaan_fisik || '', 
           diagnosa: v.diagnosa || '', 
           terapi: v.terapi || '', 
-          kode_icd10: v.kode_icd10 || ''
+          kode_icd10: v.kode_icd10 || '',
+          asisten_staff_id: v.asisten_staff_id || null
         });
         if (!res.success) {
           toast.error('Gagal membuat kunjungan baru: ' + res.error);
@@ -644,7 +646,8 @@ const MedicalRecordForm = () => {
           diagnosa: v.diagnosa || '', 
           terapi: v.terapi || '', 
           pemeriksaan_fisik: v.pemeriksaan_fisik || '',
-          kode_icd10: v.kode_icd10 || ''
+          kode_icd10: v.kode_icd10 || '',
+          asisten_staff_id: v.asisten_staff_id || null
         });
         if (!res.success) {
           toast.error('Gagal memperbarui kunjungan: ' + res.error);
@@ -1585,6 +1588,13 @@ const MedicalRecordForm = () => {
                           <div>
                             <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1.5">Tanggal</label>
                             <input type="date" value={visit.tanggal_kunjungan || ''} onChange={e => updateVisit(visit.id, 'tanggal_kunjungan', e.target.value)} className="glass-input w-full px-3 py-2 rounded-lg text-sm" disabled={visit.is_locked || saving}/>
+                          </div>
+                          <div>
+                            <AssistantStaffSelect
+                              value={visit.asisten_staff_id || ''}
+                              onChange={(val) => updateVisit(visit.id, 'asisten_staff_id', val)}
+                              disabled={simulasi || visit.is_locked || saving}
+                            />
                           </div>
                           <div>
                             <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1.5">

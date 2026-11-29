@@ -51,6 +51,8 @@ const UserManagementPage = lazy(() => import('./components/admin/UserManagementP
 const BookingPage = lazy(() => import('./pages/BookingPage'));
 const BookingRequests = lazy(() => import('./components/schedule/BookingRequests'));
 const DentalLabPage = lazy(() => import('./components/lab/DentalLabPage'));
+const PayrollPage = lazy(() => import('./components/payroll/PayrollPage'));
+const PayrollStaffWidget = lazy(() => import('./components/payroll/PayrollStaffWidget'));
 const VerifikasiMfaPage = lazy(() => import('./components/auth/VerifikasiMfaPage'));
 // Pembaruan otomatis hanya untuk aplikasi desktop (Tauri)
 const DesktopUpdater = isDesktop ? lazy(() => import('./components/common/DesktopUpdater')) : null;
@@ -269,6 +271,28 @@ function App() {
           <Route path="/admin/pengeluaran" element={
             <ProtectedRoute allowedRoles={['admin']}>
               <ExpensesPage />
+            </ProtectedRoute>
+          } />
+
+          <Route path="/admin/penggajian" element={
+            <ProtectedRoute allowedRoles={['admin']}>
+              <PayrollPage />
+            </ProtectedRoute>
+          } />
+
+          <Route path="/dokter/slip-gaji" element={
+            <ProtectedRoute allowedRoles={['dokter']}>
+              <div className="p-4 sm:p-6 max-w-5xl mx-auto">
+                <PayrollStaffWidget />
+              </div>
+            </ProtectedRoute>
+          } />
+
+          <Route path="/resepsionis/slip-gaji" element={
+            <ProtectedRoute allowedRoles={['resepsionis']}>
+              <div className="p-4 sm:p-6 max-w-5xl mx-auto">
+                <PayrollStaffWidget />
+              </div>
             </ProtectedRoute>
           } />
 
