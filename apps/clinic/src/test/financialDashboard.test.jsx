@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { ToastProvider } from '../components/common/ToastNotification';
 import FinancialDashboard from '../components/financial/FinancialDashboard';
 
 vi.mock('../services/financialService', () => ({
@@ -11,13 +12,32 @@ vi.mock('../services/financialService', () => ({
   },
 }));
 vi.mock('../services/paymentService', () => ({ paymentService: {} }));
+vi.mock('../services/treatmentPlanCaseService', () => ({
+  treatmentPlanCaseService: {
+    getRingkasanPiutangRencana: vi.fn(async () => ({ success: true, data: null })),
+  },
+}));
+vi.mock('../services/dentalLabService', () => ({
+  PROSTHESIS_TYPES: [],
+  LAB_STATUS_LABELS: {},
+  dentalLabService: {
+    getDaftarOrderAdmin: vi.fn(async () => ({ success: true, data: [] })),
+    catatBiayaKePengeluaran: vi.fn(async () => ({ success: true, data: null })),
+  },
+}));
 // jsdom tidak punya ResizeObserver (dipakai ResponsiveContainer Recharts)
 globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} };
 
 
 describe('Laporan Keuangan', () => {
   it('menampilkan laba rugi ringkas & kategori terurut, tanpa emoji atau judul Inggris', async () => {
-    const { container } = render(<MemoryRouter><FinancialDashboard /></MemoryRouter>);
+    const { container } = render(
+      <MemoryRouter>
+        <ToastProvider>
+          <FinancialDashboard />
+        </ToastProvider>
+      </MemoryRouter>
+    );
     expect(await screen.findByText('Laba rugi ringkas')).toBeInTheDocument();
     const teks = container.textContent;
     expect(teks).not.toMatch(/Financial Health|Quick Stats|💰|📊|⚠️|✅|👍/u);
