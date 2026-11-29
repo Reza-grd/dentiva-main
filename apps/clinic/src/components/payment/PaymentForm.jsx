@@ -13,6 +13,8 @@ import { escapeHtml as esc } from '../../utils/sanitize';
 import { supabase } from '../../services/supabase';
 import { useClinicSettings } from '../../contexts/ClinicSettingsContext';
 import QrisPanel from './QrisPanel';
+import CashierInstallmentPanel from '../treatment-plan/CashierInstallmentPanel';
+import { treatmentPlanCaseService } from '../../services/treatmentPlanCaseService';
 
 /** Ambil info klinik dari ClinicSettingsContext tanpa alamat/cabang statis palsu. */
 export function buildReceiptClinicInfo(settings = {}) {
@@ -54,6 +56,52 @@ const PaymentForm = () => {
   const [selectedObat, setSelectedObat] = useState([]);
   const [searchObat, setSearchObat] = useState('');
   const [showObatSearch, setShowObatSearch] = useState(false);
+
+  // State cicilan rencana perawatan (B3-4)
+  const [selectedInstallment, setSelectedInstallment] = useState(null);
+  const [failedAllocation, setFailedAllocation] = useState(null);
+  const [retryingAllocation, setRetryingAllocation] = useState(false);
+  const [installmentRefreshKey, setInstallmentRefreshKey] = useState(0);
+
+  const handleSelectInstallment = (info) => {
+    setSelectedInstallment(info);
+    setPaymentData((prev) => ({
+      ...prev,
+      biaya_tambahan: info.amountIdr,
+      keterangan_tambahan: `Cicilan ${info.caseTitle} — ${info.label}`,
+    }));
+  };
+
+  const handleClearInstallment = () => {
+    setSelectedInstallment(null);
+    setPaymentData((prev) => ({
+      ...prev,
+      biaya_tambahan: 0,
+      keterangan_tambahan: '',
+    }));
+  };
+
+  const handleRetryAllocation = async () => {
+    if (!failedAllocation) return;
+    setRetryingAllocation(true);
+    const res = await treatmentPlanCaseService.bayarCicilan({
+      installmentId: failedAllocation.installmentId,
+      paymentId: failedAllocation.paymentId,
+      amountIdr: failedAllocation.amountIdr,
+    });
+    setRetryingAllocation(false);
+    if (res.success) {
+      toast.success('Alokasi cicilan berhasil disimpan!');
+      setSelectedInstallment((prev) =>
+        prev ? { ...prev, allocated: true, sisaPaketSetelah: res.data?.sisa_paket_idr ?? prev.sisaPaketSetelah } : prev
+      );
+      setFailedAllocation(null);
+      setInstallmentRefreshKey((k) => k + 1);
+    } else {
+      setFailedAllocation((prev) => (prev ? { ...prev, error: res.error } : null));
+      toast.error(res.error || 'Alokasi cicilan gagal');
+    }
+  };
 
   useEffect(() => {
     loadData();
@@ -268,6 +316,48 @@ const PaymentForm = () => {
       if (result.success) {
         if (paymentData.status_pembayaran === 'paid') {
           toast.success('Pembayaran lunas tersimpan!');
+
+          // Alokasikan cicilan rencana perawatan bila dipilih (B3-4)
+          if (selectedInstallment && !selectedInstallment.allocated) {
+            let newPaymentId = result.data?.payment_id || result.data?.id || existingPayment?.id;
+            if (!newPaymentId) {
+              const latestPay = await paymentService.getPaymentByVisitId(visitId);
+              if (latestPay.success && latestPay.data?.id) {
+                newPaymentId = latestPay.data.id;
+              }
+            }
+            if (newPaymentId) {
+              const allocRes = await treatmentPlanCaseService.bayarCicilan({
+                installmentId: selectedInstallment.installmentId,
+                paymentId: newPaymentId,
+                amountIdr: selectedInstallment.amountIdr,
+              });
+              if (allocRes.success) {
+                toast.success('Cicilan pasien berhasil dialokasikan.');
+                setSelectedInstallment((prev) =>
+                  prev
+                    ? {
+                        ...prev,
+                        allocated: true,
+                        sisaPaketSetelah: allocRes.data?.sisa_paket_idr ?? prev.sisaPaketSetelah,
+                      }
+                    : prev
+                );
+                setFailedAllocation(null);
+                setInstallmentRefreshKey((k) => k + 1);
+              } else {
+                toast.error('Alokasi cicilan gagal: ' + allocRes.error);
+                setFailedAllocation({
+                  installmentId: selectedInstallment.installmentId,
+                  paymentId: newPaymentId,
+                  amountIdr: selectedInstallment.amountIdr,
+                  label: selectedInstallment.label,
+                  error: allocRes.error || 'Gagal mengalokasikan cicilan',
+                });
+              }
+            }
+          }
+
           // Invoice & edukasi disusun dan dikirim SERVER dari data tercatat.
           await notifyAfterPayment();
         } else {
@@ -480,6 +570,16 @@ const PaymentForm = () => {
     <span class="info-label">${esc(paymentData.keterangan_tambahan || 'Biaya Tambahan')}</span>
     <span style="text-align:right;">${formatRp(biayaTambahan)}</span>
   </div>
+  ${selectedInstallment ? `
+  <div class="info-row">
+    <span class="info-label">Cicilan: ${esc(selectedInstallment.label)}</span>
+    <span style="text-align:right;">${formatRp(selectedInstallment.amountIdr)}</span>
+  </div>
+  <div class="info-row">
+    <span class="info-label">Sisa Paket Rencana</span>
+    <span style="text-align:right;">${formatRp(selectedInstallment.sisaPaketSetelah ?? 0)}</span>
+  </div>
+  ` : ''}
   <hr class="separator"/>
   ` : ''}
 
@@ -822,6 +922,20 @@ const PaymentForm = () => {
           </div>
         </div>
       </div>
+
+      {/* Panel Cicilan Pasien (khusus resepsionis, B3-4) */}
+      {userProfile?.role === 'resepsionis' && (visit?.patient_id || visit?.patient?.id) && (
+        <CashierInstallmentPanel
+          patientId={visit?.patient_id || visit?.patient?.id}
+          selectedInstallment={selectedInstallment}
+          onSelectInstallment={handleSelectInstallment}
+          onClearInstallment={handleClearInstallment}
+          failedAllocation={failedAllocation}
+          onRetryAllocation={handleRetryAllocation}
+          retryingAllocation={retryingAllocation}
+          refreshKey={installmentRefreshKey}
+        />
+      )}
 
       {/* Treatment List */}
       <div className="glass-panel p-6">
