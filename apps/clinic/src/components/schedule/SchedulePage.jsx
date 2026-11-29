@@ -6,6 +6,8 @@ import { visitService } from '../../services/visitService';
 import { useToast } from '../common/ToastNotification';
 import { patientService } from '../../services/patientService';
 import { doctorScheduleService, getHariLabel } from '../../services/doctorScheduleService';
+import { dentalLabService } from '../../services/dentalLabService';
+import LabScheduleBadge from '../lab/LabScheduleBadge';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../services/supabase';
 
@@ -52,6 +54,7 @@ const SchedulePage = () => {
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
   const [statusFilter, setStatusFilter] = useState('all');
   const [weekVisits,   setWeekVisits]   = useState([]);
+  const [labOrdersByVisit, setLabOrdersByVisit] = useState({});
 
   const getWeekDates = (dateStr) => {
     const current = new Date(dateStr + 'T00:00:00');
@@ -109,6 +112,21 @@ const SchedulePage = () => {
           tanggal: selectedDate,   // FIX Bug #4: tandai slot dengan tanggalnya
         }));
       setTakenSlots(taken);
+
+      // Muat status order lab untuk kunjungan kontrol (B4-6)
+      const visitIds = (result.data || []).map((v) => v.id).filter(Boolean);
+      if (visitIds.length > 0 && ['dokter', 'resepsionis'].includes(userProfile?.role)) {
+        const labRes = await dentalLabService.getOrdersByNextVisitIds(visitIds);
+        if (labRes.success && Array.isArray(labRes.data)) {
+          const map = {};
+          labRes.data.forEach((o) => {
+            if (o.next_visit_id) map[o.next_visit_id] = o;
+          });
+          setLabOrdersByVisit(map);
+        }
+      } else {
+        setLabOrdersByVisit({});
+      }
     }
 
     const weekDates = getWeekDates(selectedDate);
@@ -606,6 +624,9 @@ const SchedulePage = () => {
                 >
                   {statusLabel[visit.status] || visit.status}
                 </span>
+
+                {/* Badge Status Order Lab (B4-6) */}
+                <LabScheduleBadge order={labOrdersByVisit[visit.id]} visitDate={visit.tanggal_kunjungan} />
 
                 {/* Action buttons */}
                 <div className="flex gap-2 flex-wrap">
