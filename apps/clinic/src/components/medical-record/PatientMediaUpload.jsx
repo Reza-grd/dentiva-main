@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Upload, X, Image as ImageIcon, FileText, Loader2, Camera, Info, ZoomIn } from 'lucide-react';
+import { Upload, X, Image as ImageIcon, FileText, Loader2, Camera, Info, ZoomIn, Columns2 } from 'lucide-react';
 import { mediaService } from '../../services/mediaService';
 import { useToast } from '../common/ToastNotification';
 import ImageViewer from '../common/ImageViewer';
+import BeforeAfterComparator from './BeforeAfterComparator';
 import { formatLocalISO } from '../../utils/dateUtils';
 
 export const CLINICAL_PHASES = [
@@ -45,6 +46,7 @@ const PatientMediaUpload = ({ patientId, visitId }) => {
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState({}); // { categoryId: boolean }
   const [lightboxData, setLightboxData] = useState(null); // { images: [], index: 0 }
+  const [showComparator, setShowComparator] = useState(false);
   const [metaForm, setMetaForm] = useState({
     clinical_phase: '',
     clinical_angle: '',
@@ -311,11 +313,22 @@ const PatientMediaUpload = ({ patientId, visitId }) => {
 
   return (
     <div className="bg-white rounded-xl shadow-sm border border-gray-200 mb-6 overflow-hidden">
-      <div className="px-6 py-4 border-b border-gray-100 bg-gray-50/50 flex justify-between items-center">
+      <div className="px-6 py-4 border-b border-gray-100 bg-gray-50/50 flex flex-wrap justify-between items-center gap-2">
         <h3 className="font-semibold text-lg text-gray-900">Media Pasien (Radiologi & Foto Klinik)</h3>
-        <span className="print:hidden text-xs font-medium text-gray-500 bg-gray-200 px-2.5 py-1 rounded-md flex items-center gap-1">
-          <Info size={14} /> Tersimpan Otomatis
-        </span>
+        <div className="flex items-center gap-2">
+          {media.filter((m) => m.file_type !== 'application/pdf').length >= 2 && (
+            <button
+              type="button"
+              onClick={() => setShowComparator(true)}
+              className="print:hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--color-accent)] text-white text-xs font-semibold hover:opacity-90"
+            >
+              <Columns2 size={14} /> Bandingkan Before–After
+            </button>
+          )}
+          <span className="print:hidden text-xs font-medium text-gray-500 bg-gray-200 px-2.5 py-1 rounded-md flex items-center gap-1">
+            <Info size={14} /> Tersimpan Otomatis
+          </span>
+        </div>
       </div>
       
       <div className="p-6">
@@ -405,6 +418,15 @@ const PatientMediaUpload = ({ patientId, visitId }) => {
           </div>
         )}
       </div>
+
+      {/* Before–After Comparator Modal */}
+      {showComparator && (
+        <BeforeAfterComparator
+          patientId={patientId}
+          media={media}
+          onClose={() => setShowComparator(false)}
+        />
+      )}
 
       {/* Lightbox Modal */}
       {lightboxData && (
