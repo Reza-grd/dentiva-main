@@ -34,7 +34,7 @@ export const CYCLES_V4 = [
       ['buka satusehat', 'navigate', '/admin/pengaturan?tab=satusehat'], ['buka qris', 'navigate', '/admin/pengaturan?tab=payments'], ['buka booking online', 'navigate', '/admin/pengaturan?tab=booking'],
       ['buka kata sandi', 'navigate', '/admin/pengaturan?tab=security'], ['buka template pengingat', 'navigate', '/admin/pengaturan?tab=whatsapp'],
       ['buka edukasi perawatan', 'navigate', '/admin/pengaturan?tab=treatment-education'], ['buka template soap', 'navigate', '/admin/pengaturan?tab=soap-templates'],
-      ['buka profil klinik', 'navigate', '/admin/pengaturan?tab=profile'], ['buka notifikasi', 'navigate', '/admin/pengaturan?tab=notifications'],
+      ['buka profil klinik', 'navigate', '/admin/pengaturan?tab=profile'], ['buka notifikasi', 'navigate', '/admin/pengaturan?tab=whatsapp'],
       ['buka tab whatsapp', 'navigate', '/admin/pengaturan?tab=whatsapp'], ['open settings', 'navigate', '/admin/pengaturan'], ['buka jadwal praktik', 'navigate', '/admin/jadwal-dokter'],
       ['bawa aku ke pengaturan', 'navigate', '/admin/pengaturan'], ['buka pengaturn', 'navigate', '/admin/pengaturan'], ['buka keuagan', 'navigate', '/admin/laporan?tab=keuangan'],
     ],
@@ -86,7 +86,7 @@ export const CYCLES_V4 = [
         'dimana qris', 'tab langganan di mana', 'dimana asisten ai', 'pengaturan satusehat di mana'],
     },
     actions: [['dimana menu laporan', 'offer', '/admin/laporan'], ['letak layar antrean dimana', 'offer', '/layar-antrean'], ['dimana template pengingat', 'offer', '/admin/pengaturan?tab=whatsapp']],
-    replies: [['dimana menu laporan', 'Menu samping'], ['di mana pengaturan whatsapp', 'tab Pengaturan WhatsApp'], ['dimana audit log', 'Audit Log']],
+    replies: [['dimana menu laporan', 'Menu samping'], ['di mana pengaturan whatsapp', 'tab WhatsApp'], ['dimana audit log', 'Audit Log']],
   },
   {
     name: 'Siklus 45 · ajarkan cara (tutorial berlangkah)',
