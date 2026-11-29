@@ -3,7 +3,7 @@ import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard, Users, FileText, DollarSign,
   BarChart3, Calendar, Settings, UserPlus, X,
-  ClipboardList, Package, CalendarClock, User, Shield, CalendarCheck, Sparkles, Receipt, BellRing, Monitor,
+  ClipboardList, Package, CalendarClock, User, Shield, CalendarCheck, Sparkles, Receipt, BellRing, Monitor, FlaskConical,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
@@ -49,6 +49,7 @@ const Sidebar = ({ isOpen, onClose }) => {
         { icon: Users,           label: 'Data Pasien',        path: '/pasien' },
         { icon: FileText,        label: 'Rekam Medis',        path: `${baseUrl}/rekam-medis` },
         { icon: ClipboardList,   label: 'Riwayat Kunjungan', path: `${baseUrl}/kunjungan` },
+        { icon: FlaskConical,    label: 'Order Lab Gigi',     path: `${baseUrl}/lab-gigi` },
         { icon: BellRing,        label: 'Recall Pasien',      path: `${baseUrl}/recall` },
         { group: 'AKUN' },
         { icon: User,            label: 'Profil Dokter',      path: `${baseUrl}/profil-dokter` },
@@ -62,6 +63,7 @@ const Sidebar = ({ isOpen, onClose }) => {
         { group: 'OPERASIONAL' },
         { icon: Calendar,        label: 'Jadwal',             path: `${baseUrl}/jadwal` },
         { icon: CalendarCheck,   label: 'Booking Online',     path: '/booking-requests' },
+        { icon: FlaskConical,    label: 'Order Lab Gigi',     path: `${baseUrl}/lab-gigi` },
         { icon: BellRing,        label: 'Recall Pasien',      path: `${baseUrl}/recall` },
         { icon: ClipboardList,   label: 'Riwayat Kunjungan', path: `${baseUrl}/kunjungan` },
         { icon: Monitor,         label: 'Layar Antrean',      path: '/layar-antrean' },

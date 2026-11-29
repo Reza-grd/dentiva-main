@@ -50,6 +50,7 @@ const AuditLogPage = lazy(() => import('./components/admin/AuditLogPage'));
 const UserManagementPage = lazy(() => import('./components/admin/UserManagementPage'));
 const BookingPage = lazy(() => import('./pages/BookingPage'));
 const BookingRequests = lazy(() => import('./components/schedule/BookingRequests'));
+const DentalLabPage = lazy(() => import('./components/lab/DentalLabPage'));
 const VerifikasiMfaPage = lazy(() => import('./components/auth/VerifikasiMfaPage'));
 // Pembaruan otomatis hanya untuk aplikasi desktop (Tauri)
 const DesktopUpdater = isDesktop ? lazy(() => import('./components/common/DesktopUpdater')) : null;
@@ -232,6 +233,18 @@ function App() {
           <Route path="/resepsionis/pembayaran/:visitId" element={
             <ProtectedRoute allowedRoles={['resepsionis']}>
               <PaymentForm />
+            </ProtectedRoute>
+          } />
+
+          <Route path="/dokter/lab-gigi" element={
+            <ProtectedRoute allowedRoles={['dokter']}>
+              <DentalLabPage />
+            </ProtectedRoute>
+          } />
+
+          <Route path="/resepsionis/lab-gigi" element={
+            <ProtectedRoute allowedRoles={['resepsionis']}>
+              <DentalLabPage />
             </ProtectedRoute>
           } />
 

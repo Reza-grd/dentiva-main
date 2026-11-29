@@ -19,6 +19,7 @@ import { Button } from '@dentiva/ui';
 import PageTransition from '../common/PageTransition';
 import AiBriefCard from './AiBriefCard';
 import DueInstallmentsWidget from '../treatment-plan/DueInstallmentsWidget';
+import LabAlertsWidget from '../lab/LabAlertsWidget';
 import StandarStat from '../ui/StatCard';
 import { namaPanggilan } from '../../utils/stringUtils';
 
@@ -392,6 +393,9 @@ const ReceptionistDashboard = () => {
 
               {/* Widget Cicilan Jatuh Tempo 7 Hari (B3-5) */}
               <DueInstallmentsWidget />
+
+              {/* Widget Peringatan Order Lab (B4-5) */}
+              <LabAlertsWidget />
 
               {/* Quick actions */}
               <Card>
