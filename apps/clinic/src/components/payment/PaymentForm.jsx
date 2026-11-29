@@ -14,6 +14,15 @@ import { supabase } from '../../services/supabase';
 import { useClinicSettings } from '../../contexts/ClinicSettingsContext';
 import QrisPanel from './QrisPanel';
 
+/** Ambil info klinik dari ClinicSettingsContext tanpa alamat/cabang statis palsu. */
+export function buildReceiptClinicInfo(settings = {}) {
+  return {
+    nama: (settings?.clinic_name || '').trim() || 'Dentiva Dental Clinic',
+    alamat: (settings?.clinic_address || '').trim(),
+    phone: (settings?.clinic_phone || '').trim() || '-',
+  };
+}
+
 const PaymentForm = () => {
   const { visitId } = useParams();
   const { userProfile } = useAuth();
@@ -331,12 +340,7 @@ const PaymentForm = () => {
   };
 
   const handlePrintInvoice = () => {
-    const klinikInfo = {
-      nama: settings.clinic_name || 'Dentiva Dental Clinic',
-      alamat: 'Jl. Raya Tg. Morawa No. 123, Sumatera Utara',
-      phone: settings.clinic_phone || '-',
-      cabang: 'PUSAT'
-    };
+    const klinikInfo = buildReceiptClinicInfo(settings);
 
     const now = new Date();
     const waktuCetak = now.toLocaleString('id-ID', {
@@ -414,12 +418,8 @@ const PaymentForm = () => {
 </style>
 </head>
 <body>
-  <div class="top-info">
-    <span></span>
-    <span>${esc(klinikInfo.cabang)}</span>
-  </div>
   <div class="klinik-nama">${esc(klinikInfo.nama)}</div>
-  <div class="klinik-alamat">${esc(klinikInfo.alamat)}</div>
+  ${klinikInfo.alamat ? `<div class="klinik-alamat">${esc(klinikInfo.alamat)}</div>` : ''}
   <div class="top-info" style="margin-top:4px;">
     <span></span>
     <span>Phone : ${esc(klinikInfo.phone)}</span>
@@ -600,9 +600,13 @@ const PaymentForm = () => {
           <div className="absolute top-0 inset-x-0 h-1 bg-[repeating-linear-gradient(45deg,transparent,transparent_8px,var(--color-accent)_8px,var(--color-accent)_16px)] opacity-20" />
           
           <div className="text-center pb-6 border-b border-dashed border-gray-200 dark:border-gray-800 mt-2">
-            <h2 className="text-xl font-semibold text-gray-900 dark:text-white tracking-wide">Dentiva CLINIC</h2>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 font-mono">Cabang PUSAT</p>
-            <p className="text-xs text-gray-500 dark:text-gray-400 font-mono">Invoice: {existingPayment?.invoice_number || 'BELUM DIBAYAR'}</p>
+            <h2 className="text-xl font-semibold text-gray-900 dark:text-white tracking-wide">
+              {settings.clinic_name || 'Dentiva Dental Clinic'}
+            </h2>
+            {settings.clinic_address?.trim() && (
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{settings.clinic_address.trim()}</p>
+            )}
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 font-mono">Invoice: {existingPayment?.invoice_number || 'BELUM DIBAYAR'}</p>
             <div className="mt-3 inline-block">
               <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
                 paymentData.status_pembayaran === 'paid' 
