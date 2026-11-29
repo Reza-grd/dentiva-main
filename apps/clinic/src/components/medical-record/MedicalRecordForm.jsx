@@ -7,7 +7,7 @@ import { useToast } from '../common/ToastNotification';
 import { useAuth } from '../../contexts/AuthContext';
 import { patientService } from '../../services/patientService';
 import { visitService } from '../../services/visitService';
-import { Plus, Trash2, Save, Mic, MicOff, Info, ArrowLeft, Shield, User, Calendar, Phone, Printer, FileText, AlertCircle, Stethoscope, Lock, Unlock, PenTool } from 'lucide-react';
+import { Plus, Trash2, Save, Mic, MicOff, Info, ArrowLeft, Shield, User, Calendar, Phone, Printer, FileText, AlertCircle, Stethoscope, Lock, Unlock, PenTool, FlaskConical } from 'lucide-react';
 import { supabase } from '../../services/supabase';
 import ConsentFormModal from './ConsentFormModal';
 import ConsentListItems from './ConsentListItems';
@@ -33,6 +33,7 @@ import RecallKonfirmasiModal from '../recall/RecallKonfirmasiModal';
 import { recallService } from '../../services/recallService';
 import { usulanRecall, validasiKeputusan } from '../../utils/recallSop';
 import CompleteStageOfferModal from '../treatment-plan/CompleteStageOfferModal';
+import DentalLabOrderModal from '../lab/DentalLabOrderModal';
 import { treatmentPlanCaseService } from '../../services/treatmentPlanCaseService';
 
 /** Pasien anonim untuk latihan (tur pengenalan dokter). Tidak ada identitas & tidak ada baris di database. */
@@ -108,6 +109,7 @@ const MedicalRecordForm = () => {
   const [recallTersimpan, setRecallTersimpan] = useState(null);
   const [recallModal, setRecallModal] = useState(null);   // { visitId, tanggal }
   const [stageOffer, setStageOffer] = useState({ isOpen: false, visitId: null, activeCases: [] });
+  const [showLabOrderModal, setShowLabOrderModal] = useState(false);
   // Kunjungan sasaran recall = kunjungan baru terakhir, atau kunjungan terbaru yang sudah tersimpan.
   const kunjunganRecall = useMemo(() => {
     const baru = visits.filter((v) => v._isNew);
@@ -805,6 +807,16 @@ const MedicalRecordForm = () => {
           </div>
         </div>
         <div className="flex items-center gap-2">
+          {!simulasi && userProfile?.role === 'dokter' && (
+            <button
+              type="button"
+              onClick={() => setShowLabOrderModal(true)}
+              className="px-4 py-2 bg-teal-50 text-teal-700 hover:bg-teal-100 dark:bg-teal-500/15 dark:text-teal-300 dark:hover:bg-teal-500/25 rounded-xl text-sm font-semibold flex items-center gap-2 transition-colors shadow-sm"
+            >
+              <FlaskConical size={18} />
+              <span className="hidden sm:inline">Order Lab</span>
+            </button>
+          )}
           <button onClick={() => setShowLegend(true)} className="px-4 py-2 bg-[var(--color-accent)]/10 text-[var(--color-accent)] hover:bg-[var(--color-accent)]/20 dark:bg-[var(--color-accent)]/10 dark:text-[var(--color-accent)] dark:hover:bg-[var(--color-accent)]/20 rounded-xl text-sm font-semibold flex items-center gap-2 transition-colors shadow-sm"><Info size={18} /><span className="hidden sm:inline">Legenda</span></button>
         </div>
       </div>
@@ -1924,6 +1936,18 @@ const MedicalRecordForm = () => {
         activeCases={stageOffer.activeCases}
         onClose={() => setStageOffer({ isOpen: false, visitId: null, activeCases: [] })}
       />
+
+      {/* Modal Order Lab Gigi dari EMR (B4-3) */}
+      {showLabOrderModal && (
+        <DentalLabOrderModal
+          isOpen
+          patientId={patientId}
+          patientName={patient?.nama_lengkap || ''}
+          visitId={kunjunganRecall?.id || null}
+          initialToothNumbers={Object.keys(toothConditions || {}).filter((k) => /^\d{2}$/.test(k))}
+          onClose={() => setShowLabOrderModal(false)}
+        />
+      )}
 
     </div>
   );

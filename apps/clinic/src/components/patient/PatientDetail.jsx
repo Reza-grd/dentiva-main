@@ -9,10 +9,11 @@ import { visitService } from '../../services/visitService';
 import { consentService } from '../../services/consentService';
 import ConsentStatusBadge from '../medical-record/ConsentStatusBadge';
 import TreatmentPlanTab from '../treatment-plan/TreatmentPlanTab';
+import DentalLabOrderModal from '../lab/DentalLabOrderModal';
 import { satusehatService } from '../../services/satusehatService';
 import { pdpService } from '../../services/pdpService';
 import { generatePDPAccessPDF } from '../../utils/pdpExportPdfGenerator';
-import { User, Edit, Save, X, Calendar, FileText, AlertCircle, ChevronLeft, Shield, Loader, Download, Clock, Lock, Layers } from 'lucide-react';
+import { User, Edit, Save, X, Calendar, FileText, AlertCircle, ChevronLeft, Shield, Loader, Download, Clock, Lock, Layers, FlaskConical } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../common/ToastNotification';
 import { PROVINSI, getKabupatenByProvinsi, getKecamatanByKabupaten, getDesaByKecamatan } from '../../utils/wilayahIndonesia';
@@ -60,6 +61,7 @@ const PatientDetail = () => {
   const [pdpForm, setPdpForm] = useState({ requestType: 'access', notes: '' });
   const [submittingPdp, setSubmittingPdp] = useState(false);
   const [activeTab, setActiveTab] = useState('profil');
+  const [showLabOrderModal, setShowLabOrderModal] = useState(false);
 
   useEffect(() => {
     const fetchDoctors = async () => {
@@ -408,6 +410,13 @@ const PatientDetail = () => {
             }`}
           >
             <Layers size={16} /> Rencana Perawatan
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowLabOrderModal(true)}
+            className="ml-auto px-3.5 py-2 rounded-xl text-xs font-semibold bg-teal-50 hover:bg-teal-100 dark:bg-teal-500/15 dark:hover:bg-teal-500/25 text-teal-700 dark:text-teal-300 flex items-center gap-1.5 transition-colors"
+          >
+            <FlaskConical size={15} /> Buat Order Lab
           </button>
         </div>
       )}
@@ -1027,6 +1036,15 @@ const PatientDetail = () => {
             </form>
           </div>
         </div>
+      )}
+      {/* Modal Order Lab Gigi (dokter, B4-3) */}
+      {showLabOrderModal && (
+        <DentalLabOrderModal
+          isOpen
+          patientId={patientId}
+          patientName={patient?.nama_lengkap || ''}
+          onClose={() => setShowLabOrderModal(false)}
+        />
       )}
     </div>
   );

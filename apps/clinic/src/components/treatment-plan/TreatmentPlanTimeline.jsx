@@ -8,6 +8,7 @@ import {
   Camera,
   Columns2,
   CreditCard,
+  FlaskConical,
 } from 'lucide-react';
 import {
   treatmentPlanCaseService,
@@ -18,6 +19,7 @@ import {
 } from '../../services/treatmentPlanCaseService';
 import { mediaService } from '../../services/mediaService';
 import BeforeAfterComparator from '../medical-record/BeforeAfterComparator';
+import DentalLabOrderModal from '../lab/DentalLabOrderModal';
 
 const formatRupiah = (n) => `Rp ${Math.round(Number(n) || 0).toLocaleString('id-ID')}`;
 
@@ -70,6 +72,7 @@ export default function TreatmentPlanTimeline({ paket }) {
   const [photos, setPhotos] = useState([]);
   const [loadingPhotos, setLoadingPhotos] = useState(true);
   const [showComparator, setShowComparator] = useState(false);
+  const [labModalStage, setLabModalStage] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -250,6 +253,16 @@ export default function TreatmentPlanTimeline({ paket }) {
                     {stage.notes && (
                       <p className="text-xs text-gray-600 dark:text-gray-300 italic">{stage.notes}</p>
                     )}
+
+                    <div className="pt-1">
+                      <button
+                        type="button"
+                        onClick={() => setLabModalStage(stage)}
+                        className="text-[11px] font-semibold text-teal-700 dark:text-teal-300 hover:underline inline-flex items-center gap-1"
+                      >
+                        <FlaskConical size={12} /> Buat Order Lab untuk Tahap Ini
+                      </button>
+                    </div>
                   </div>
                 </li>
               );
@@ -326,6 +339,17 @@ export default function TreatmentPlanTimeline({ paket }) {
           patientId={paket.patient_id}
           media={imagePhotos}
           onClose={() => setShowComparator(false)}
+        />
+      )}
+
+      {/* Modal Order Lab dari Tahap Rencana (B4-3) */}
+      {labModalStage && (
+        <DentalLabOrderModal
+          isOpen
+          patientId={paket.patient_id}
+          treatmentPlanStageId={labModalStage.id}
+          initialToothNumbers={Array.isArray(labModalStage.tooth_numbers) ? labModalStage.tooth_numbers : []}
+          onClose={() => setLabModalStage(null)}
         />
       )}
     </div>
