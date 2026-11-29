@@ -1,5 +1,8 @@
 import { supabase } from './supabase.js';
 
+export const SATUSEHAT_OUTBOX_SAFE_COLUMNS =
+  'id, resource_type, status, attempt_count, last_attempt_at, next_retry_at, last_error, satusehat_resource_id, trigger_source, related_visit_id, created_at, updated_at';
+
 export const satusehatService = {
   /**
    * Trigger Edge Function synchronization for Organization
@@ -88,7 +91,7 @@ export const satusehatService = {
     try {
       const { data, error } = await supabase
         .from('satusehat_outbox')
-        .select('*')
+        .select(SATUSEHAT_OUTBOX_SAFE_COLUMNS)
         .eq('clinic_id', clinicId)
         .order('created_at', { ascending: false });
 
