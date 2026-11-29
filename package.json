@@ -48,7 +48,8 @@
     "db:fase3": "node --test supabase/tests/agent/fase3-order-lab.test.mjs",
     "db:fase4": "node --test supabase/tests/agent/fase4-penggajian.test.mjs",
     "db:kv0": "node --test supabase/tests/agent/kv0-profitabilitas.test.mjs",
-    "db:kv1": "node --test supabase/tests/agent/kv1-kasir-piutang.test.mjs"
+    "db:kv1": "node --test supabase/tests/agent/kv1-kasir-piutang.test.mjs",
+    "db:kv2": "node --test supabase/tests/agent/kv2-penggajian-v2.test.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.3.0",
