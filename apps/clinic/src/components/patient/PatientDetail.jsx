@@ -7,6 +7,7 @@ import PhotoUpload from '../common/PhotoUpload';
 import { patientService } from '../../services/patientService';
 import { visitService } from '../../services/visitService';
 import { consentService } from '../../services/consentService';
+import ConsentStatusBadge from '../medical-record/ConsentStatusBadge';
 import { satusehatService } from '../../services/satusehatService';
 import { pdpService } from '../../services/pdpService';
 import { generatePDPAccessPDF } from '../../utils/pdpExportPdfGenerator';
@@ -406,6 +407,7 @@ const PatientDetail = () => {
                 <span className={`px-3 py-1 text-sm font-semibold rounded-lg ${patient?.status === 'active' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800' : 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300 border border-gray-200 dark:border-gray-700'}`}>
                   {patient?.status === 'active' ? 'Aktif' : 'Non-Aktif'}
                 </span>
+                <ConsentStatusBadge patientId={patientId} />
               </div>
             </div>
           </div>

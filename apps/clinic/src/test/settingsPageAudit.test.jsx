@@ -76,7 +76,7 @@ vi.mock('../components/settings/PaymentSettings', () => ({ default: () => <div>P
 vi.mock('../components/settings/BookingSettings', () => ({ default: () => <div>BookingSettings</div> }));
 vi.mock('../components/settings/SopRecallSettings', () => ({ default: () => <div>SopRecall</div> }));
 vi.mock('../components/settings/KodeKlinikWa', () => ({ default: () => <div>KodeKlinikWa</div> }));
-vi.mock('../components/auth/Turnstile', () => ({ default: React.forwardRef(() => null) }));
+vi.mock('../components/auth/Turnstile', () => ({ default: React.forwardRef(function MockTurnstile() { return null; }) }));
 
 import SettingsPage from '../components/settings/SettingsPage';
 
