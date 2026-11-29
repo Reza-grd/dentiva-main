@@ -10,8 +10,8 @@ import { visitService } from '../../services/visitService';
 import { Plus, Trash2, Save, Mic, MicOff, Info, ArrowLeft, Shield, User, Calendar, Phone, Printer, FileText, AlertCircle, Stethoscope, Lock, Unlock, PenTool } from 'lucide-react';
 import { supabase } from '../../services/supabase';
 import ConsentFormModal from './ConsentFormModal';
+import ConsentListItems from './ConsentListItems';
 import { consentService } from '../../services/consentService';
-import { generateConsentPdf } from '../../utils/consentPdfGenerator';
 import { formatDoctorName } from '../../utils/dateUtils';
 import PatientAvatar from '../common/PatientAvatar';
 
@@ -1610,27 +1610,10 @@ const MedicalRecordForm = () => {
                         </div>
 
                         {/* Consents List */}
-                        {consents.filter(c => c.visit_id === visit.id).length > 0 && (
-                          <div className="mb-4 bg-gray-50 dark:bg-gray-800 p-3 rounded-xl border border-gray-100 dark:border-gray-700">
-                            <span className="text-xs font-semibold text-gray-500 block mb-2">Informed Consents</span>
-                            <div className="flex flex-wrap gap-2">
-                              {consents.filter(c => c.visit_id === visit.id).map(c => (
-                                <button
-                                  key={c.id}
-                                  type="button"
-                                  onClick={() => generateConsentPdf(c, {
-                                    name: clinicSettings?.clinic_name || 'Klinik Gigi',
-                                    address: clinicSettings?.clinic_address || '',
-                                    city: clinicSettings?.clinic_phone ? `Telp. ${clinicSettings.clinic_phone}` : '',
-                                  })}
-                                  className="px-3 py-1.5 text-xs bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-600 rounded-lg flex items-center gap-2 hover:border-teal-400 transition-colors"
-                                >
-                                  <FileText size={14} className="text-teal-500"/> {c.treatment_type}
-                                </button>
-                              ))}
-                            </div>
-                          </div>
-                        )}
+                        <ConsentListItems
+                          consents={consents.filter((c) => c.visit_id === visit.id)}
+                          clinicSettings={clinicSettings}
+                        />
 
                         {/* Prescription Entry Component */}
                         <PrescriptionEntry

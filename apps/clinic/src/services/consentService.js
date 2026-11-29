@@ -2,7 +2,133 @@ import { supabase } from './supabase.js';
 
 export const consentService = {
   /**
-   * Save a new informed consent
+   * Ambil daftar templat informed consent (bawaan Dentiva + milik klinik).
+   */
+  async getTemplates({ includeInactive = false } = {}) {
+    try {
+      let query = supabase
+        .from('consent_templates')
+        .select('*')
+        .order('clinic_id', { ascending: true, nullsFirst: true })
+        .order('title', { ascending: true });
+
+      if (!includeInactive) {
+        query = query.eq('is_active', true);
+      }
+
+      const { data, error } = await query;
+      if (error) throw error;
+      return { success: true, data: data || [] };
+    } catch (error) {
+      console.error('Error fetching consent templates:', error);
+      return { success: false, error: error.message };
+    }
+  },
+
+  /**
+   * Tambah templat consent milik klinik.
+   */
+  async createTemplate(payload) {
+    try {
+      const { data, error } = await supabase
+        .from('consent_templates')
+        .insert([payload])
+        .select()
+        .single();
+
+      if (error) throw error;
+      return { success: true, data };
+    } catch (error) {
+      console.error('Error creating consent template:', error);
+      return { success: false, error: error.message };
+    }
+  },
+
+  /**
+   * Perbarui templat consent milik klinik.
+   */
+  async updateTemplate(id, updates) {
+    try {
+      const { data, error } = await supabase
+        .from('consent_templates')
+        .update(updates)
+        .eq('id', id)
+        .select()
+        .single();
+
+      if (error) throw error;
+      return { success: true, data };
+    } catch (error) {
+      console.error('Error updating consent template:', error);
+      return { success: false, error: error.message };
+    }
+  },
+
+  /**
+   * Hapus templat consent milik klinik.
+   */
+  async deleteTemplate(id) {
+    try {
+      const { error } = await supabase
+        .from('consent_templates')
+        .delete()
+        .eq('id', id);
+
+      if (error) throw error;
+      return { success: true };
+    } catch (error) {
+      console.error('Error deleting consent template:', error);
+      return { success: false, error: error.message };
+    }
+  },
+
+  /**
+   * Simpan Informed Consent v2 lewat RPC simpan_consent_v2.
+   * Hash SHA-256, signed_at, dan doctor_name ditentukan server.
+   */
+  async saveConsentV2(payload) {
+    try {
+      const { data, error } = await supabase.rpc('simpan_consent_v2', { p: payload });
+      if (error) throw error;
+      return { success: true, data };
+    } catch (error) {
+      console.error('Error saving consent v2:', error);
+      return { success: false, error: error.message };
+    }
+  },
+
+  /**
+   * Periksa keaslian hash SHA-256 consent v2 lewat RPC verifikasi_consent.
+   */
+  async verifyConsent(id) {
+    try {
+      const { data, error } = await supabase.rpc('verifikasi_consent', { p_id: id });
+      if (error) throw error;
+      return { success: true, data };
+    } catch (error) {
+      console.error('Error verifying consent:', error);
+      return { success: false, error: error.message };
+    }
+  },
+
+  /**
+   * Ambil ringkasan status consent pasien (tanpa isi/tanda tangan; untuk dokter & resepsionis).
+   */
+  async getConsentSummary(patientId) {
+    try {
+      const { data, error } = await supabase.rpc('ringkasan_consent_pasien', {
+        p_patient_id: patientId,
+      });
+      if (error) throw error;
+      return { success: true, data: data || [] };
+    } catch (error) {
+      console.error('Error fetching consent summary:', error);
+      return { success: false, error: error.message };
+    }
+  },
+
+  /**
+   * Save a new informed consent (kompatibilitas v1 — tidak dipakai UI baru).
    */
   async saveConsent(consentData) {
     try {
@@ -21,7 +147,7 @@ export const consentService = {
   },
 
   /**
-   * Get all consents for a patient
+   * Get all consents for a patient (khusus dokter).
    */
   async getConsentsByPatient(patientId) {
     try {
@@ -32,7 +158,7 @@ export const consentService = {
         .order('created_at', { ascending: false });
 
       if (error) throw error;
-      return { success: true, data };
+      return { success: true, data: data || [] };
     } catch (error) {
       console.error('Error fetching patient consents:', error);
       return { success: false, error: error.message };
@@ -40,7 +166,7 @@ export const consentService = {
   },
 
   /**
-   * Delete a consent
+   * Delete a consent (hanya berlaku untuk consent v1; v2 ditolak database).
    */
   async deleteConsent(id) {
     try {
