@@ -34,7 +34,7 @@
 create table if not exists public.payment_receipts (
   id                uuid primary key default gen_random_uuid(),
   clinic_id         uuid not null references public.clinics (id) on delete cascade,
-  payment_id        uuid not null references public.payments (id) on delete cascade,
+  payment_id        uuid not null references public.payments (id) on delete no action,
   amount_idr        numeric(14,2) not null,
   metode_pembayaran text not null default 'cash'
                     check (metode_pembayaran in ('cash', 'transfer', 'qris', 'debit', 'credit', 'insurance')),
@@ -158,6 +158,28 @@ drop trigger if exists trg_payments_catat_penerimaan on public.payments;
 create trigger trg_payments_catat_penerimaan
   after insert or update on public.payments
   for each row execute function public.catat_penerimaan_pembayaran();
+
+-- F4 · Cegah penghapusan tagihan yang sudah memiliki penerimaan kas (kecuali cascade hapus klinik).
+create or replace function public.cegah_hapus_tagihan_berpenerimaan()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if exists (select 1 from public.payment_receipts pr where pr.payment_id = old.id)
+     and exists (select 1 from public.clinics c where c.id = old.clinic_id) then
+    raise exception 'Tagihan sudah menerima pembayaran; batalkan (status cancelled) agar tercatat sebagai koreksi.'
+      using errcode = '22023';
+  end if;
+  return old;
+end;
+$$;
+
+drop trigger if exists trg_payments_cegah_hapus_berpenerimaan on public.payments;
+create trigger trg_payments_cegah_hapus_berpenerimaan
+  before delete on public.payments
+  for each row execute function public.cegah_hapus_tagihan_berpenerimaan();
 
 -- 3. Backfill idempoten untuk pembayaran lama ('paid' & 'partial') ------------
 insert into public.payment_receipts (
@@ -688,7 +710,7 @@ end;
 $$;
 
 -- 8. Grant & Revoke fungsi ----------------------------------------------------
-revoke all on function public.catat_penerimaan_pembayaran() from public, anon, authenticated;
+revoke all on function public.catat_penerimaan_pembayaran(), public.cegah_hapus_tagihan_berpenerimaan() from public, anon, authenticated;
 
 revoke all on function
   public.buka_kasir(numeric, date, text),
