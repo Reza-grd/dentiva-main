@@ -9,6 +9,7 @@ import { BarChart3, Download, RefreshCw, Receipt } from 'lucide-react';
 import StatCard from '../ui/StatCard';
 import EmptyState from '../ui/EmptyState';
 import TreatmentPlanReceivablesCard from '../treatment-plan/TreatmentPlanReceivablesCard';
+import AdminLabCostsTable from '../lab/AdminLabCostsTable';
 
 const FinancialDashboard = () => {
   const [loading, setLoading] = useState(true);
@@ -282,6 +283,9 @@ const FinancialDashboard = () => {
 
           {/* Kartu Piutang Rencana Perawatan (Agregat Admin, B3-6) */}
           <TreatmentPlanReceivablesCard />
+
+          {/* Tabel Biaya Lab Gigi (Agregat Admin tanpa data pasien, B4-7) */}
+          <AdminLabCostsTable />
         </>
       )}
     </div>
