@@ -32,6 +32,7 @@ vi.mock('../services/treatmentPlanCaseService', async (importOriginal) => {
 });
 
 import CashierInstallmentPanel from '../components/treatment-plan/CashierInstallmentPanel';
+import { gabungBiayaTambahan } from '../components/payment/PaymentForm';
 
 describe('B3-4 · CashierInstallmentPanel (Kasir)', () => {
   beforeEach(() => {
@@ -165,5 +166,21 @@ describe('B3-4 · CashierInstallmentPanel (Kasir)', () => {
         alasan: 'Salah input termin pasien',
       });
     });
+  });
+
+  it('gabungBiayaTambahan menjaga biaya tambahan non-cicilan saat memilih dan melepas termin (A2)', () => {
+    const dipilih = gabungBiayaTambahan(50000, 'Biaya administrasi', {
+      caseTitle: 'Behel Metal',
+      label: 'Termin 2',
+      amountIdr: 1500000,
+    });
+    expect(dipilih.biaya_tambahan).toBe(1550000);
+    expect(dipilih.keterangan_tambahan).toBe('Biaya administrasi; Cicilan Behel Metal — Termin 2');
+    expect(dipilih.alokasi_termin_idr).toBe(1500000);
+
+    const dibatalkan = gabungBiayaTambahan(50000, 'Biaya administrasi', null);
+    expect(dibatalkan.biaya_tambahan).toBe(50000);
+    expect(dibatalkan.keterangan_tambahan).toBe('Biaya administrasi');
+    expect(dibatalkan.alokasi_termin_idr).toBe(0);
   });
 });
