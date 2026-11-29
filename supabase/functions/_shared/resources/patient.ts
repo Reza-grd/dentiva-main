@@ -1,4 +1,5 @@
 import { fhirRequest } from '../fhirClient.ts';
+import { jalurAman } from '../satusehatLog.ts';
 import { decryptBatch } from '../decryptionHelper.ts';
 import { recordOutboxStart, recordOutboxSuccess, recordOutboxFailure } from '../outboxHelper.ts';
 
@@ -125,7 +126,7 @@ export async function syncPatient(
 
   // 5. Search-before-create: GET Patient?identifier=...
   const query = `Patient?identifier=${systemUri}|${identifierValue}`;
-  console.log(`Searching for Patient on SatuSehat Sandbox: GET ${query}...`);
+  console.log(`Searching for Patient on SatuSehat: GET ${jalurAman(query)}...`);
   const searchRes = await fhirRequest(supabaseAdmin, 'GET', query);
 
   if (searchRes.ok && searchRes.data && searchRes.data.entry && searchRes.data.entry.length > 0) {

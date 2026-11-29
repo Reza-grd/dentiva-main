@@ -14,20 +14,19 @@
  * Gangguan sementara (WhatsApp belum tersambung, jaringan) → klaim dilepas, dicoba lagi oleh cron.
  */
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.8"
+import { pemanggilLayanan } from "../_shared/samaAman.ts";
 import { requireActiveAccount } from "../_shared/activeAccount.ts"
 import { decryptBatch } from "../_shared/decryptionHelper.ts"
 import { configProblem, sendWhatsApp, sentLogFields } from "../_shared/whatsapp.ts"
 import { KINDS, parseTypes, type Kind } from "../_shared/notificationInput.ts"
 import { buildEducation, buildReceipt, doctorDisplayName } from "../_shared/visitMessages.ts"
 import { barisIdentitas, beriIdentitas } from "../_shared/tandaPesan.ts"
+import { getCorsHeaders } from "../_shared/corsHelper.ts"
+import { kunciAnon } from "../_shared/kunciAnon.ts"
 
-const cors = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-}
+// CORS dibatasi ke asal aplikasi Dentiva (K1 · MED-2); header ditempel per permintaan di Deno.serve.
 const json = (status: number, body: unknown) =>
-  new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } })
+  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } })
 
 type Outcome = { type: Kind; status: string; detail?: string; length?: number }
 
@@ -35,14 +34,21 @@ const SINCE = Deno.env.get("WA_NOTIF_SINCE") || "2026-10-11T07:00:00Z" // jaring
 const MAX_ATTEMPTS = 5
 
 Deno.serve(async (req) => {
+  const cors = getCorsHeaders(req)
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors })
+  const res = await tangani(req)
+  for (const [k, v] of Object.entries(cors)) res.headers.set(k, v)
+  return res
+})
+
+async function tangani(req: Request): Promise<Response> {
   if (req.method !== "POST") return json(405, { error: "Method not allowed" })
 
   const url = Deno.env.get("SUPABASE_URL")!
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
-  const anonKey = Deno.env.get("SUPABASE_ANON_KEY") || serviceKey
+  const anonKey = kunciAnon()
   const auth = req.headers.get("Authorization") || ""
-  const isService = auth === `Bearer ${serviceKey}`
+  const isService = pemanggilLayanan(auth, serviceKey)
   const admin = createClient(url, serviceKey)
 
   let body: { visitId?: string; resend?: boolean; sweep?: boolean; dryRun?: boolean; types?: Kind[] }
@@ -95,7 +101,7 @@ Deno.serve(async (req) => {
     console.error("send-visit-notifications:", (e as Error).message)
     return json(500, { error: "Galat internal saat menyiapkan notifikasi" })
   }
-})
+}
 
 // ── Satu kunjungan ──────────────────────────────────────────────────────────
 async function processVisit(

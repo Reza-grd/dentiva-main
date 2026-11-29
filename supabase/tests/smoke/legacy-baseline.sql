@@ -87,7 +87,7 @@ create table public.audit_logs (
   module text not null, action text not null, previous_value jsonb, new_value jsonb, risk_level text
 );
 create table public.notification_logs (id uuid primary key default gen_random_uuid(), clinic_id uuid not null references public.clinics(id), patient_id uuid, visit_id uuid, message_type text not null default 'manual', status text not null, gateway_response text, "timestamp" timestamptz not null default now(), triggered_by uuid);
-create table public.satusehat_outbox (id uuid primary key default gen_random_uuid(), clinic_id uuid not null references public.clinics(id), status text not null default 'pending', last_attempt_at timestamptz, updated_at timestamptz default now());
+create table public.satusehat_outbox (id uuid primary key default gen_random_uuid(), clinic_id uuid not null references public.clinics(id), resource_type text not null default 'Patient', related_visit_id uuid, related_patient_id uuid, payload jsonb not null default '{}'::jsonb, status text not null default 'pending', satusehat_resource_id text, attempt_count integer not null default 0, last_attempt_at timestamptz, next_retry_at timestamptz, last_error text, created_at timestamptz default now(), updated_at timestamptz default now(), triggered_by uuid, trigger_source text default 'manual_user');
 
 create table public.subscription_plans (
   id uuid primary key default gen_random_uuid(), name varchar(50) not null unique,

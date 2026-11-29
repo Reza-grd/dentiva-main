@@ -1,4 +1,5 @@
 import { fhirRequest } from '../fhirClient.ts';
+import { jalurAman } from '../satusehatLog.ts';
 import { decryptBatch } from '../decryptionHelper.ts';
 import { recordOutboxStart, recordOutboxSuccess, recordOutboxFailure } from '../outboxHelper.ts';
 
@@ -138,7 +139,7 @@ export async function syncPractitioner(
 
   // 4. Search-before-create: GET Practitioner?identifier=https://fhir.kemkes.go.id/id/nik|<nik>
   const query = `Practitioner?identifier=${systemNikUri}|${decryptedNik}`;
-  console.log(`Searching for Practitioner on SatuSehat Sandbox: GET ${query}...`);
+  console.log(`Searching for Practitioner on SatuSehat: GET ${jalurAman(query)}...`);
   const searchRes = await fhirRequest(supabaseAdmin, 'GET', query);
 
   if (searchRes.ok && searchRes.data && searchRes.data.entry && searchRes.data.entry.length > 0) {

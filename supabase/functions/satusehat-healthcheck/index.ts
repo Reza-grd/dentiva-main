@@ -1,4 +1,7 @@
 import { requireActiveAccount } from "../_shared/activeAccount.ts";
+import { pemanggilLayanan } from "../_shared/samaAman.ts";
+import { galatSatusehat } from "../_shared/galatAman.ts";
+import { kunciAnon } from "../_shared/kunciAnon.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.8";
 import { getCorsHeaders } from "../_shared/corsHelper.ts";
@@ -23,7 +26,6 @@ serve(async (req) => {
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL');
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-    const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY');
 
     if (!supabaseUrl || !supabaseServiceKey) {
       return new Response(JSON.stringify({ error: 'Supabase environment variables not configured in Edge Function' }), {
@@ -34,10 +36,10 @@ serve(async (req) => {
 
     // Verify credentials (must be staff role or admin calling)
     let isAuthorized = false;
-    if (authHeader === `Bearer ${supabaseServiceKey}`) {
+    if (pemanggilLayanan(authHeader, supabaseServiceKey)) {
       isAuthorized = true;
     } else {
-      const userClient = createClient(supabaseUrl, supabaseAnonKey || supabaseServiceKey, {
+      const userClient = createClient(supabaseUrl, kunciAnon(), {
         global: { headers: { Authorization: authHeader } }
       });
       const { data: { user }, error: authError } = await userClient.auth.getUser();
@@ -91,11 +93,10 @@ serve(async (req) => {
       }
     );
   } catch (err: any) {
-    console.error('Error during SatuSehat healthcheck:', err);
     return new Response(
       JSON.stringify({
         success: false,
-        error: err.message,
+        error: galatSatusehat('satusehat-healthcheck', err).error,
         environment: Deno.env.get('SATUSEHAT_ENVIRONMENT') || 'sandbox',
       }),
       {

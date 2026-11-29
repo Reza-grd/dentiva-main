@@ -1,4 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { kunciAnon } from "../_shared/kunciAnon.ts";
+import { klinikBolehBerlangganan, mfaTerpenuhi } from "../_shared/aksesStaf.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.8";
 import { getCorsHeaders } from "../_shared/corsHelper.ts";
 import { galatAman } from "../_shared/galatAman.ts";
@@ -39,7 +41,6 @@ serve(async (req) => {
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY");
     const serverKey = Deno.env.get("MIDTRANS_SERVER_KEY");
     const environment = Deno.env.get("MIDTRANS_ENVIRONMENT") || "sandbox";
 
@@ -67,7 +68,7 @@ serve(async (req) => {
     const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
 
     // Verify calling user via JWT
-    const userClient = createClient(supabaseUrl, supabaseAnonKey || supabaseServiceKey, {
+    const userClient = createClient(supabaseUrl, kunciAnon(), {
       global: { headers: { Authorization: authHeader } },
     });
     const {
@@ -101,6 +102,15 @@ serve(async (req) => {
           status: 403,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         }
+      );
+    }
+
+    // K1 · MED-3: sesi wajib lolos MFA (bila dipasang) dan klinik tidak ditutup/belum disetujui.
+    const { data: klinik } = await supabaseAdmin.from("clinics").select("status").eq("id", profile.clinic_id).maybeSingle();
+    if (!klinikBolehBerlangganan(klinik?.status) || !(await mfaTerpenuhi(supabaseUrl, kunciAnon(), authHeader))) {
+      return new Response(
+        JSON.stringify({ error: "Forbidden: klinik tidak aktif atau sesi belum diverifikasi dua langkah." }),
+        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 

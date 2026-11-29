@@ -37,6 +37,7 @@
  * Tanpa kunci untuk penyedia terpilih → 503. Mode "info" memberi tahu penyedia aktif ke aplikasi.
  */
 import Anthropic from "npm:@anthropic-ai/sdk@^0.110.0";
+import { pemanggilLayanan } from "../_shared/samaAman.ts";
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.39.8";
 import { GeminiError, geminiInteract, readInteraction, toGeminiSchema, userText } from "./gemini.ts";
 import { GroqError, groqChat, readCompletion, toGroqTools } from "./groq.ts";
@@ -690,7 +691,7 @@ async function handle(req: Request, emit?: Emit, terpercaya?: { id: string }): P
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
   // Pembaruan terjadwal dari pg_cron (kunci service role) — dijalankan di latar belakang.
-  if (serviceKey && authHeader === `Bearer ${serviceKey}`) {
+  if (pemanggilLayanan(authHeader, serviceKey)) {
     // deno-lint-ignore no-explicit-any
     let cronBody: any = {};
     try { cronBody = await req.json(); } catch { /* kosong */ }

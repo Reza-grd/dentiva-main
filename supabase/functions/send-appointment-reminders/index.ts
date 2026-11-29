@@ -12,6 +12,7 @@
  * Duplikat dicegah dengan klaim atomik di notification_logs (indeks unik 'sending'/'sent' per kunjungan+jenis).
  */
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.8"
+import { pemanggilLayanan } from "../_shared/samaAman.ts";
 import { decryptBatch } from "../_shared/decryptionHelper.ts"
 import { configProblem, reminderTemplate, sendWhatsApp, sentLogFields } from "../_shared/whatsapp.ts"
 import { DEFAULT_REMINDER_DAY, DEFAULT_REMINDER_HOUR, renderTemplate } from "../_shared/visitMessages.ts"
@@ -29,7 +30,7 @@ const getDocName = (doc: any) => {
 
 Deno.serve(async (req) => {
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
-  if (req.headers.get('Authorization') !== `Bearer ${serviceKey}`) {
+  if (!pemanggilLayanan(req.headers.get('Authorization'), serviceKey)) {
     return json(401, { error: 'Unauthorized: Service role key required' })
   }
 

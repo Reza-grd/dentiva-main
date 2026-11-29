@@ -1,6 +1,6 @@
 import { getSatuSehatBaseUrl, getSatuSehatEnv, assertEnvironmentAllowed } from './satusehatConfig.ts';
 import { getAccessToken } from './satusehatAuth.ts';
-import { catatApiSatusehat, kodeGalatFhir } from './satusehatLog.ts';
+import { catatApiSatusehat, jalurAman, kodeGalatFhir } from './satusehatLog.ts';
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -41,7 +41,7 @@ export async function fhirRequest(
       const isTransientError = res.status === 429 || (res.status >= 500 && res.status < 600);
       
       if (isTransientError && attempts < maxAttempts) {
-        console.warn(`Transient error HTTP ${res.status} on attempt ${attempts} for path ${resourcePath}. Retrying in ${delay}ms...`);
+        console.warn(`Transient error HTTP ${res.status} on attempt ${attempts} for path ${jalurAman(resourcePath)}. Retrying in ${delay}ms...`);
         await wait(delay);
         delay *= 2; // exponential backoff
         continue;
@@ -52,7 +52,7 @@ export async function fhirRequest(
       return { ok: res.ok, status: res.status, data };
     } catch (err: any) {
       if (attempts < maxAttempts) {
-        console.warn(`Network/Fetch error on attempt ${attempts} for path ${resourcePath}: ${err.message}. Retrying in ${delay}ms...`);
+        console.warn(`Network/Fetch error on attempt ${attempts} for path ${jalurAman(resourcePath)}: ${err.message}. Retrying in ${delay}ms...`);
         await wait(delay);
         delay *= 2;
         continue;

@@ -1,4 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { pemanggilLayanan } from "../_shared/samaAman.ts";
+import { galatSatusehat } from "../_shared/galatAman.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.8";
 import { getCorsHeaders } from "../_shared/corsHelper.ts";
 import { requireActiveAccount } from "../_shared/activeAccount.ts";
@@ -44,7 +46,7 @@ serve(async (req) => {
 
     let callingUserId: string | null = null;
     let callingClinicId: string | null = null;
-    const serviceRequest = authHeader === `Bearer ${supabaseServiceKey}`;
+    const serviceRequest = pemanggilLayanan(authHeader, supabaseServiceKey);
     if (!serviceRequest) {
       const userClient = createClient(supabaseUrl,Deno.env.get('SUPABASE_ANON_KEY')!,{global:{headers:{Authorization:authHeader}}});
       const {data,error}=await userClient.auth.getUser(authHeader.replace('Bearer ',''));
@@ -207,11 +209,10 @@ serve(async (req) => {
       }
     );
   } catch (err: any) {
-    console.error('Error during outbox processing execution:', err);
     return new Response(
       JSON.stringify({
         success: false,
-        error: err.message
+        error: galatSatusehat('satusehat-outbox-processor', err).error
       }),
       {
         status: 500,

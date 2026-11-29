@@ -13,6 +13,7 @@
  *   - Manajer yang memasang MFA wajib memakai sesi terverifikasi dua langkah.
  */
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.8"
+import { cekPassword, klinikAktif, mfaTerpenuhi } from "../_shared/aksesStaf.ts"
 
 const ALLOWED_ORIGINS = [
   "http://localhost:3000", "http://localhost:3001", "http://localhost:5173",
@@ -30,22 +31,7 @@ const cors = (req: Request) => {
 }
 const json = (req: Request, status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors(req), "Content-Type": "application/json" } })
-/** Sesi pemanggil memenuhi MFA? (database: mfa_terpenuhi — aal2 bila pengguna memasang MFA) */
-async function mfaTerpenuhi(url: string, anonKey: string, authHeader: string): Promise<boolean> {
-  const c = createClient(url, anonKey, { global: { headers: { Authorization: authHeader } }, auth: { persistSession: false } })
-  const { data, error } = await c.rpc("mfa_terpenuhi")
-  return !error && data === true
-}
-
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-
-/** Aturan password: ≥ 8 karakter, ada huruf & angka, ≤ 72 (batas bcrypt). */
-export function cekPassword(pw: string): string | null {
-  if (pw.length < 8) return "Password minimal 8 karakter."
-  if (pw.length > 72) return "Password maksimal 72 karakter."
-  if (!/[A-Za-z]/.test(pw) || !/\d/.test(pw)) return "Password harus memuat huruf dan angka."
-  return null
-}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors(req) })
@@ -78,6 +64,8 @@ Deno.serve(async (req) => {
   if (!pemanggil || pemanggil.role !== "admin" || !["active", "invited"].includes(pemanggil.status) || !pemanggil.clinic_id) {
     return json(req, 403, { error: "Hanya manajer klinik yang dapat mengatur password staf." })
   }
+  const { data: klinik } = await admin.from("clinics").select("status").eq("id", pemanggil.clinic_id).maybeSingle()
+  if (!klinikAktif(klinik?.status)) return json(req, 403, { error: "Klinik sedang tidak aktif. Hubungi tim Dentiva." })
   const { data: target } = await admin.from("users").select("id, full_name, role, status, clinic_id").eq("id", targetId).maybeSingle()
   if (!target || target.clinic_id !== pemanggil.clinic_id) return json(req, 404, { error: "Staf tidak ditemukan di klinik Anda." })
   if (target.status === "suspended") return json(req, 403, { error: "Akun ini ditangguhkan oleh tim Dentiva." })

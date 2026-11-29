@@ -1,6 +1,8 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
+import { kunciAnon } from "../_shared/kunciAnon.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.8"
 import { galatAman } from "../_shared/galatAman.ts"
+import { cekPassword } from "../_shared/aksesStaf.ts"
 
 const ALLOWED_ORIGINS = [
   "http://localhost:3000", "http://localhost:3001", "http://localhost:5173",
@@ -34,7 +36,6 @@ serve(async (req) => {
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL')
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
-    const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')
 
     if (!supabaseUrl || !supabaseServiceKey) {
       return new Response(JSON.stringify({ error: 'Server misconfiguration' }), {
@@ -44,7 +45,7 @@ serve(async (req) => {
     }
 
     // Verify the caller is an admin
-    const userClient = createClient(supabaseUrl, supabaseAnonKey || supabaseServiceKey, {
+    const userClient = createClient(supabaseUrl, kunciAnon(), {
       global: { headers: { Authorization: authHeader } }
     })
     
@@ -139,6 +140,15 @@ serve(async (req) => {
       })
     }
 
+    // K1 · MED-4: aturan password sama dengan admin-atur-password-staf.
+    const salahPw = cekPassword(String(password))
+    if (salahPw) {
+      return new Response(JSON.stringify({ error: salahPw }), {
+        status: 400,
+        headers: { ...corsHeaders(req), 'Content-Type': 'application/json' },
+      })
+    }
+
     // Create user via Admin API
     const adminClient = createClient(supabaseUrl, supabaseServiceKey)
     
@@ -178,6 +188,12 @@ serve(async (req) => {
         headers: { ...corsHeaders(req), 'Content-Type': 'application/json' },
       })
     }
+
+    const { error: auditErr } = await adminClient.from('audit_logs').insert([{
+      user_id: user.id, user_role: 'admin', clinic_id: profile.clinic_id, module: 'USER_MANAGEMENT', action: 'CREATE_USER',
+      previous_value: null, new_value: { staf_id: authData.user.id, staf: full_name, role }, risk_level: 'HIGH',
+    }])
+    if (auditErr) console.error('[admin-create-user] audit:', auditErr.message)
 
     return new Response(JSON.stringify({ success: true, user: authData.user }), {
       status: 200,

@@ -1,5 +1,11 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { catatApiSatusehat, kodeGalatFhir, ringkasUrl } from "./satusehatLog.ts";
+import { catatApiSatusehat, jalurAman, kodeGalatFhir, ringkasUrl } from "./satusehatLog.ts";
+
+Deno.test("jalurAman: nilai query (NIK) tidak ikut tercetak", () => {
+  assertEquals(jalurAman("Patient?identifier=https://fhir.kemkes.go.id/id/nik|3201234567890001"), "Patient?identifier");
+  assertEquals(jalurAman("Observation?encounter=Encounter/abc&subject=Patient/x"), "Observation?encounter,subject");
+  assertEquals(jalurAman("Encounter/abc"), "Encounter/abc");
+});
 
 Deno.test("ringkasUrl: buang host & nilai query (NIK tidak ikut tercatat)", () => {
   const r = ringkasUrl("https://api-satusehat-stg.dto.kemkes.go.id/fhir-r4/v1/Patient?identifier=https://fhir.kemkes.go.id/id/nik|3201234567890001");

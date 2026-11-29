@@ -10,6 +10,7 @@
  * Isi pesan & nomor pasien tidak dicatat di log; whatsapp_inbound hanya menyimpan sidik nomor.
  */
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.8"
+import { pemanggilLayanan } from "../_shared/samaAman.ts";
 import { decryptBatch } from "../_shared/decryptionHelper.ts"
 import { recipientHash, sendWhatsApp, sentLogFields } from "../_shared/whatsapp.ts"
 import { barisIdentitas, beriIdentitas } from "../_shared/tandaPesan.ts"
@@ -28,7 +29,7 @@ interface Masuk { seq: number; id: string; from: string | null; text: string; qu
 
 Deno.serve(async (req) => {
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
-  if (req.headers.get('Authorization') !== `Bearer ${serviceKey}`) {
+  if (!pemanggilLayanan(req.headers.get('Authorization'), serviceKey)) {
     return json(401, { error: 'Unauthorized: Service role key required' })
   }
   const base = Deno.env.get('WA_SIDECAR_URL')?.replace(/\/+$/, '')

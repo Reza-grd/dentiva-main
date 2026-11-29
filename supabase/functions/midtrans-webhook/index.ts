@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { samaAman } from "../_shared/samaAman.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.8";
 import { crypto } from "https://deno.land/std@0.168.0/crypto/mod.ts";
 import { verifiedStatus } from "./verifiedStatus.ts";
@@ -90,7 +91,7 @@ serve(async (req) => {
     const candidates = [signatureKey, serverKey].filter((k): k is string => !!k);
     let signatureValid = false;
     for (const k of candidates) {
-      if (signature_key === await sha512Hex(`${order_id}${status_code}${gross_amount}${k}`)) { signatureValid = true; break; }
+      if (samaAman(String(signature_key ?? ""), await sha512Hex(`${order_id}${status_code}${gross_amount}${k}`))) { signatureValid = true; break; }
     }
 
     if (!signatureValid) {

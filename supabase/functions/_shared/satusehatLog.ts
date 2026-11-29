@@ -22,6 +22,14 @@ export function ringkasUrl(url: string): { endpoint: string; parameter: string[]
   }
 }
 
+/** Jalur FHIR relatif yang aman dicetak ke log: nilai query dibuang (mis. `Patient?identifier` tanpa NIK). */
+export function jalurAman(path: string): string {
+  const [dasar, query] = String(path ?? "").split("?", 2);
+  if (!query) return dasar;
+  const nama = [...new Set([...new URLSearchParams(query).keys()])].sort();
+  return `${dasar}?${nama.join(",")}`;
+}
+
 /** Kode galat singkat dari OperationOutcome FHIR (tanpa teks diagnostik yang bisa memuat data pasien). */
 export function kodeGalatFhir(data: unknown): string | null {
   const issue = (data as { issue?: Array<{ code?: string; details?: { coding?: Array<{ code?: string }> } }> } | null)?.issue?.[0];

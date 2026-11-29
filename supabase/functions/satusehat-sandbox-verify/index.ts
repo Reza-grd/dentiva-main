@@ -16,6 +16,7 @@
  *   POST { visitId }
  */
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.8";
+import { pemanggilLayanan } from "../_shared/samaAman.ts";
 import { buildAndSyncEncounter, updateEncounterDiagnoses } from "../_shared/resources/encounter.ts";
 import { buildAndSyncConditions } from "../_shared/resources/condition.ts";
 import { buildAndSyncProcedures } from "../_shared/resources/procedure.ts";
@@ -41,7 +42,7 @@ function outcome(data: any) {
 
 Deno.serve(async (req) => {
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-  if (req.headers.get("Authorization") !== `Bearer ${serviceKey}`) {
+  if (!pemanggilLayanan(req.headers.get("Authorization"), serviceKey)) {
     return json(401, { error: "Hanya service role" });
   }
   if (getSatuSehatEnv() !== "sandbox") {
@@ -154,7 +155,7 @@ Deno.serve(async (req) => {
     resources: { encounterId, conditionIds, procedureIds, medicationRequestIds, observationIds },
     outbox,
     note: passed
-      ? "Cocokkan payload di satusehat_outbox dengan koleksi Postman resmi, pilih SATUSEHAT_DIAGNOSIS_USE dari varian yang lulus, lalu set SATUSEHAT_PRODUCTION_APPROVED=true."
+      ? "Payload baris sukses disensor otomatis (tanpa PHI); cocokkan struktur sumber daya di SATUSEHAT dengan koleksi Postman resmi, pilih SATUSEHAT_DIAGNOSIS_USE dari varian yang lulus, lalu set SATUSEHAT_PRODUCTION_APPROVED=true."
       : "Belum lulus — perbaiki langkah yang gagal lalu jalankan ulang. Kunjungan uji harus punya ≥1 diagnosis ICD-10, ≥1 tindakan ICD-9-CM, ≥1 obat berkode KFA terverifikasi, serta odontogram dan/atau skor OHIS pasien terisi.",
   };
 

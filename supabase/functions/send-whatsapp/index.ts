@@ -1,4 +1,6 @@
 import { requireActiveAccount } from "../_shared/activeAccount.ts";
+import { pemanggilLayanan, ipKlien } from "../_shared/samaAman.ts";
+import { kunciAnon } from "../_shared/kunciAnon.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.8"
 import { decryptBatch } from "../_shared/decryptionHelper.ts"
@@ -45,7 +47,7 @@ serve(async (req) => {
   }
 
   // Rate Limiting Check
-  const clientIp = req.headers.get('cf-connecting-ip') || req.headers.get('x-real-ip') || '127.0.0.1'
+  const clientIp = ipKlien(req)
   if (isRateLimited(clientIp)) {
     return new Response(JSON.stringify({ error: 'Too Many Requests: Rate limit exceeded' }), {
       status: 429,
@@ -64,7 +66,6 @@ serve(async (req) => {
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL')
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
-    const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')
 
     if (!supabaseUrl || !supabaseServiceKey) {
       return new Response(JSON.stringify({ error: 'Supabase environment variables not configured in Edge Function' }), {
@@ -75,10 +76,10 @@ serve(async (req) => {
 
     // Verify credentials
     let isAuthorized = false
-    if (authHeader === `Bearer ${supabaseServiceKey}`) {
+    if (pemanggilLayanan(authHeader, supabaseServiceKey)) {
       isAuthorized = true
     } else {
-      const userClient = createClient(supabaseUrl, supabaseAnonKey || supabaseServiceKey, {
+      const userClient = createClient(supabaseUrl, kunciAnon(), {
         global: { headers: { Authorization: authHeader } }
       })
       const { data: { user }, error: authError } = await userClient.auth.getUser()
@@ -100,8 +101,8 @@ serve(async (req) => {
 
     // Server-Side SaaS Feature Gating: whatsapp_reminders
     let callingClinicId: string | null = null;
-    if (authHeader !== `Bearer ${supabaseServiceKey}`) {
-      const userClient = createClient(supabaseUrl, supabaseAnonKey || supabaseServiceKey, {
+    if (!pemanggilLayanan(authHeader, supabaseServiceKey)) {
+      const userClient = createClient(supabaseUrl, kunciAnon(), {
         global: { headers: { Authorization: authHeader } }
       })
       const { data: { user } } = await userClient.auth.getUser()
@@ -156,7 +157,7 @@ serve(async (req) => {
     // Dari browser (JWT staf) fungsi ini HANYA untuk pesan uji dari Pengaturan, dengan teks tetap
     // yang disusun server. Pesan ke pasien (invoice, edukasi) disusun & dikirim server lewat
     // send-visit-notifications — tidak boleh ada isi/nomor bebas dari browser memakai WA klinik.
-    if (authHeader !== `Bearer ${supabaseServiceKey}`) {
+    if (!pemanggilLayanan(authHeader, supabaseServiceKey)) {
       if (!isTest || visitId || patientId) {
         return new Response(JSON.stringify({ error: 'Pesan pasien dikirim otomatis oleh server (invoice/edukasi). Fungsi ini hanya untuk pesan uji.' }), {
           status: 400, headers: { ...corsHeaders(req), 'Content-Type': 'application/json' },
@@ -176,7 +177,7 @@ Pesan ini dikirim dari menu Pengaturan.`
 
     // Isolasi klinik: data dibaca dengan service role, jadi pastikan kunjungan/pasien
     // milik klinik pemanggil (dulu staf klinik A bisa memicu pesan ke pasien klinik B).
-    if (authHeader !== `Bearer ${supabaseServiceKey}`) {
+    if (!pemanggilLayanan(authHeader, supabaseServiceKey)) {
       const forbidden = () => new Response(JSON.stringify({ error: 'Forbidden: data bukan milik klinik Anda' }), {
         status: 403,
         headers: { ...corsHeaders(req), 'Content-Type': 'application/json' },

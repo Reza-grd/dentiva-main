@@ -1,5 +1,8 @@
 import { supabase } from './supabase.js';
 
+export const OUTBOX_STATUS_COLUMNS =
+  'id, resource_type, status, attempt_count, last_attempt_at, next_retry_at, last_error, satusehat_resource_id, trigger_source, related_visit_id, created_at, updated_at';
+
 export const satusehatService = {
   /**
    * Trigger Edge Function synchronization for Organization
@@ -88,7 +91,8 @@ export const satusehatService = {
     try {
       const { data, error } = await supabase
         .from('satusehat_outbox')
-        .select('*')
+        // Tanpa payload/related_patient_id/triggered_by: kolom itu tidak diberikan ke klien (K1 · HIGH-1).
+        .select(OUTBOX_STATUS_COLUMNS)
         .eq('clinic_id', clinicId)
         .order('created_at', { ascending: false });
 
@@ -115,7 +119,7 @@ export const satusehatService = {
           updated_at: new Date().toISOString()
         })
         .eq('id', outboxId)
-        .select()
+        .select('id, status')
         .single();
 
       if (error) throw error;
