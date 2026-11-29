@@ -42,7 +42,8 @@
     "eval:agen:negative": "node --experimental-transform-types --no-warnings supabase/tests/agent/eval/run.mjs --negative",
     "check:functions": "bash scripts/check-edge-functions.sh",
     "sbom": "npx -y @cyclonedx/cyclonedx-npm@4 --omit dev --output-format JSON --output-file docs/keamanan/sbom/dentiva-sbom.cdx.json",
-    "db:keamanan-k1": "node --test supabase/tests/agent/keamanan-k1.test.mjs"
+    "db:keamanan-k1": "node --test supabase/tests/agent/keamanan-k1.test.mjs",
+    "db:fase1": "node --test supabase/tests/agent/fase1-consent-foto.test.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.3.0",

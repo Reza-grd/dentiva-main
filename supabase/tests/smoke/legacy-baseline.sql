@@ -124,7 +124,8 @@ create table public.treatment_materials (id uuid primary key default gen_random_
 create table public.visit_treatments (id uuid primary key default gen_random_uuid(), visit_id uuid references public.visits(id) on delete cascade, treatment_id uuid references public.treatments(id));
 create table public.visit_treatment_material_overrides (id uuid primary key default gen_random_uuid(), visit_treatment_id uuid not null references public.visit_treatments(id), material_id uuid not null references public.master_bahan(id));
 create table public.treatment_cost_snapshot (id uuid primary key default gen_random_uuid(), visit_treatment_id uuid not null unique references public.visit_treatments(id));
-create table public.informed_consents (id uuid primary key default gen_random_uuid(), patient_id uuid not null references public.patients(id), visit_id uuid references public.visits(id));
+create table public.informed_consents (id uuid primary key default gen_random_uuid(), patient_id uuid not null references public.patients(id), visit_id uuid references public.visits(id), title text, treatment_type text, patient_name text, doctor_name text, signature_data text, created_at timestamptz not null default now());
+create table public.patient_media (id uuid primary key default gen_random_uuid(), patient_id uuid not null references public.patients(id), visit_id uuid references public.visits(id), category text not null default 'intraoral', filename text not null default 'x', file_url text not null default 'x', file_type text, caption text, notes text, display_order integer default 0, created_at timestamptz default now(), deleted_at timestamptz, deleted_by uuid);
 create table public.reminder_logs (id uuid primary key default gen_random_uuid(), visit_id uuid references public.visits(id));
 create table public.satusehat_consents (id uuid primary key default gen_random_uuid(), patient_id uuid not null references public.patients(id));
 
