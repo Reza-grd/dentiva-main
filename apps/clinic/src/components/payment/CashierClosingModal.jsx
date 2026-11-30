@@ -93,7 +93,8 @@ export default function CashierClosingModal({
     if (aktif) {
       const liveRes = await cashierShiftService.getLiveShiftSummary(
         aktif.shift_date,
-        aktif.opening_cash_idr
+        aktif.opening_cash_idr,
+        aktif.opened_at
       );
       if (liveRes.success && liveRes.data) {
         setLiveSummary(liveRes.data);
@@ -248,7 +249,7 @@ export default function CashierClosingModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-labelledby="cashier-closing-title"

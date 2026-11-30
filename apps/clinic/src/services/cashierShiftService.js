@@ -126,12 +126,12 @@ export const cashierShiftService = {
 
   /**
    * Menghitung pratinjau penerimaan tunai & non-tunai per metode dari payment_receipts
-   * pada tanggal shift (WIB) untuk ditampilkan sebelum tombol Tutup Kasir ditekan.
-   * Perhitungan final tetap dilakukan otoritatif di server oleh RPC tutup_kasir.
+   * pada jendela shift (sejak openedAt s/d akhir shiftDate WIB) untuk ditampilkan sebelum
+   * tombol Tutup Kasir ditekan. Perhitungan final tetap dilakukan otoritatif di server oleh RPC tutup_kasir.
    */
-  async getLiveShiftSummary(shiftDate, openingCashIdr = 0) {
+  async getLiveShiftSummary(shiftDate, openingCashIdr = 0, openedAt = null) {
     try {
-      const startIso = `${shiftDate}T00:00:00+07:00`;
+      const startIso = openedAt || `${shiftDate}T00:00:00+07:00`;
       const endIso = `${shiftDate}T23:59:59.999+07:00`;
 
       const { data, error } = await supabase
@@ -182,6 +182,26 @@ export const cashierShiftService = {
           total_penerimaan_idr: 0,
         },
       };
+    }
+  },
+
+  /**
+   * Menandai / menghapus klaim termin cicilan K3 pada tagihan pending/partial (RPC F2)
+   * agar nominal termin tidak terhitung ganda di laporan umur piutang (report_ar_aging).
+   * Kirim amountIdr = 0 untuk menghapus klaim bila pilihan termin dibatalkan.
+   */
+  async klaimTerminTagihan({ paymentId, installmentId, amountIdr = 0 } = {}) {
+    try {
+      const { data, error } = await supabase.rpc('klaim_termin_tagihan', {
+        p_payment_id: paymentId,
+        p_installment_id: installmentId,
+        p_amount_idr: Number(amountIdr) || 0,
+      });
+      if (error) throw error;
+      return { success: true, data };
+    } catch (error) {
+      logger.error('Gagal menyimpan klaim termin tagihan:', error);
+      return { success: false, error: error.message || 'Gagal menandai termin pada tagihan' };
     }
   },
 
