@@ -460,6 +460,7 @@ begin
           and e.tanggal_expense >= p_period
           and e.tanggal_expense < v_end
           and coalesce(e.sumber, 'manual') <> 'penggajian'
+          and coalesce(e.kategori, '') <> 'Gaji'
       ), 0) as total_biaya
   ),
   -- Kunjungan recall selesai pada periode + status penerimaan kas periode.

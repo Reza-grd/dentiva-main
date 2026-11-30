@@ -149,6 +149,36 @@ create table if not exists public.staff_fee_tiers (
 create index if not exists sft_clinic_profile_order
   on public.staff_fee_tiers (clinic_id, staff_profile_id, tier_order);
 
+-- Cegah interval braket tier yang saling tumpang tindih pada profil staf yang sama
+create or replace function public.validasi_tier_tidak_tumpang_tindih()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if exists (
+    select 1
+    from public.staff_fee_tiers t
+    where t.staff_profile_id = new.staff_profile_id
+      and t.id is distinct from new.id
+      and (new.max_basis_idr is null or t.min_basis_idr < new.max_basis_idr)
+      and (t.max_basis_idr is null or t.max_basis_idr > new.min_basis_idr)
+  ) then
+    raise exception 'Rentang nominal tier (Rp % - %) bertumpuk dengan tier lain pada profil staf ini',
+      new.min_basis_idr, coalesce(new.max_basis_idr::text, 'tak terbatas')
+      using errcode = '22023';
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.validasi_tier_tidak_tumpang_tindih() from public, anon, authenticated;
+
+drop trigger if exists sft_cek_tidak_tumpang_tindih on public.staff_fee_tiers;
+create trigger sft_cek_tidak_tumpang_tindih
+  after insert or update on public.staff_fee_tiers
+  for each row execute function public.validasi_tier_tidak_tumpang_tindih();
+
 -- ---------------------------------------------------------------------------
 -- 4. Tabel Aturan Bonus Klinik (clinic_bonus_rules)
 -- ---------------------------------------------------------------------------

@@ -538,5 +538,17 @@ test("Tahap 2 · tier progresif (25%/35% di 45 jt + override 50%) dan aturan bon
       assert.ok(!/patient|nama_lengkap|nik|diagnos/i.test(k), `Kolom PHI terdeteksi: ${k}`);
     }
   });
+
+  // Validasi anti-overlap staff_fee_tiers: menyisipkan braket yang beririsan (40-60 jt) ditolak
+  await rejects(
+    asUser(ADMIN_C, () =>
+      db.query(
+        `insert into public.staff_fee_tiers (clinic_id, staff_profile_id, min_basis_idr, max_basis_idr, fee_percent, tier_order)
+         values ($1, $2, 40000000, 60000000, 30, 99)`,
+        [C, PROF_C_DOK2]
+      )
+    ),
+    /bertumpuk/
+  );
 });
 
