@@ -62,7 +62,7 @@ Karena Agen B tidak mengubah `package.json`, mohon Koordinator menambahkan baris
 ## 3. Hasil Pengujian
 Dijalankan pada worktree `D:\dentiva\antigravity-agen3` (cabang `antigravity/KV3-backend`) sambil memegang kunci berat `D:\dentiva\.kunci-berat` secara atomik:
 - `npm run db:smoke`: **247 lulus, 0 gagal** (termasuk `20261224090000_kv3_laba_rugi_kpi.sql`)
-- `node --test supabase/tests/agent/kv3-laba-rugi-kpi.test.mjs`: **5/5 lulus**
+- `node --test supabase/tests/agent/kv3-laba-rugi-kpi.test.mjs`: **6/6 lulus** (termasuk regresi SEDANG-1 anti-overflow numerik persentase >10.000%)
 - `node --test supabase/tests/agent/kv0-profitabilitas.test.mjs`: **3/3 lulus**
 - `node --test supabase/tests/agent/kv1-kasir-piutang.test.mjs`: **10/10 lulus**
 - `node --test supabase/tests/agent/kv2-penggajian-v2.test.mjs`: **8/8 lulus**

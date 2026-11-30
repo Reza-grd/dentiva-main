@@ -350,3 +350,35 @@ test("7 KPI kesehatan klinik & simpan_ambang_kpi mengubah warna lampu + audit lo
   const log = await one("select count(*)::int c from public.audit_logs where clinic_id = $1 and action = 'KPI_THRESHOLDS_UPDATED'", [A]);
   assert.equal(log.c, 1);
 });
+
+test("regresi SEDANG-1: beban jauh melebihi uang masuk (>10.000%) tidak memicu overflow numerik", async () => {
+  // Klinik C: uang masuk hanya Rp 100.000, beban sewa Rp 20.000.000 → margin -19.900%, overhead 20.000%
+  const C = "a3000000-0000-4000-8000-000000000003";
+  const ADMIN_C = "a3000000-0000-4000-8000-0000000000c9";
+  const DOK_C = "a3000000-0000-4000-8000-0000000000d9";
+  const PC1 = "a3000000-0000-4000-8000-000000000109";
+  await siapkanKlinik({ [C]: "Klinik KV3 C" }, { [ADMIN_C]: ["admin", C, "Admin C"], [DOK_C]: ["dokter", C, "drg. C"] });
+  await db.query("insert into public.patients (id, no_rm, nama_lengkap, clinic_id) values ($1, 'RM-KV3-C1', 'Pasien C', $2)", [PC1, C]);
+  const vC = (await one(
+    "insert into public.visits (patient_id, visit_number, tanggal_kunjungan, status, dokter_id, clinic_id) values ($1, 1, $2, 'completed', $3, $4) returning id",
+    [PC1, HARI_INI, DOK_C, C],
+  )).id;
+  await db.query(
+    `insert into public.payments (visit_id, patient_id, invoice_number, tanggal_pembayaran, total_treatment, biaya_tambahan, diskon,
+       total_bayar, jumlah_bayar, metode_pembayaran, status_pembayaran, clinic_id)
+     values ($1, $2, 'INV-KV3-C1', now(), 100000, 0, 0, 100000, 100000, 'cash', 'paid', $3)`,
+    [vC, PC1, C],
+  );
+  await db.query(
+    "insert into public.expenses (clinic_id, tanggal_expense, kategori, deskripsi, jumlah, sumber) values ($1, $2, 'Sewa Tempat', 'Sewa awal bulan', 20000000, 'manual')",
+    [C, HARI_INI],
+  );
+
+  const pnlC = (await asUser(ADMIN_C, () => one("select public.report_pnl($1, $2) r", [START_BULAN, HARI_INI]))).r;
+  assert.equal(n(pnlC.margin_bersih_persen), -19900);
+
+  const kpiC = (await asUser(ADMIN_C, () => one("select public.report_kpi($1, $2) r", [START_BULAN, HARI_INI]))).r;
+  const over = kpiC.indikator.find((x) => x.kode === "rasio_overhead");
+  assert.equal(n(over.nilai_persen), 20000);
+  assert.equal(over.status_lampu, "merah");
+});

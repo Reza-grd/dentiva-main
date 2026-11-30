@@ -96,7 +96,7 @@ declare
 
   v_total_hpp             numeric(14,2) := 0;
   v_laba_kotor            numeric(14,2) := 0;
-  v_laba_kotor_pct        numeric(6,2)  := 0;
+  v_laba_kotor_pct        numeric       := 0;
 
   -- SDM
   v_expense_gaji          numeric(14,2) := 0;
@@ -118,7 +118,7 @@ declare
 
   -- Laba bersih
   v_laba_bersih           numeric(14,2) := 0;
-  v_margin_bersih_pct     numeric(6,2)  := 0;
+  v_margin_bersih_pct     numeric       := 0;
 
   -- Catatan basis bahasa awam
   v_catatan               text[] := array[]::text[];
@@ -143,7 +143,7 @@ begin
   from public.payments p
   where p.clinic_id = cid
     and coalesce(p.status_pembayaran, 'pending') <> 'cancelled'
-    and (coalesce(p.tanggal_pembayaran, p.created_at) at time zone 'Asia/Jakarta')::date between v_start and v_end;
+    and (p.created_at at time zone 'Asia/Jakarta')::date between v_start and v_end;
 
   -- 2) HPP Bahan (aturan all-or-nothing per periode).
   select coalesce(sum(s.total_biaya_bahan), 0)::numeric(14,2)
@@ -152,6 +152,7 @@ begin
   join public.visit_treatments vt on vt.id = s.visit_treatment_id
   join public.visits v on v.id = vt.visit_id
   where v.clinic_id = cid
+    and vt.clinic_id = cid
     and v.deleted_at is null
     and coalesce(v.status, '') <> 'cancelled'
     and v.tanggal_kunjungan between v_start and v_end;
@@ -454,13 +455,13 @@ declare
   v_piutang_0_30  numeric(14,2) := 0;
 
   -- Nilai & lampu 7 KPI
-  v_n_coll    numeric(6,2); v_l_coll  text;
-  v_n_bahan   numeric(6,2); v_l_bahan text;
-  v_n_lab     numeric(6,2); v_l_lab   text;
-  v_n_sdm     numeric(6,2); v_l_sdm   text;
-  v_n_over    numeric(6,2); v_l_over  text;
-  v_n_case    numeric(6,2); v_l_case  text;
-  v_n_aging   numeric(6,2); v_l_aging text;
+  v_n_coll    numeric; v_l_coll  text;
+  v_n_bahan   numeric; v_l_bahan text;
+  v_n_lab     numeric; v_l_lab   text;
+  v_n_sdm     numeric; v_l_sdm   text;
+  v_n_over    numeric; v_l_over  text;
+  v_n_case    numeric; v_l_case  text;
+  v_n_aging   numeric; v_l_aging text;
   v_ket_aging text;
 
   v_acuan     constant text := 'Acuan umum klinik gigi, sesuaikan dengan skala dan karakter klinik Anda.';
