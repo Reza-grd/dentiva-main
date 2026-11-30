@@ -91,10 +91,16 @@ export default function CashierClosingModal({
     setOpenShift(aktif);
 
     if (aktif) {
+      // Selaraskan pratinjau jendela shift dengan rumus F3 di server:
+      // mulai dari window_end/closed_at shift tertutup sebelumnya di tanggal sama, atau awal hari WIB (null).
+      const prevClosed = daftar
+        .filter((s) => s.status === 'ditutup' && s.shift_date === aktif.shift_date && s.id !== aktif.id)
+        .sort((a, b) => String(b.window_end || b.closed_at || '').localeCompare(String(a.window_end || a.closed_at || '')))[0];
+      const prevWindowEnd = prevClosed ? (prevClosed.window_end || prevClosed.closed_at || null) : null;
       const liveRes = await cashierShiftService.getLiveShiftSummary(
         aktif.shift_date,
         aktif.opening_cash_idr,
-        aktif.opened_at
+        prevWindowEnd
       );
       if (liveRes.success && liveRes.data) {
         setLiveSummary(liveRes.data);
