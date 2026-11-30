@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
-import { Calculator, Users } from 'lucide-react';
+import { Calculator, Users, Gift } from 'lucide-react';
 import PayrollRunPage from './PayrollRunPage';
 import StaffCompensationSettings from './StaffCompensationSettings';
+import ClinicBonusRulesSettings from './ClinicBonusRulesSettings';
 
 const TABS = [
   { id: 'hitung', label: 'Hitung & Slip Gaji', icon: Calculator },
   { id: 'kompensasi', label: 'Pengaturan Kompensasi Staf', icon: Users },
+  { id: 'bonus', label: 'Aturan Bonus Klinik', icon: Gift },
 ];
 
 /**
@@ -41,7 +43,13 @@ export default function PayrollPage({ initialTab = 'hitung' }) {
         </nav>
       </div>
 
-      {activeTab === 'hitung' ? <PayrollRunPage /> : <StaffCompensationSettings />}
+      {activeTab === 'hitung' ? (
+        <PayrollRunPage />
+      ) : activeTab === 'kompensasi' ? (
+        <StaffCompensationSettings />
+      ) : (
+        <ClinicBonusRulesSettings />
+      )}
     </div>
   );
 }
