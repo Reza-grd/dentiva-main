@@ -72,6 +72,10 @@ jobs:
         run: npm run db:kv1
       - name: Uji KV2 — penggajian cash-basis, tier, bonus, atribusi recall (PGlite)
         run: npm run db:kv2
+      - name: Uji KV3 — laba rugi SSOT & KPI klinik (PGlite)
+        run: npm run db:kv3
+      - name: Uji KV4 — audit acak 5 rekam medis (PGlite)
+        run: npm run db:kv4
 
       - name: Denti Agen — evaluasi percakapan (skrip, tanpa jaringan) + uji penilai
         run: |

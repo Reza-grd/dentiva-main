@@ -60,3 +60,11 @@
 - Pemicu `catat_penerimaan_pembayaran()` kini hanya menghapus `payment_installment_claims` saat `status_pembayaran = 'cancelled'` (tidak lagi saat `'paid'`). Penghapusan otomatis setelah lunas ditangani oleh `trg_k3_alokasi_bersihkan_klaim` ketika `bayar_cicilan_rencana` benar-benar tercatat.
 - `report_ar_aging` dan pengecekan sisa di `klaim_termin_tagihan` menghitung klaim dari tagihan berstatus `'pending'`, `'partial'`, dan `'paid'`.
 - **Verifikasi tes:** Tagihan berisi termin Rp1.500.000 menjadi `paid` tanpa alokasi K3 → termin tidak muncul di piutang (`total_piutang_idr = 0`); setelah `bayar_cicilan_rencana` dijalankan → klaim terhapus dan termin berstatus `lunas`.
+
+---
+
+## 3. Catatan Perilaku F4 pada Alur Hapus Kunjungan (`visitService.deleteVisit` → `MedicalRecordForm.jsx`)
+- Sejak F4, menghapus kunjungan yang tagihannya sudah menerima pembayaran (termasuk `partial`) akan ditolak di database oleh `trg_payments_cegah_hapus_berpenerimaan` (saat cascade delete `visits → payments`) dengan pesan:
+  `"Tagihan sudah menerima pembayaran; batalkan (status cancelled) agar tercatat sebagai koreksi."`
+- Hasil pemeriksaan kode (`apps/clinic/src/services/visitService.js:389–401` dan `apps/clinic/src/components/medical-record/MedicalRecordForm.jsx:545–553`): sebelumnya `MedicalRecordForm.jsx` menampilkan pesan galat database secara mentah (`toast.error('Gagal hapus kunjungan: ' + error)`).
+- Tindak lanjut UI (paket UI KV4 oleh Agen C di `MedicalRecordForm.jsx` + tes Vitest): memetakan pesan penolakan F4 / pembayaran lunas menjadi pesan UI yang ramah bagi dokter/staf agar membatalkan tagihan melalui kasir terlebih dahulu alih-alih menghapus kunjungan.
