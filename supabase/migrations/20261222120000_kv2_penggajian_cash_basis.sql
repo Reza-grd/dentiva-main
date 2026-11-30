@@ -770,16 +770,15 @@ begin
     select
       pr.payment_id,
       p.visit_id,
-      max((pr.received_at at time zone 'Asia/Jakarta')::date) as tanggal,
+      max((pr.received_at at time zone 'Asia/Jakarta')::date) filter (where pr.source = 'koreksi') as tanggal,
       sum(pr.amount_idr)::numeric(14,2) as delta_idr
     from public.payment_receipts pr
     join public.payments p on p.id = pr.payment_id and p.clinic_id = cid
     where pr.clinic_id = cid
-      and pr.source = 'koreksi'
-      and pr.amount_idr < 0
       and (pr.received_at at time zone 'Asia/Jakarta')::date >= v_period
       and (pr.received_at at time zone 'Asia/Jakarta')::date < v_end
     group by pr.payment_id, p.visit_id
+    having sum(pr.amount_idr) < 0 and bool_or(pr.source = 'koreksi')
   ),
   koreksi_lintas as (
     select
