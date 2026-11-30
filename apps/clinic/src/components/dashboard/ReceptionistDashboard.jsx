@@ -2,13 +2,14 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Routes, Route, useNavigate } from 'react-router-dom';
 import { visitService } from '../../services/visitService';
 import { paymentService } from '../../services/paymentService';
+import { cashierShiftService } from '../../services/cashierShiftService';
 import { supabase } from '../../services/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../common/ToastNotification';
 import { getGreeting, formatDateFull, formatRupiah } from '../../utils/dateUtils';
 import {
   UserPlus, DollarSign, Calendar, AlertCircle, CheckCircle,
-  Clock, RefreshCw, Activity, ArrowRight, Users,
+  Clock, RefreshCw, Activity, ArrowRight, Users, Wallet,
 } from 'lucide-react';
 import {
   BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip,
@@ -20,6 +21,7 @@ import PageTransition from '../common/PageTransition';
 import AiBriefCard from './AiBriefCard';
 import DueInstallmentsWidget from '../treatment-plan/DueInstallmentsWidget';
 import LabAlertsWidget from '../lab/LabAlertsWidget';
+import CashierClosingModal from '../payment/CashierClosingModal';
 import StandarStat from '../ui/StatCard';
 import { namaPanggilan } from '../../utils/stringUtils';
 
@@ -51,6 +53,8 @@ const ReceptionistDashboard = () => {
   const [todayVisits, setTodayVisits] = useState([]);
   const [pendingPayments, setPendingPayments] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [cashierModalOpen, setCashierModalOpen] = useState(false);
+  const [hasOpenShift, setHasOpenShift] = useState(false);
   const { userProfile } = useAuth();
   const navigate = useNavigate();
   const toast = useToast();
@@ -75,12 +79,16 @@ const ReceptionistDashboard = () => {
 
   const loadDashboardData = useCallback(async () => {
     setLoading(true);
-    const [visitsResult, paymentsResult] = await Promise.all([
+    const [visitsResult, paymentsResult, shiftsResult] = await Promise.all([
       visitService.getTodayVisits(),
       paymentService.getPendingPayments(),
+      cashierShiftService.getShifts({ limit: 5 }),
     ]);
     if (visitsResult.success) setTodayVisits(visitsResult.data || []);
     if (paymentsResult.success) setPendingPayments(paymentsResult.data || []);
+    if (shiftsResult.success && Array.isArray(shiftsResult.data)) {
+      setHasOpenShift(shiftsResult.data.some((s) => s.status === 'buka'));
+    }
     setLoading(false);
   }, []);
 
@@ -125,7 +133,19 @@ const ReceptionistDashboard = () => {
               </h1>
               <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">{formatDateFull(new Date())}</p>
             </div>
-            <div className="flex items-center gap-3 self-start sm:self-auto">
+            <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+              <button
+                type="button"
+                onClick={() => setCashierModalOpen(true)}
+                className={`flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-xl transition-colors shadow-sm ${
+                  hasOpenShift
+                    ? 'bg-amber-600 hover:bg-amber-700 text-white'
+                    : 'border border-border bg-card text-text-primary hover:bg-background'
+                }`}
+              >
+                <Wallet size={15} />
+                {hasOpenShift ? 'Tutup Kasir' : 'Buka Kasir'}
+              </button>
               <button
                 onClick={() => navigate('/pasien/daftar')}
                 className="flex items-center gap-2 px-5 py-2.5 bg-[var(--color-accent)] hover:bg-[var(--color-accent-secondary)] text-white text-sm font-semibold rounded-xl transition-colors shadow-sm"
@@ -429,6 +449,11 @@ const ReceptionistDashboard = () => {
           </div>
 
         </div>
+        <CashierClosingModal
+          isOpen={cashierModalOpen}
+          onClose={() => setCashierModalOpen(false)}
+          onShiftChanged={loadDashboardData}
+        />
         </PageTransition>
       } />
     </Routes>
