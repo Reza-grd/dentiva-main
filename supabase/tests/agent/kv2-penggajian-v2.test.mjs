@@ -552,3 +552,89 @@ test("Tahap 2 · tier progresif (25%/35% di 45 jt + override 50%) dan aturan bon
   );
 });
 
+test("T3 · koreksi_lintas_periode: bulan 1 lunas & dihitung payroll, bulan 2 dibatalkan sebagian -> 1 baris di bulan 2 tanpa PHI", async () => {
+  const T3C = "e3000000-0000-4000-8000-000000000113";
+  const T3A = "e3000000-0000-4000-8000-0000000001a1";
+  const T3D = "e3000000-0000-4000-8000-0000000001d1";
+  const T3R = "e3000000-0000-4000-8000-0000000001c1";
+  const T3P = "e3000000-0000-4000-8000-0000000001e1";
+  await siapkanKlinik(
+    { [T3C]: "Klinik T3 Lintas Periode" },
+    {
+      [T3A]: ["admin", T3C, "Admin T3"],
+      [T3D]: ["dokter", T3C, "drg. Lintas"],
+      [T3R]: ["resepsionis", T3C, "Kasir T3"],
+    }
+  );
+  await db.query(
+    "insert into public.patients (id, no_rm, nama_lengkap, clinic_id) values ($1, 'RM-T3-PHI', 'Pasien Rahasia T3', $2)",
+    [T3P, T3C]
+  );
+  const tr = await one(
+    `insert into public.treatments (kode_treatment, nama_treatment, kategori, harga_dasar, clinic_id)
+     values ('T3-SC', 'Scaling T3', 'Periodonti', 500000, $1) returning id`,
+    [T3C]
+  );
+  await asUser(T3A, () =>
+    db.query(
+      `insert into public.staff_compensation_profiles
+        (clinic_id, user_id, full_name, staff_category, compensation_scheme, base_salary_idr, modal_deduction_mode, default_fee_type, default_fee_value, fee_basis)
+       values ($1, $2, 'drg. Lintas', 'dokter', 'fee_saja', 0, 'bruto', 'persen_net', 40, 'cash_collected')`,
+      [T3C, T3D]
+    )
+  );
+
+  // Bulan 1 = bulan lalu, Bulan 2 = bulan berjalan (WIB)
+  const { bln1, bln2, tgl_bln1: tglBln1 } = await one(`
+    select
+      (date_trunc('month', now() at time zone 'Asia/Jakarta') - interval '1 month')::date::text as bln1,
+      date_trunc('month', now() at time zone 'Asia/Jakarta')::date::text as bln2,
+      (date_trunc('month', now() at time zone 'Asia/Jakarta') - interval '15 days')::date::text as tgl_bln1
+  `);
+
+  // Kunjungan & tagihan lunas di Bulan 1 (Rp1.000.000)
+  const v1 = (await one(
+    `insert into public.visits (patient_id, visit_number, tanggal_kunjungan, status, dokter_id, clinic_id)
+     values ($1, 1, $2::date, 'scheduled', $3, $4) returning id`,
+    [T3P, tglBln1, T3D, T3C]
+  )).id;
+  await db.query(
+    `insert into public.visit_treatments (visit_id, treatment_id, quantity, harga_satuan, subtotal, clinic_id)
+     values ($1, $2, 1, 1000000, 1000000, $3)`,
+    [v1, tr.id, T3C]
+  );
+  await db.query("update public.visits set status = 'completed' where id = $1", [v1]);
+  const pay1 = await one(
+    `insert into public.payments
+      (visit_id, patient_id, invoice_number, tanggal_pembayaran, total_treatment, biaya_tambahan, diskon,
+       total_bayar, jumlah_bayar, metode_pembayaran, status_pembayaran, processed_by, clinic_id)
+     values ($1, $2, 'INV-T3-1', ($3::date + time '10:00') at time zone 'Asia/Jakarta', 1000000, 0, 0,
+             1000000, 1000000, 'cash', 'paid', $4, $5) returning id`,
+    [v1, T3P, tglBln1, T3R, T3C]
+  );
+
+  // Hitung payroll Bulan 1 (fee drg. Lintas = 400.000; belum ada koreksi lintas periode)
+  const run1 = (await asUser(T3A, () => one("select public.hitung_payroll_periode($1::date) r", [bln1]))).r;
+  assert.equal(n(run1.total_fee_idr), 400000);
+  assert.deepEqual(run1.koreksi_lintas_periode, []);
+
+  // Bulan 2: terjadi koreksi penurunan pembayaran sebagian sebesar -Rp300.000 (mis. refund parsial)
+  await db.query(
+    `insert into public.payment_receipts (clinic_id, payment_id, amount_idr, metode_pembayaran, source, received_at, notes)
+     values ($1, $2, -300000, 'cash', 'koreksi', now(), 'Refund parsial bulan 2')`,
+    [T3C, pay1.id]
+  );
+
+  // Hitung payroll Bulan 2 -> koreksi_lintas_periode berisi tepat 1 baris tanpa PHI
+  const run2 = (await asUser(T3A, () => one("select public.hitung_payroll_periode($1::date) r", [bln2]))).r;
+  assert.equal(run2.koreksi_lintas_periode.length, 1, "harus ada tepat 1 baris koreksi lintas periode di bulan 2");
+  const baris = run2.koreksi_lintas_periode[0];
+  assert.equal(baris.payment_id, pay1.id);
+  assert.equal(n(baris.delta_idr), -300000);
+  assert.deepEqual(baris.staf_terkait, ["drg. Lintas"]);
+  assert.ok(baris.tanggal, "tanggal koreksi wajib ada");
+  const serialized = JSON.stringify(run2.koreksi_lintas_periode);
+  assert.equal(serialized.includes("Pasien Rahasia T3"), false, "tidak boleh memuat nama pasien");
+  assert.equal(serialized.includes("RM-T3-PHI"), false, "tidak boleh memuat No. RM");
+});
+

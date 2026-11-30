@@ -136,7 +136,7 @@ alter table public.staff_compensation_profiles add constraint staff_compensation
 -- ---------------------------------------------------------------------------
 create table if not exists public.staff_fee_tiers (
   id               uuid primary key default gen_random_uuid(),
-  clinic_id        uuid not null references public.clinics (id) on delete cascade,
+  clinic_id        uuid not null default public.get_user_clinic_id() references public.clinics (id) on delete cascade,
   staff_profile_id uuid not null references public.staff_compensation_profiles (id) on delete cascade,
   min_basis_idr    numeric(14,2) not null default 0 check (min_basis_idr >= 0),
   max_basis_idr    numeric(14,2) check (max_basis_idr is null or max_basis_idr > min_basis_idr),
@@ -184,7 +184,7 @@ create trigger sft_cek_tidak_tumpang_tindih
 -- ---------------------------------------------------------------------------
 create table if not exists public.clinic_bonus_rules (
   id                  uuid primary key default gen_random_uuid(),
-  clinic_id           uuid not null references public.clinics (id) on delete cascade,
+  clinic_id           uuid not null default public.get_user_clinic_id() references public.clinics (id) on delete cascade,
   staff_profile_id    uuid references public.staff_compensation_profiles (id) on delete cascade,
   rule_type           text not null check (rule_type in (
                         'revenue_target_pct',
