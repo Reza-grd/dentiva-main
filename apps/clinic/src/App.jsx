@@ -53,6 +53,8 @@ const BookingRequests = lazy(() => import('./components/schedule/BookingRequests
 const DentalLabPage = lazy(() => import('./components/lab/DentalLabPage'));
 const PayrollPage = lazy(() => import('./components/payroll/PayrollPage'));
 const PayrollStaffWidget = lazy(() => import('./components/payroll/PayrollStaffWidget'));
+const FinancialSimulatorPage = lazy(() => import('./components/financial/FinancialSimulatorPage'));
+const ClinicalAudit5RmPage = lazy(() => import('./components/audit/ClinicalAudit5RmPage'));
 const VerifikasiMfaPage = lazy(() => import('./components/auth/VerifikasiMfaPage'));
 // Pembaruan otomatis hanya untuk aplikasi desktop (Tauri)
 const DesktopUpdater = isDesktop ? lazy(() => import('./components/common/DesktopUpdater')) : null;
@@ -277,6 +279,24 @@ function App() {
           <Route path="/admin/penggajian" element={
             <ProtectedRoute allowedRoles={['admin']}>
               <PayrollPage />
+            </ProtectedRoute>
+          } />
+
+          <Route path="/admin/simulator" element={
+            <ProtectedRoute allowedRoles={['admin']}>
+              <FinancialSimulatorPage />
+            </ProtectedRoute>
+          } />
+
+          <Route path="/admin/audit-klinis" element={
+            <ProtectedRoute allowedRoles={['admin']}>
+              <ClinicalAudit5RmPage />
+            </ProtectedRoute>
+          } />
+
+          <Route path="/dokter/audit-klinis" element={
+            <ProtectedRoute allowedRoles={['dokter']}>
+              <ClinicalAudit5RmPage />
             </ProtectedRoute>
           } />
 

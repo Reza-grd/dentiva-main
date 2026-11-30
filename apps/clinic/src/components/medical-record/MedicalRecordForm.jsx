@@ -44,6 +44,22 @@ const PASIEN_SIMULASI = {
   jenis_kelamin: '-', no_wa: '', golongan_darah: '', foto_profile: null,
 };
 
+/**
+ * Ubah pesan galat database F4 saat menghapus kunjungan yang sudah memiliki pembayaran
+ * menjadi pesan Bahasa Indonesia yang ramah bagi pengguna.
+ */
+export function formatPesanGagalHapusKunjungan(errorMsg = '') {
+  const teks = String(errorMsg || '');
+  if (
+    /tagihan sudah menerima pembayaran|pembayaran lunas tidak boleh dihapus|sudah menerima pembayaran/i.test(
+      teks
+    )
+  ) {
+    return 'Kunjungan tidak dapat dihapus karena tagihan sudah menerima pembayaran. Batalkan tagihan melalui Kasir terlebih dahulu agar tercatat sebagai koreksi.';
+  }
+  return 'Gagal hapus kunjungan: ' + (teks || 'Terjadi kesalahan saat menghapus kunjungan.');
+}
+
 const MedicalRecordForm = () => {
   const { patientId } = useParams();
   const simulasi = patientId === ID_SIMULASI;
@@ -546,7 +562,7 @@ const MedicalRecordForm = () => {
     const v = visits.find(x => x.id === confirmDialog.data);
     if (v && !v._isNew && typeof confirmDialog.data === 'string') {
       const { success, error } = await visitService.deleteVisit(confirmDialog.data);
-      if (!success) return toast.error('Gagal hapus kunjungan: ' + error);
+      if (!success) return toast.error(formatPesanGagalHapusKunjungan(error));
     }
     setVisits(visits.filter(x => x.id !== confirmDialog.data));
     toast.success('Kunjungan dihapus');

@@ -3,7 +3,7 @@ import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard, Users, FileText, DollarSign,
   BarChart3, Calendar, Settings, UserPlus, X,
-  ClipboardList, Package, CalendarClock, User, Shield, CalendarCheck, Sparkles, Receipt, BellRing, Monitor, FlaskConical, Wallet,
+  ClipboardList, Package, CalendarClock, User, Shield, CalendarCheck, Sparkles, Receipt, BellRing, Monitor, FlaskConical, Wallet, Sliders, ClipboardCheck,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
@@ -33,12 +33,14 @@ const Sidebar = ({ isOpen, onClose }) => {
         { group: 'KEUANGAN' },
         { icon: Receipt,         label: 'Pengeluaran',      path: `${baseUrl}/pengeluaran` },
         { icon: Wallet,          label: 'Penggajian & Fee', path: `${baseUrl}/penggajian` },
+        { icon: Sliders,         label: 'Simulator Gaji',   path: `${baseUrl}/simulator` },
         { icon: BarChart3,       label: 'Laporan',          path: `${baseUrl}/laporan` },
         { icon: Sparkles,        label: 'Asisten AI',       path: `${baseUrl}/asisten-ai` },
         { group: 'LAINNYA' },
         { icon: Package,         label: 'Master Treatment', path: `${baseUrl}/treatments` },
         { icon: DollarSign,      label: 'Biaya & Modal',    path: `${baseUrl}/costing` },
         { icon: Users,           label: 'Kelola Pengguna',  path: `${baseUrl}/pengguna` },
+        { icon: ClipboardCheck,  label: 'Audit Klinis 5 RM', path: `${baseUrl}/audit-klinis` },
         { icon: Shield,          label: 'Audit Log',        path: `${baseUrl}/audit-log` },
         { icon: Settings,        label: 'Pengaturan',       path: `${baseUrl}/pengaturan` },
       ],
@@ -53,6 +55,7 @@ const Sidebar = ({ isOpen, onClose }) => {
         { icon: FlaskConical,    label: 'Order Lab Gigi',     path: `${baseUrl}/lab-gigi` },
         { icon: BellRing,        label: 'Recall Pasien',      path: `${baseUrl}/recall` },
         { group: 'AKUN' },
+        { icon: ClipboardCheck,  label: 'Audit Klinis 5 RM',  path: `${baseUrl}/audit-klinis` },
         { icon: Wallet,          label: 'Fee & Slip Gaji',    path: `${baseUrl}/slip-gaji` },
         { icon: User,            label: 'Profil Dokter',      path: `${baseUrl}/profil-dokter` },
       ],
