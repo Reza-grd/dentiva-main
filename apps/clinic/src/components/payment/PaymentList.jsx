@@ -1,9 +1,12 @@
-import React, { useState, useEffect } from 'react';
-import { DollarSign, Search, Calendar, Filter, CheckCircle, Clock, XCircle } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { DollarSign, Search, Calendar, Filter, CheckCircle, Clock, XCircle, Wallet } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import LoadingSpinner from '../common/LoadingSpinner';
 import { paymentService } from '../../services/paymentService';
+import { cashierShiftService } from '../../services/cashierShiftService';
 import StatCard from '../ui/StatCard';
+import CashierClosingModal from './CashierClosingModal';
+import AccountsReceivableTab from '../financial/AccountsReceivableTab';
 
 const PaymentList = () => {
   const [payments, setPayments] = useState([]);
@@ -19,6 +22,20 @@ const PaymentList = () => {
   const [pageSize, setPageSize] = useState(20);
   const [totalCount, setTotalCount] = useState(0);
   const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [activeTab, setActiveTab] = useState('pembayaran');
+  const [cashierModalOpen, setCashierModalOpen] = useState(false);
+  const [hasOpenShift, setHasOpenShift] = useState(false);
+
+  const loadShiftStatus = useCallback(async () => {
+    const res = await cashierShiftService.getShifts({ limit: 5 });
+    if (res.success && Array.isArray(res.data)) {
+      setHasOpenShift(res.data.some((s) => s.status === 'buka'));
+    }
+  }, []);
+
+  useEffect(() => {
+    loadShiftStatus();
+  }, [loadShiftStatus]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -151,11 +168,62 @@ const PaymentList = () => {
           <div>
             <h1 className="text-[22px] md:text-[26px] font-medium leading-tight text-text-primary">Pembayaran & Kasir</h1>
             <p className="text-sm text-text-muted mt-1">
-              Kelola transaksi pembayaran, faktur, dan kwitansi
+              Kelola transaksi pembayaran, tutup kasir harian, dan penagihan piutang
             </p>
           </div>
         </div>
+        <div className="flex items-center gap-2 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={() => setCashierModalOpen(true)}
+            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors shadow-sm ${
+              hasOpenShift
+                ? 'bg-amber-600 hover:bg-amber-700 text-white'
+                : 'bg-accent-primary hover:opacity-90 text-white'
+            }`}
+          >
+            <Wallet size={16} />
+            {hasOpenShift ? 'Tutup Kasir' : 'Buka Kasir'}
+          </button>
+        </div>
       </div>
+
+      {/* Tab Kasir vs Piutang (AR) */}
+      <div role="tablist" aria-label="Menu kasir dan piutang" className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'pembayaran'}
+          onClick={() => setActiveTab('pembayaran')}
+          className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium border transition-colors ${
+            activeTab === 'pembayaran'
+              ? 'bg-accent-primary text-white border-transparent shadow-sm'
+              : 'bg-card text-text-muted border-border hover:text-text-primary'
+          }`}
+        >
+          <DollarSign size={15} />
+          Daftar Pembayaran
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'piutang'}
+          onClick={() => setActiveTab('piutang')}
+          className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium border transition-colors ${
+            activeTab === 'piutang'
+              ? 'bg-accent-primary text-white border-transparent shadow-sm'
+              : 'bg-card text-text-muted border-border hover:text-text-primary'
+          }`}
+        >
+          <Clock size={15} />
+          Piutang (AR)
+        </button>
+      </div>
+
+      {activeTab === 'piutang' ? (
+        <AccountsReceivableTab />
+      ) : (
+        <>
 
       {/* Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -325,6 +393,14 @@ const PaymentList = () => {
           </div>
         )}
       </div>
+        </>
+      )}
+
+      <CashierClosingModal
+        isOpen={cashierModalOpen}
+        onClose={() => setCashierModalOpen(false)}
+        onShiftChanged={loadShiftStatus}
+      />
     </div>
   );
 };

@@ -206,40 +206,51 @@ export const costingService = {
 
   async getProfitabilityReport(startDate, endDate) {
     try {
-      let query = supabase
-        .from('treatment_cost_snapshot')
-        .select(`
-          *,
-          visit_treatment:visit_treatments (
-            id,
-            harga_satuan,
-            treatment:treatments (
-              id,
-              nama_treatment,
-              kategori
-            ),
-            visit:visits (
-              id,
-              tanggal_kunjungan,
-              status
-            )
-          )
-        `);
-
-      if (startDate) query = query.gte('created_at', `${startDate}T00:00:00.000Z`);
-      if (endDate) query = query.lte('created_at', `${endDate}T23:59:59.999Z`);
-      
-      query = query.order('created_at', { ascending: false });
-
-      const { data, error } = await query;
+      const { data, error } = await supabase.rpc('report_profitability_summary', {
+        p_start: startDate || null,
+        p_end: endDate || null,
+      });
       if (error) throw error;
-      
-      // Filter out invalid joins (if any)
-      const validData = (data ?? []).filter(d => d.visit_treatment && d.visit_treatment.visit);
-      return { success: true, data: validData };
+
+      const payload = data && typeof data === 'object' ? data : {};
+      const ringkasan = payload.ringkasan || {};
+      const perTindakan = Array.isArray(payload.per_tindakan) ? payload.per_tindakan : [];
+
+      return {
+        success: true,
+        data: {
+          periode: {
+            start_date: payload.periode?.start_date || startDate || null,
+            end_date: payload.periode?.end_date || endDate || null,
+          },
+          ringkasan: {
+            total_transaksi: Number(ringkasan.total_transaksi) || 0,
+            total_kuantitas: Number(ringkasan.total_kuantitas) || 0,
+            total_pendapatan_idr: Number(ringkasan.total_pendapatan_idr) || 0,
+            total_bahan_idr: Number(ringkasan.total_bahan_idr) || 0,
+            total_overhead_idr: Number(ringkasan.total_overhead_idr) || 0,
+            total_modal_idr: Number(ringkasan.total_modal_idr) || 0,
+            total_margin_idr: Number(ringkasan.total_margin_idr) || 0,
+            margin_persen: Number(ringkasan.margin_persen) || 0,
+          },
+          per_tindakan: perTindakan.map((row) => ({
+            treatment_id: row.treatment_id ?? null,
+            nama_treatment: row.nama_treatment || 'Tindakan Lainnya',
+            kategori: row.kategori || 'Lainnya',
+            jumlah_transaksi: Number(row.jumlah_transaksi) || 0,
+            total_kuantitas: Number(row.total_kuantitas) || 0,
+            total_harga_jual_idr: Number(row.total_harga_jual_idr) || 0,
+            total_bahan_idr: Number(row.total_bahan_idr) || 0,
+            total_overhead_idr: Number(row.total_overhead_idr) || 0,
+            total_modal_idr: Number(row.total_modal_idr) || 0,
+            total_margin_idr: Number(row.total_margin_idr) || 0,
+            margin_persen: Number(row.margin_persen) || 0,
+          })),
+        },
+      };
     } catch (error) {
-      logger.error('Error fetching profitability report:', error);
-      return { success: false, error: error.message };
+      logger.error('Gagal memuat laporan profitabilitas agregat:', error);
+      return { success: false, error: error.message || 'Gagal memuat laporan profitabilitas' };
     }
   }
 };

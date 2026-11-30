@@ -15,6 +15,7 @@ import { useClinicSettings } from '../../contexts/ClinicSettingsContext';
 import QrisPanel from './QrisPanel';
 import CashierInstallmentPanel from '../treatment-plan/CashierInstallmentPanel';
 import { treatmentPlanCaseService } from '../../services/treatmentPlanCaseService';
+import { cashierShiftService } from '../../services/cashierShiftService';
 
 /** Ambil info klinik dari ClinicSettingsContext tanpa alamat/cabang statis palsu. */
 export function buildReceiptClinicInfo(settings = {}) {
@@ -81,6 +82,7 @@ const PaymentForm = () => {
 
   // State cicilan rencana perawatan (B3-4)
   const [selectedInstallment, setSelectedInstallment] = useState(null);
+  const [claimedInstallmentId, setClaimedInstallmentId] = useState(null);
   const [failedAllocation, setFailedAllocation] = useState(null);
   const [retryingAllocation, setRetryingAllocation] = useState(false);
   const [installmentRefreshKey, setInstallmentRefreshKey] = useState(0);
@@ -386,9 +388,56 @@ const PaymentForm = () => {
             }
           }
 
+          setClaimedInstallmentId(null);
+
           // Invoice & edukasi disusun dan dikirim SERVER dari data tercatat.
           await notifyAfterPayment();
         } else {
+          // F2: Tandai / hapus klaim termin K3 pada tagihan pending/partial agar tidak terhitung ganda di AR aging.
+          const isPendingOrPartial =
+            pdata.status_pembayaran === 'pending' || pdata.status_pembayaran === 'partial';
+          if (isPendingOrPartial && ((selectedInstallment && !selectedInstallment.allocated) || claimedInstallmentId)) {
+            let targetPaymentId = result.data?.payment_id || result.data?.id || existingPayment?.id;
+            if (!targetPaymentId) {
+              const latestPay = await paymentService.getPaymentByVisitId(visitId);
+              if (latestPay.success && latestPay.data?.id) {
+                targetPaymentId = latestPay.data.id;
+              }
+            }
+            if (targetPaymentId) {
+              if (selectedInstallment && !selectedInstallment.allocated) {
+                if (claimedInstallmentId && claimedInstallmentId !== selectedInstallment.installmentId) {
+                  await cashierShiftService.klaimTerminTagihan({
+                    paymentId: targetPaymentId,
+                    installmentId: claimedInstallmentId,
+                    amountIdr: 0,
+                  });
+                }
+                const claimRes = await cashierShiftService.klaimTerminTagihan({
+                  paymentId: targetPaymentId,
+                  installmentId: selectedInstallment.installmentId,
+                  amountIdr: selectedInstallment.amountIdr,
+                });
+                if (claimRes.success) {
+                  setClaimedInstallmentId(selectedInstallment.installmentId);
+                } else {
+                  toast.warning('Tagihan tersimpan, namun penanda termin piutang gagal dicatat: ' + claimRes.error);
+                }
+              } else if (!selectedInstallment && claimedInstallmentId) {
+                const clearRes = await cashierShiftService.klaimTerminTagihan({
+                  paymentId: targetPaymentId,
+                  installmentId: claimedInstallmentId,
+                  amountIdr: 0,
+                });
+                if (clearRes.success) {
+                  setClaimedInstallmentId(null);
+                }
+              }
+            }
+          } else if (pdata.status_pembayaran === 'cancelled') {
+            setClaimedInstallmentId(null);
+          }
+
           toast.success('Pembayaran berhasil disimpan!');
         }
 
