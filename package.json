@@ -51,7 +51,8 @@
     "db:kv1": "node --test supabase/tests/agent/kv1-kasir-piutang.test.mjs",
     "db:kv2": "node --test supabase/tests/agent/kv2-penggajian-v2.test.mjs",
     "db:kv3": "node --test supabase/tests/agent/kv3-laba-rugi-kpi.test.mjs",
-    "db:kv4": "node --test supabase/tests/agent/kv4-simulator-audit.test.mjs"
+    "db:kv4": "node --test supabase/tests/agent/kv4-simulator-audit.test.mjs",
+    "db:arus-kas": "node --test supabase/tests/agent/arus-kas-bahan.test.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.3.0",

@@ -76,6 +76,8 @@ jobs:
         run: npm run db:kv3
       - name: Uji KV4 — audit acak 5 rekam medis (PGlite)
         run: npm run db:kv4
+      - name: Uji proyeksi arus kas tanpa bahan ganda (PGlite)
+        run: npm run db:arus-kas
 
       - name: Denti Agen — evaluasi percakapan (skrip, tanpa jaringan) + uji penilai
         run: |

@@ -59,7 +59,9 @@ Pelajaran gladi 11 Okt 2026:
 ## Migrasi database (pengganti `supabase db push`)
 - `bash infra/vps/terapkan-migrasi.sh` untuk melihat daftar migrasi yang belum diterapkan.
 - `… --uji` menjalankannya dalam transaksi lalu ROLLBACK.
+- `… --uji-berantai` menjalankan SEMUA migrasi tertunda berurutan dalam satu transaksi lalu ROLLBACK (wajib bila migrasi saling bergantung).
 - `… --terapkan` menerapkannya sebagai `postgres` (satu transaksi per berkas) dan mencatatnya di `supabase_migrations.schema_migrations`.
+- `bash infra/vps/perbarui-tipe.sh` memperbarui `packages/supabase/src/database.types.ts` dari skema VPS (pengganti `npm run db:types` yang masih menunjuk proyek cloud lama).
 - Uji perilaku keamanan di `infra/vps/uji/`, selalu di-rollback. Uji itu menyamar sebagai akun nyata lewat klaim JWT (`sub` + `app_metadata` asli), dan keluarannya hanya benar/salah.
 - Uji gerbang pemulihan: `bash /opt/dentiva/bin/uji-gerbang-verifikasi.sh`.
 - Uji pengunci item kunjungan lunas (L01, rollback otomatis): `psql … -f infra/vps/uji/uji-guard-item-lunas.sql` setelah migrasi `20261012090000`.

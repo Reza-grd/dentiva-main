@@ -64,7 +64,7 @@ export const TOOLS: Tool[] = [
     "bulan", "Jumlah bulan penuh historis, 1–12 (bawaan 3)"),
   {
     name: "proyeksi_arus_kas", strict: true,
-    description: "Arus kas bulanan historis (kas masuk = pembayaran lunas; keluar = pengeluaran + pembelian bahan) dan proyeksi beberapa bulan ke depan berdasarkan rata-rata 3 bulan terakhir.",
+    description: "Arus kas bulanan historis (kas masuk = pembayaran lunas; keluar = pengeluaran + pembelian bahan, bahan diambil sekali per bulan agar tidak ganda) dan proyeksi beberapa bulan ke depan berdasarkan rata-rata 3 bulan terakhir.",
     input_schema: {
       type: "object",
       properties: {

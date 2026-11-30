@@ -198,6 +198,13 @@ Deno.test("prompt agen memuat protokol situasi & contoh nada, tanpa karakter ter
   assert(AGENT_PROMPT.length > 3000 && AGENT_PROMPT.length < 12000, String(AGENT_PROMPT.length));
 });
 
+Deno.test("nota bahan hanya menjadi stok masuk, bukan juga pengeluaran (anti hitung ganda)", () => {
+  assertStringIncludes(AGENT_PROMPT, "JANGAN membuat pengeluaran_catat untuk total nota yang sama");
+  assert(!AGENT_PROMPT.includes("totalnya → pengeluaran_catat"), "aturan lama yang mencatat ganda masih ada");
+  const catat = AGENT_TOOLS.find((t) => t.name === "usulkan_pengeluaran_catat")!;
+  assertStringIncludes(catat.description, "JANGAN untuk pembelian bahan");
+});
+
 Deno.test("parseAngkaIndonesia: format uang/angka gaya Indonesia", () => {
   const ok: Array<[string, number]> = [
     ["1250000", 1250000], ["Rp 1.250.000", 1250000], ["rp1.250.000", 1250000], ["1.250.000,50", 1250000.5], ["1,5 juta", 1500000], ["1.5jt", 1500000],
