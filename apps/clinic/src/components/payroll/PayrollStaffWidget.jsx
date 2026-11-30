@@ -163,6 +163,11 @@ export default function PayrollStaffWidget() {
                   <div className="text-lg font-bold text-blue-800 dark:text-blue-200 mt-0.5">
                     {formatRupiahPayroll(estimate.estimated_fee_idr)}
                   </div>
+                  {Number(estimate.estimated_bonus_idr) > 0 && (
+                    <div className="text-[11px] text-emerald-700 dark:text-emerald-400 mt-0.5">
+                      + Est. Bonus {formatRupiahPayroll(estimate.estimated_bonus_idr)}
+                    </div>
+                  )}
                 </div>
 
                 <div className="p-3 rounded-lg bg-gray-50 dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700">
@@ -240,6 +245,7 @@ export default function PayrollStaffWidget() {
                     <th className="px-3 py-2.5">Status</th>
                     <th className="px-3 py-2.5 text-right">Gaji &amp; Tunjangan</th>
                     <th className="px-3 py-2.5 text-right">Fee</th>
+                    <th className="px-3 py-2.5 text-right">Bonus Oto / Manual</th>
                     <th className="px-3 py-2.5 text-right">Total Dibayarkan</th>
                     <th className="px-3 py-2.5 text-right">Aksi</th>
                   </tr>
@@ -264,6 +270,14 @@ export default function PayrollStaffWidget() {
                         </td>
                         <td className="px-3 py-2.5 text-right whitespace-nowrap text-blue-600 dark:text-blue-400">
                           {formatRupiahPayroll(slip.total_fee_idr)}
+                        </td>
+                        <td className="px-3 py-2.5 text-right whitespace-nowrap text-xs">
+                          <div className="text-teal-700 dark:text-teal-400 font-medium">
+                            Oto: {formatRupiahPayroll(slip.auto_bonus_idr || 0)}
+                          </div>
+                          <div className="text-emerald-600 dark:text-emerald-400">
+                            Manual: {formatRupiahPayroll(slip.manual_bonus_idr || 0)}
+                          </div>
                         </td>
                         <td className="px-3 py-2.5 text-right whitespace-nowrap font-bold text-gray-900 dark:text-white">
                           {formatRupiahPayroll(slip.net_payout_idr)}

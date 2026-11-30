@@ -23,6 +23,7 @@ import {
   getCompensationSchemeLabel,
   MODAL_DEDUCTION_MODE_LABELS,
   PAYROLL_STATUS_LABELS,
+  DETAIL_KIND_LABELS,
   formatRupiahPayroll,
   formatPeriodeBulan,
   formatTarifFee,
@@ -55,6 +56,7 @@ export default function PayrollRunPage() {
   const [run, setRun] = useState(null);
   const [items, setItems] = useState([]);
   const [adaOverheadGaji, setAdaOverheadGaji] = useState(false);
+  const [koreksiLintasPeriode, setKoreksiLintasPeriode] = useState([]);
   const [loading, setLoading] = useState(true);
   const [calculating, setCalculating] = useState(false);
   const [loadError, setLoadError] = useState('');
@@ -89,9 +91,13 @@ export default function PayrollRunPage() {
     }
     setRun(res.data.run);
     setItems(res.data.items || []);
+    if (Array.isArray(res.data.run?.koreksi_lintas_periode)) {
+      setKoreksiLintasPeriode(res.data.run.koreksi_lintas_periode);
+    }
   }, [month]);
 
   useEffect(() => {
+    setKoreksiLintasPeriode([]);
     loadPeriod();
   }, [loadPeriod]);
 
@@ -104,6 +110,9 @@ export default function PayrollRunPage() {
       return;
     }
     setAdaOverheadGaji(Boolean(res.data?.ada_overhead_gaji));
+    setKoreksiLintasPeriode(
+      Array.isArray(res.data?.koreksi_lintas_periode) ? res.data.koreksi_lintas_periode : []
+    );
     toast.success(
       `Penggajian ${formatPeriodeBulan(month)} berhasil dihitung (${res.data?.jumlah_staf ?? 0} staf).`
     );
@@ -279,6 +288,55 @@ export default function PayrollRunPage() {
         </div>
       </div>
 
+      {/* Peringatan T3: koreksi pembayaran lintas periode (non-clawback otomatis, tanpa PHI) */}
+      {koreksiLintasPeriode.length > 0 && (
+        <div
+          role="alert"
+          data-testid="payroll-t3-warning"
+          className="rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 p-4 text-sm text-amber-900 dark:text-amber-200 space-y-3"
+        >
+          <div className="flex items-start gap-3">
+            <AlertTriangle size={18} className="shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+            <div>
+              <p className="font-semibold">
+                Ada koreksi pembayaran dari periode sebelumnya. Sesuaikan lewat potongan manual bila perlu.
+              </p>
+              <p className="text-xs mt-0.5 opacity-90">
+                Sistem tidak memotong fee periode sebelumnya secara otomatis. Tinjau daftar koreksi berikut (tanpa data pasien):
+              </p>
+            </div>
+          </div>
+          <div className="overflow-x-auto rounded-lg border border-amber-200 dark:border-amber-800/70 bg-white/80 dark:bg-gray-900/50">
+            <table className="w-full text-xs text-left">
+              <thead className="bg-amber-100/60 dark:bg-amber-900/30 text-amber-900 dark:text-amber-200 uppercase">
+                <tr>
+                  <th className="px-3 py-2">Tanggal Koreksi</th>
+                  <th className="px-3 py-2 text-right">Selisih (Delta)</th>
+                  <th className="px-3 py-2">Staf Terkait</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-amber-200/70 dark:divide-amber-800/50 tabular-nums">
+                {koreksiLintasPeriode.map((k, idx) => (
+                  <tr key={k.payment_id || idx}>
+                    <td className="px-3 py-2 whitespace-nowrap font-medium">
+                      {formatTanggalPendek(k.tanggal)}
+                    </td>
+                    <td className="px-3 py-2 text-right whitespace-nowrap font-semibold text-red-700 dark:text-red-400">
+                      {formatRupiahPayroll(k.delta_idr)}
+                    </td>
+                    <td className="px-3 py-2">
+                      {Array.isArray(k.staf_terkait) && k.staf_terkait.length > 0
+                        ? k.staf_terkait.join(', ')
+                        : '-'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
       {/* Peringatan anti hitung ganda overhead gaji */}
       {adaOverheadGaji && !isPaid && (
         <div
@@ -364,9 +422,19 @@ export default function PayrollRunPage() {
             </Card>
             <Card>
               <CardContent className="p-4">
-                <div className="text-xs text-gray-500 dark:text-gray-400">Bonus Manual</div>
+                <div className="text-xs text-gray-500 dark:text-gray-400">Total Bonus (Oto + Manual)</div>
                 <div className="text-lg font-bold text-emerald-600 dark:text-emerald-400 mt-1">
                   {formatRupiahPayroll(run.total_bonus_idr)}
+                </div>
+                <div className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5 tabular-nums">
+                  Oto{' '}
+                  {formatRupiahPayroll(
+                    items.reduce((s, it) => s + Number(it.auto_bonus_idr || 0), 0)
+                  )}{' '}
+                  • Manual{' '}
+                  {formatRupiahPayroll(
+                    items.reduce((s, it) => s + Number(it.manual_bonus_idr || 0), 0)
+                  )}
                 </div>
               </CardContent>
             </Card>
@@ -437,7 +505,8 @@ export default function PayrollRunPage() {
                     <th className="px-4 py-3">Staf</th>
                     <th className="px-4 py-3 text-right">Gaji + Tunjangan</th>
                     <th className="px-4 py-3 text-right">Fee</th>
-                    <th className="px-4 py-3 text-right">Bonus</th>
+                    <th className="px-4 py-3 text-right">Bonus Otomatis</th>
+                    <th className="px-4 py-3 text-right">Bonus Manual</th>
                     <th className="px-4 py-3 text-right">Potongan</th>
                     <th className="px-4 py-3 text-right">Dibayarkan</th>
                     <th className="px-4 py-3 text-right">Aksi</th>
@@ -490,8 +559,12 @@ export default function PayrollRunPage() {
                           )}
                         </td>
 
+                        <td className="px-4 py-3 text-right whitespace-nowrap text-teal-700 dark:text-teal-400 font-medium">
+                          {formatRupiahPayroll(item.auto_bonus_idr || 0)}
+                        </td>
+
                         <td className="px-4 py-3 text-right whitespace-nowrap text-emerald-600 dark:text-emerald-400">
-                          {formatRupiahPayroll(item.manual_bonus_idr)}
+                          {formatRupiahPayroll(item.manual_bonus_idr || 0)}
                         </td>
 
                         <td className="px-4 py-3 text-right whitespace-nowrap text-rose-600 dark:text-rose-400">
@@ -618,7 +691,12 @@ export default function PayrollRunPage() {
                             {formatTanggalPendek(d.visit_date)}
                           </td>
                           <td className="px-3 py-2 font-medium text-gray-900 dark:text-white">
-                            {d.treatment_name}
+                            <div>{d.treatment_name}</div>
+                            {d.detail_kind && (
+                              <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-gray-100 dark:bg-gray-700 text-[10px] font-medium text-gray-600 dark:text-gray-300">
+                                {DETAIL_KIND_LABELS[d.detail_kind] || d.detail_kind}
+                              </span>
+                            )}
                           </td>
                           <td className="px-3 py-2 text-center">{d.quantity}</td>
                           <td className="px-3 py-2 text-right whitespace-nowrap">

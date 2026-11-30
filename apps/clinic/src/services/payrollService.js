@@ -51,6 +51,7 @@ export const FEE_TYPE_LABELS = {
   persen_net: 'Persentase Basis (%)',
   nominal_per_tindakan: 'Nominal per Tindakan (Rp)',
   nominal_per_pasien: 'Nominal per Pasien (Rp)',
+  nominal_per_recall: 'Nominal per Recall Datang (Rp)',
 };
 
 export const RULE_FEE_TYPE_LABELS = {
@@ -67,8 +68,40 @@ export const PAYROLL_STATUS_LABELS = {
 export const FEE_BASIS_LABELS = {
   uang_masuk: 'Basis: uang masuk',
   cash_basis: 'Basis: uang masuk',
+  cash_collected: 'Basis: uang masuk',
   tagihan: 'Basis: tagihan',
   accrual: 'Basis: tagihan',
+  production: 'Basis: tagihan (production)',
+};
+
+export const FEE_BASIS_OPTIONS = {
+  cash_collected: 'Uang Masuk (Cash-Basis)',
+  production: 'Tagihan (Production)',
+};
+
+export const DISCOUNT_POLICY_LABELS = {
+  shared_net: 'Ditanggung Bersama (Proporsional)',
+  clinic_absorbs: 'Ditanggung Klinik',
+};
+
+export const BONUS_RULE_TYPE_LABELS = {
+  revenue_target_pct: 'Bonus Target Omzet (%)',
+  profit_share_pct: 'Bagi Hasil Kelebihan Target / Laba (%)',
+  team_target_flat: 'Bonus Target Tim (Nominal Tetap)',
+  recall_arrival_flat: 'Bonus Recall Pasien Datang (Rp/Pasien)',
+};
+
+export const BONUS_SPLIT_METHOD_LABELS = {
+  equal: 'Bagi Rata',
+  weighted: 'Berbobot (Proporsional)',
+};
+
+export const DETAIL_KIND_LABELS = {
+  tindakan: 'Tindakan',
+  per_pasien: 'Per Pasien',
+  paket_cicilan: 'Cicilan Paket',
+  tier_adjustment: 'Penyesuaian Tier',
+  bonus: 'Bonus Otomatis',
 };
 
 /**
@@ -125,6 +158,7 @@ export function formatTarifFee(feeType, feeRate) {
   if (feeType === 'persen_net') return `${rate}%`;
   if (feeType === 'nominal_per_tindakan') return `${formatRupiahPayroll(rate)} / tindakan`;
   if (feeType === 'nominal_per_pasien') return `${formatRupiahPayroll(rate)} / pasien`;
+  if (feeType === 'nominal_per_recall') return `${formatRupiahPayroll(rate)} / recall`;
   return String(rate);
 }
 
@@ -153,6 +187,69 @@ export function validasiProfilKompensasi(form) {
   if (!Number.isFinite(ambang) || ambang < 0) return 'Ambang omzet minimum tidak boleh negatif.';
   if (form?.default_fee_type === 'persen_net' && feeVal > 100) {
     return 'Persentase fee tidak boleh lebih dari 100%.';
+  }
+  const recallNominal = Number(form?.nominal_per_recall_idr ?? 0);
+  if (!Number.isFinite(recallNominal) || recallNominal < 0) {
+    return 'Nominal per recall tidak boleh negatif.';
+  }
+  if (form?.fee_basis && !FEE_BASIS_OPTIONS[form.fee_basis]) {
+    return 'Basis perhitungan fee tidak valid.';
+  }
+  if (form?.discount_policy && !DISCOUNT_POLICY_LABELS[form.discount_policy]) {
+    return 'Kebijakan diskon tidak valid.';
+  }
+  return null;
+}
+
+export function validasiFeeTier(form, existingTiers = []) {
+  const minVal = Number(form?.min_basis_idr ?? 0);
+  const hasMax =
+    form?.max_basis_idr !== '' &&
+    form?.max_basis_idr !== null &&
+    form?.max_basis_idr !== undefined;
+  const maxVal = hasMax ? Number(form.max_basis_idr) : null;
+  const pct = Number(form?.fee_percent ?? 0);
+  const order = Number(form?.tier_order ?? 1);
+
+  if (!Number.isFinite(minVal) || minVal < 0) return 'Batas bawah basis tidak boleh negatif.';
+  if (hasMax && (!Number.isFinite(maxVal) || maxVal <= minVal)) {
+    return 'Batas atas basis harus lebih besar dari batas bawah.';
+  }
+  if (!Number.isFinite(pct) || pct < 0 || pct > 100) {
+    return 'Persentase tier harus di antara 0% dan 100%.';
+  }
+  if (!Number.isInteger(order) || order < 1) {
+    return 'Urutan tier harus bilangan bulat minimal 1.';
+  }
+
+  for (const t of existingTiers || []) {
+    if (form?.id && t.id === form.id) continue;
+    const tMin = Number(t.min_basis_idr || 0);
+    const tMax = t.max_basis_idr === null || t.max_basis_idr === undefined ? null : Number(t.max_basis_idr);
+    const overlap = (maxVal === null || tMin < maxVal) && (tMax === null || tMax > minVal);
+    if (overlap) {
+      return `Rentang nominal tier bertumpuk dengan Tier ${t.tier_order} (${formatRupiahPayroll(tMin)} – ${tMax === null ? 'tak terbatas' : formatRupiahPayroll(tMax)}).`;
+    }
+  }
+  return null;
+}
+
+export function validasiBonusRule(form) {
+  if (!BONUS_RULE_TYPE_LABELS[form?.rule_type]) {
+    return 'Jenis aturan bonus tidak valid.';
+  }
+  const target = Number(form?.target_idr ?? 0);
+  const val = Number(form?.bonus_value ?? 0);
+  if (!Number.isFinite(target) || target < 0) return 'Target nominal tidak boleh negatif.';
+  if (!Number.isFinite(val) || val < 0) return 'Nilai bonus tidak boleh negatif.';
+  if (
+    (form.rule_type === 'revenue_target_pct' || form.rule_type === 'profit_share_pct') &&
+    val > 100
+  ) {
+    return 'Persentase bonus tidak boleh lebih dari 100%.';
+  }
+  if (form?.split_method && !BONUS_SPLIT_METHOD_LABELS[form.split_method]) {
+    return 'Metode pembagian bonus tidak valid.';
   }
   return null;
 }
@@ -412,7 +509,41 @@ function cleanProfilePayload(form) {
     default_fee_type: form.default_fee_type || 'persen_net',
     default_fee_value: Number(form.default_fee_value || 0),
     min_revenue_threshold_idr: Number(form.min_revenue_threshold_idr || 0),
+    fee_basis: form.fee_basis || 'cash_collected',
+    discount_policy: form.discount_policy || 'shared_net',
+    nominal_per_recall_idr: Number(form.nominal_per_recall_idr || 0),
     is_active: form.is_active !== undefined ? Boolean(form.is_active) : true,
+  };
+}
+
+function cleanTierPayload(form) {
+  const hasMax =
+    form.max_basis_idr !== '' &&
+    form.max_basis_idr !== null &&
+    form.max_basis_idr !== undefined;
+  return {
+    staff_profile_id: form.staff_profile_id,
+    min_basis_idr: Number(form.min_basis_idr || 0),
+    max_basis_idr: hasMax ? Number(form.max_basis_idr) : null,
+    fee_percent: Number(form.fee_percent || 0),
+    tier_order: Number(form.tier_order || 1),
+  };
+}
+
+function cleanBonusRulePayload(form) {
+  const cats = Array.isArray(form.eligible_categories)
+    ? form.eligible_categories.filter(Boolean)
+    : null;
+  return {
+    staff_profile_id: form.staff_profile_id || null,
+    rule_type: form.rule_type,
+    target_idr: Number(form.target_idr || 0),
+    bonus_value: Number(form.bonus_value || 0),
+    require_payment: form.require_payment !== undefined ? Boolean(form.require_payment) : true,
+    eligible_categories: cats && cats.length > 0 ? cats : null,
+    split_method: form.split_method || 'equal',
+    is_active: form.is_active !== undefined ? Boolean(form.is_active) : true,
+    notes: String(form.notes || '').trim() || null,
   };
 }
 
@@ -518,6 +649,103 @@ export const payrollService = {
       .from('staff_treatment_fee_rules')
       .delete()
       .eq('id', id);
+    return error ? fail(error) : { success: true };
+  },
+
+  // --- Dokter Penanggung Jawab Medis (KV2) ---
+  async setPenanggungJawabMedis(userId) {
+    const { data, error } = await supabase.rpc('set_penanggung_jawab_medis', {
+      p_user_id: userId || null,
+    });
+    return error ? fail(error) : { success: true, data };
+  },
+
+  // --- Tier Fee Progresif (KV2: staff_fee_tiers) ---
+  async listFeeTiers(staffProfileId) {
+    let query = supabase
+      .from('staff_fee_tiers')
+      .select('*')
+      .order('tier_order', { ascending: true });
+    if (staffProfileId) {
+      query = query.eq('staff_profile_id', staffProfileId);
+    }
+    const { data, error } = await query;
+    return error ? fail(error) : { success: true, data: data || [] };
+  },
+
+  async createFeeTier(form, existingTiers = []) {
+    const errMsg = validasiFeeTier(form, existingTiers);
+    if (errMsg) return { success: false, error: errMsg };
+    const { data, error } = await supabase
+      .from('staff_fee_tiers')
+      .insert([cleanTierPayload(form)])
+      .select('*')
+      .single();
+    return error ? fail(error) : { success: true, data };
+  },
+
+  async updateFeeTier(id, form, existingTiers = []) {
+    const errMsg = validasiFeeTier({ ...form, id }, existingTiers);
+    if (errMsg) return { success: false, error: errMsg };
+    const { data, error } = await supabase
+      .from('staff_fee_tiers')
+      .update(cleanTierPayload(form))
+      .eq('id', id)
+      .select('*')
+      .single();
+    return error ? fail(error) : { success: true, data };
+  },
+
+  async deleteFeeTier(id) {
+    const { error } = await supabase.from('staff_fee_tiers').delete().eq('id', id);
+    return error ? fail(error) : { success: true };
+  },
+
+  // --- Aturan Bonus Klinik (KV2: clinic_bonus_rules) ---
+  async listBonusRules() {
+    const { data, error } = await supabase
+      .from('clinic_bonus_rules')
+      .select('*')
+      .order('is_active', { ascending: false })
+      .order('created_at', { ascending: false });
+    return error ? fail(error) : { success: true, data: data || [] };
+  },
+
+  async createBonusRule(form) {
+    const errMsg = validasiBonusRule(form);
+    if (errMsg) return { success: false, error: errMsg };
+    const { data, error } = await supabase
+      .from('clinic_bonus_rules')
+      .insert([cleanBonusRulePayload(form)])
+      .select('*')
+      .single();
+    return error ? fail(error) : { success: true, data };
+  },
+
+  async updateBonusRule(id, form) {
+    const errMsg = validasiBonusRule(form);
+    if (errMsg) return { success: false, error: errMsg };
+    const { data, error } = await supabase
+      .from('clinic_bonus_rules')
+      .update(cleanBonusRulePayload(form))
+      .eq('id', id)
+      .select('*')
+      .single();
+    return error ? fail(error) : { success: true, data };
+  },
+
+  async toggleBonusRuleActive(id, isActive) {
+    const { data, error } = await supabase
+      .from('clinic_bonus_rules')
+      .update({ is_active: Boolean(isActive) })
+      .eq('id', id)
+      .select('*')
+      .single();
+    return error ? fail(error) : { success: true, data };
+  },
+
+  async deleteBonusRule(id) {
+    const { error } = await supabase.from('clinic_bonus_rules').delete().eq('id', id);
     return error ? fail(error) : { success: true };
   },
 
