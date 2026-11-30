@@ -516,25 +516,37 @@ function cleanProfilePayload(form) {
   };
 }
 
-function cleanTierPayload(form) {
+async function resolveClinicId(form) {
+  if (form?.clinic_id) return form.clinic_id;
+  try {
+    const authRes = await supabase.auth?.getUser?.();
+    return authRes?.data?.user?.app_metadata?.clinic_id || null;
+  } catch {
+    return null;
+  }
+}
+
+function cleanTierPayload(form, clinicId = null) {
   const hasMax =
     form.max_basis_idr !== '' &&
     form.max_basis_idr !== null &&
     form.max_basis_idr !== undefined;
-  return {
+  const payload = {
     staff_profile_id: form.staff_profile_id,
     min_basis_idr: Number(form.min_basis_idr || 0),
     max_basis_idr: hasMax ? Number(form.max_basis_idr) : null,
     fee_percent: Number(form.fee_percent || 0),
     tier_order: Number(form.tier_order || 1),
   };
+  if (clinicId) payload.clinic_id = clinicId;
+  return payload;
 }
 
-function cleanBonusRulePayload(form) {
+function cleanBonusRulePayload(form, clinicId = null) {
   const cats = Array.isArray(form.eligible_categories)
     ? form.eligible_categories.filter(Boolean)
     : null;
-  return {
+  const payload = {
     staff_profile_id: form.staff_profile_id || null,
     rule_type: form.rule_type,
     target_idr: Number(form.target_idr || 0),
@@ -545,6 +557,8 @@ function cleanBonusRulePayload(form) {
     is_active: form.is_active !== undefined ? Boolean(form.is_active) : true,
     notes: String(form.notes || '').trim() || null,
   };
+  if (clinicId) payload.clinic_id = clinicId;
+  return payload;
 }
 
 function cleanRulePayload(form) {
@@ -676,9 +690,10 @@ export const payrollService = {
   async createFeeTier(form, existingTiers = []) {
     const errMsg = validasiFeeTier(form, existingTiers);
     if (errMsg) return { success: false, error: errMsg };
+    const clinicId = await resolveClinicId(form);
     const { data, error } = await supabase
       .from('staff_fee_tiers')
-      .insert([cleanTierPayload(form)])
+      .insert([cleanTierPayload(form, clinicId)])
       .select('*')
       .single();
     return error ? fail(error) : { success: true, data };
@@ -714,9 +729,10 @@ export const payrollService = {
   async createBonusRule(form) {
     const errMsg = validasiBonusRule(form);
     if (errMsg) return { success: false, error: errMsg };
+    const clinicId = await resolveClinicId(form);
     const { data, error } = await supabase
       .from('clinic_bonus_rules')
-      .insert([cleanBonusRulePayload(form)])
+      .insert([cleanBonusRulePayload(form, clinicId)])
       .select('*')
       .single();
     return error ? fail(error) : { success: true, data };
