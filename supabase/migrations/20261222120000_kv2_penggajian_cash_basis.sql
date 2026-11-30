@@ -686,8 +686,10 @@ as $$
 declare
   cid uuid := public.get_user_clinic_id();
   v_period date := date_trunc('month', p_period_month)::date;
+  v_end date := (date_trunc('month', p_period_month) + interval '1 month')::date;
   r public.payroll_runs;
   v_manual jsonb;
+  v_koreksi_lintas jsonb := '[]'::jsonb;
 begin
   if cid is null or public.get_user_role() is distinct from 'admin' then
     raise exception 'Hanya admin yang dapat menghitung penggajian' using errcode = '42501';
@@ -762,6 +764,60 @@ begin
   perform public.payroll_run_total(r.id);
   select * into r from public.payroll_runs where id = r.id;
 
+  -- T3 · Daftar koreksi pembayaran negatif pada periode ini untuk tagihan yang fee-nya sudah dihitung di periode lalu.
+  -- Tanpa nama pasien & tanpa data klinis agar admin dapat menyesuaikan lewat potongan manual bila perlu.
+  with koreksi_pr as (
+    select
+      pr.payment_id,
+      p.visit_id,
+      max((pr.received_at at time zone 'Asia/Jakarta')::date) as tanggal,
+      sum(pr.amount_idr)::numeric(14,2) as delta_idr
+    from public.payment_receipts pr
+    join public.payments p on p.id = pr.payment_id and p.clinic_id = cid
+    where pr.clinic_id = cid
+      and pr.source = 'koreksi'
+      and pr.amount_idr < 0
+      and (pr.received_at at time zone 'Asia/Jakarta')::date >= v_period
+      and (pr.received_at at time zone 'Asia/Jakarta')::date < v_end
+    group by pr.payment_id, p.visit_id
+  ),
+  koreksi_lintas as (
+    select
+      kp.payment_id,
+      kp.tanggal,
+      kp.delta_idr,
+      staf.daftar as staf_terkait
+    from koreksi_pr kp
+    join lateral (
+      select array_agg(distinct pi_prev.staff_name_snapshot order by pi_prev.staff_name_snapshot) as daftar
+      from public.payroll_fee_details pfd_prev
+      join public.payroll_items pi_prev
+        on pi_prev.id = pfd_prev.payroll_item_id and pi_prev.clinic_id = cid
+      join public.payroll_runs prun_prev
+        on prun_prev.id = pi_prev.payroll_run_id and prun_prev.clinic_id = cid
+      where pfd_prev.clinic_id = cid
+        and prun_prev.period_month < v_period
+        and (
+          (kp.visit_id is not null and pfd_prev.visit_id = kp.visit_id)
+          or exists (
+            select 1 from public.payment_receipts pr_old
+            where pr_old.id = pfd_prev.payment_receipt_id
+              and pr_old.payment_id = kp.payment_id
+          )
+        )
+    ) staf on staf.daftar is not null and array_length(staf.daftar, 1) > 0
+  )
+  select coalesce(jsonb_agg(
+    jsonb_build_object(
+      'payment_id',   kl.payment_id,
+      'tanggal',      kl.tanggal,
+      'delta_idr',    kl.delta_idr,
+      'staf_terkait', to_jsonb(kl.staf_terkait)
+    ) order by kl.tanggal desc, kl.payment_id
+  ), '[]'::jsonb)
+  into v_koreksi_lintas
+  from koreksi_lintas kl;
+
   return jsonb_build_object(
     'payroll_run_id', r.id,
     'period_month', r.period_month,
@@ -776,7 +832,8 @@ begin
       select 1 from public.overhead_costs o
       where o.clinic_id = cid and coalesce(o.aktif, true)
         and (o.kategori ilike '%gaji%' or o.nama_biaya ilike '%gaji%')
-    )
+    ),
+    'koreksi_lintas_periode', v_koreksi_lintas
   );
 end;
 $$;

@@ -753,3 +753,117 @@ test("F3 · shift kedua di hari yang sama hanya menghitung penerimaan dalam jend
   assert.equal(n(tutupSore.variance_idr), 0);
   assert.equal(tutupSore.window_start, tutupPagi.closed_at, "window_start shift sore harus sama dengan closed_at shift pagi");
 });
+
+test("T1 · received_at penerimaan memakai waktu nyata now(), bukan tanggal_pembayaran mundur 2 hari", async () => {
+  const T1C = "d1000000-0000-4000-8000-000000000111";
+  const T1R = "d1000000-0000-4000-8000-0000000001b1";
+  const T1P = "d1000000-0000-4000-8000-0000000001e1";
+  await siapkanKlinik({ [T1C]: "Klinik T1 Realtime" }, { [T1R]: ["resepsionis", T1C, "Kasir T1"] });
+  await db.query("insert into public.patients (id, no_rm, nama_lengkap, clinic_id) values ($1, 'RM-T1', 'Pasien T1', $2)", [T1P, T1C]);
+
+  const { hari_ini: hariIni } = await one("select (now() at time zone 'Asia/Jakarta')::date::text as hari_ini");
+
+  // Buat tagihan partial awal sebelum shift 1 ditutup
+  const payT1 = await buatPayment({
+    clinicId: T1C,
+    patientId: T1P,
+    totalBayar: 300000,
+    jumlahBayar: 100000,
+    metode: "cash",
+    status: "partial",
+    tanggal: new Date(Date.now() - 3000).toISOString(),
+    processedBy: T1R,
+  });
+
+  // Shift 1 dibuka dan ditutup pada jam X (cash 100.000)
+  const s1 = await asUser(T1R, () => one("select public.buka_kasir(0, $1::date, 'Shift 1') r", [hariIni]).then((x) => x.r));
+  const tutup1 = await asUser(T1R, () => one("select public.tutup_kasir(100000, null, $1) r", [s1.id]).then((x) => x.r));
+  const jamX = new Date(tutup1.closed_at).getTime();
+
+  // Tunggu sebentar, lalu perbarui tagihan dengan tanggal_pembayaran mundur 2 hari dan uang bertambah Rp100.000
+  await new Promise((r) => setTimeout(r, 40));
+  await db.query(
+    `update public.payments
+     set jumlah_bayar = 200000,
+         tanggal_pembayaran = now() - interval '2 days',
+         status_pembayaran = 'partial'
+     where id = $1`,
+    [payT1.id]
+  );
+
+  // Pastikan receipt tambahan punya received_at >= jam X (waktu nyata, tidak mundur 2 hari)
+  const recBaru = await one(
+    "select amount_idr, received_at from public.payment_receipts where payment_id = $1 order by created_at desc limit 1",
+    [payT1.id]
+  );
+  assert.equal(n(recBaru.amount_idr), 100000);
+  assert.ok(new Date(recBaru.received_at).getTime() >= jamX, "received_at baru wajib >= jam X (waktu nyata)");
+
+  // Buka & tutup shift 2 -> Rp100.000 harus terhitung di shift 2!
+  const s2 = await asUser(T1R, () => one("select public.buka_kasir(50000, $1::date, 'Shift 2') r", [hariIni]).then((x) => x.r));
+  await new Promise((r) => setTimeout(r, 30));
+  const tutup2 = await asUser(T1R, () => one("select public.tutup_kasir(150000, null, $1) r", [s2.id]).then((x) => x.r));
+  assert.equal(n(tutup2.cash_receipts_idr), 100000, "penerimaan Rp100.000 wajib terhitung di shift berikutnya");
+  assert.equal(n(tutup2.expected_cash_idr), 150000);
+});
+
+test("T2 · klaim termin tetap bertahan saat tagihan paid tanpa alokasi K3, dan terhapus setelah alokasi K3", async () => {
+  const T2C = "d2000000-0000-4000-8000-000000000112";
+  const T2R = "d2000000-0000-4000-8000-0000000001b2";
+  const T2D = "d2000000-0000-4000-8000-0000000001d2";
+  const T2P = "d2000000-0000-4000-8000-0000000001e2";
+  await siapkanKlinik(
+    { [T2C]: "Klinik T2 Klaim Paid" },
+    { [T2R]: ["resepsionis", T2C, "Kasir T2"], [T2D]: ["dokter", T2C, "Dokter T2"] }
+  );
+  await db.query("insert into public.patients (id, no_rm, nama_lengkap, clinic_id) values ($1, 'RM-T2', 'Pasien T2', $2)", [T2P, T2C]);
+
+  const kase = await asUser(T2D, () =>
+    one(
+      `insert into public.treatment_plan_cases (clinic_id, patient_id, doctor_id, title, status, total_estimated_idr, payment_scheme)
+       values ($1, $2, $3, 'Paket T2', 'berjalan', 3000000, 'cicilan') returning id`,
+      [T2C, T2P, T2D]
+    )
+  );
+  const inst = await asUser(T2D, () =>
+    one(
+      `insert into public.treatment_plan_installments (clinic_id, case_id, installment_no, label, amount_due_idr, due_date)
+       values ($1, $2, 1, 'Termin 1 T2', 1500000, '2026-12-10') returning id`,
+      [T2C, kase.id]
+    )
+  );
+
+  // 1. Tagihan pending berisi termin Rp1.500.000 + klaim aktif
+  const payT2 = await buatPayment({
+    clinicId: T2C,
+    patientId: T2P,
+    totalBayar: 1500000,
+    jumlahBayar: 0,
+    biayaTambahan: 1500000,
+    metode: "cash",
+    status: "pending",
+    tanggal: "2026-12-15T04:00:00Z",
+    createdAt: "2026-12-15T04:00:00Z",
+    processedBy: T2R,
+  });
+  await asUser(T2R, () => one("select public.klaim_termin_tagihan($1, $2, 1500000)", [payT2.id, inst.id]));
+
+  // 2. Tagihan berubah menjadi paid TANPA alokasi K3 (simulasi alokasi tertunda/gagal)
+  await db.query("update public.payments set jumlah_bayar = 1500000, status_pembayaran = 'paid' where id = $1", [payT2.id]);
+
+  // Klaim wajib tetap ada dan termin TIDAK boleh muncul kembali di piutang
+  const klaimSaatPaid = await rows("select id from public.payment_installment_claims where payment_id = $1", [payT2.id]);
+  assert.equal(klaimSaatPaid.length, 1, "klaim tidak boleh terhapus saat paid sebelum alokasi K3");
+  const arPaidBelumAlokasi = await asUser(T2R, () =>
+    one("select public.report_ar_aging('2026-12-20'::date) r").then((x) => x.r)
+  );
+  assert.equal(n(arPaidBelumAlokasi.ringkasan.total_piutang_idr), 0, "termin yang sudah dibayar di tagihan paid tidak boleh muncul di piutang");
+
+  // 3. Setelah alokasi K3 (bayar_cicilan_rencana) sukses -> klaim otomatis terhapus & termin lunas
+  await asUser(T2R, () => one("select public.bayar_cicilan_rencana($1, $2, 1500000)", [inst.id, payT2.id]));
+  const klaimPascaAlokasi = await rows("select id from public.payment_installment_claims where payment_id = $1", [payT2.id]);
+  assert.equal(klaimPascaAlokasi.length, 0, "klaim wajib otomatis terhapus setelah alokasi K3");
+  const instFinal = await one("select status, amount_paid_idr from public.treatment_plan_installments where id = $1", [inst.id]);
+  assert.equal(instFinal.status, "lunas");
+  assert.equal(n(instFinal.amount_paid_idr), 1500000);
+});

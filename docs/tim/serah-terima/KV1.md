@@ -46,3 +46,17 @@
     `"Tagihan sudah menerima pembayaran; batalkan (status cancelled) agar tercatat sebagai koreksi."`
   - Pembersihan klinik sintetis (`payment_receipts` → `payments` → `clinics`) tetap berjalan normal.
 - **Verifikasi tes:** Hapus satu tagihan `partial` berpenerimaan ditolak dengan pesan Indonesia tersebut; pembersihan klinik sintetis tetap berhasil bersih.
+
+---
+
+## 2. Perbaikan Lanjutan T1 & T2 (Tinjauan Ketua)
+
+### T1 · `received_at` penerimaan memakai waktu nyata `now()`
+- Di `catat_penerimaan_pembayaran()`, seluruh penerimaan dari klien (`auth.uid() IS NOT NULL`) maupun seluruh `UPDATE` (termasuk `tanggal_pembayaran` mundur) dan seluruh baris koreksi wajib memakai `received_at = now()`, sehingga uang yang diterima hari ini tidak pernah lolos ke jendela shift yang sudah ditutup atau periode gaji yang sudah final.
+- Backfill historis tetap memakai `coalesce(p.tanggal_pembayaran, p.created_at, now())`, dan jalur seed superuser `INSERT` tanpa JWT (`auth.uid() IS NULL`) dipertahankan agar uji regresi K5 (`db:fase4`) tetap lulus 6/6 tanpa diubah.
+- **Verifikasi tes:** Shift 1 ditutup jam X → tagihan diperbarui dengan `tanggal_pembayaran` mundur 2 hari + uang bertambah Rp100.000 → `received_at >= X` dan Rp100.000 terhitung saat shift 2 ditutup.
+
+### T2 · Klaim termin bertahan saat tagihan `paid` sampai alokasi K3 tercatat
+- Pemicu `catat_penerimaan_pembayaran()` kini hanya menghapus `payment_installment_claims` saat `status_pembayaran = 'cancelled'` (tidak lagi saat `'paid'`). Penghapusan otomatis setelah lunas ditangani oleh `trg_k3_alokasi_bersihkan_klaim` ketika `bayar_cicilan_rencana` benar-benar tercatat.
+- `report_ar_aging` dan pengecekan sisa di `klaim_termin_tagihan` menghitung klaim dari tagihan berstatus `'pending'`, `'partial'`, dan `'paid'`.
+- **Verifikasi tes:** Tagihan berisi termin Rp1.500.000 menjadi `paid` tanpa alokasi K3 → termin tidak muncul di piutang (`total_piutang_idr = 0`); setelah `bayar_cicilan_rencana` dijalankan → klaim terhapus dan termin berstatus `lunas`.

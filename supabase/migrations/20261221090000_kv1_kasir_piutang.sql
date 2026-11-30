@@ -120,8 +120,10 @@ begin
     end;
   end if;
 
-  -- F2 · Jika tagihan menjadi lunas atau dibatalkan, hapus klaim termin pending/partial-nya.
-  if tg_op = 'UPDATE' and new.status_pembayaran in ('paid', 'cancelled') then
+  -- T2 · Hapus klaim termin otomatis HANYA saat tagihan dibatalkan ('cancelled').
+  -- Saat tagihan menjadi 'paid', klaim tetap bertahan sampai alokasi K3 (bayar_cicilan_rencana)
+  -- berhasil dijalankan dan pemicu bersihkan_klaim_saat_alokasi_k3 menghapusnya.
+  if tg_op = 'UPDATE' and new.status_pembayaran = 'cancelled' then
     delete from public.payment_installment_claims where payment_id = new.id;
   end if;
 
@@ -141,7 +143,14 @@ begin
   v_received_by := coalesce(new.processed_by, auth.uid());
 
   if v_delta > 0 then
-    v_received_at := coalesce(new.tanggal_pembayaran, new.created_at, now());
+    -- T1 · Semua penerimaan dari klien (auth.uid() IS NOT NULL) maupun semua UPDATE wajib memakai waktu nyata now()
+    -- agar uang yang diterima hari ini tidak lolos ke jendela shift/periode gaji lampau.
+    -- Jalur seed historis superuser (INSERT tanpa JWT) tetap menghormati tanggal_pembayaran demi kompatibilitas db:fase4.
+    if tg_op = 'INSERT' and auth.uid() is null then
+      v_received_at := coalesce(new.tanggal_pembayaran, new.created_at, now());
+    else
+      v_received_at := now();
+    end if;
     insert into public.payment_receipts (
       clinic_id, payment_id, amount_idr, metode_pembayaran, source, received_at, received_by
     ) values (
@@ -723,7 +732,7 @@ begin
       where pic.installment_id = p_installment_id
         and pic.payment_id <> p_payment_id
         and pic.clinic_id = cid
-        and pm.status_pembayaran in ('pending', 'partial')
+        and pm.status_pembayaran in ('pending', 'partial', 'paid')
     ), 0), 0)::numeric(14,2);
   if p_amount_idr > v_sisa_inst then
     raise exception 'Nominal klaim (Rp %) melebihi sisa termin yang belum ditagihkan (Rp %)', p_amount_idr, v_sisa_inst using errcode = '22023';
@@ -837,7 +846,7 @@ begin
       where pic.installment_id = i.id
         and pic.clinic_id = cid
         and pm.clinic_id = cid
-        and pm.status_pembayaran in ('pending', 'partial')
+        and pm.status_pembayaran in ('pending', 'partial', 'paid')
     ) klaim_sum on true
     where i.clinic_id = cid
       and c.clinic_id = cid
