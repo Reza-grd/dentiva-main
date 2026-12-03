@@ -154,7 +154,9 @@ export default function DentiGuideWidget() {
       later(() => { setOpen(false); mulaiTur(); }, 900);
       return;
     }
+    const startedAt = Date.now();
     const mod = moodModCache || (await loadDentiMood());
+    const loadElapsed = Date.now() - startedAt;
     if (!moodMod) setMoodMod(mod);
     const ctx = chatContext(messages);
     const chat = mod.smallTalk(text, { name, greeting: getGreeting(), seed: messages.length, now: new Date(), role, ...ctx });
@@ -193,7 +195,7 @@ export default function DentiGuideWidget() {
       if (action?.type === 'forward') later(() => navigate(1), 800);
       if (action?.type === 'reload') later(() => window.location.reload(), 1000);
       if (action?.type === 'theme') theme?.setThemeMode?.(action.mode);
-    }, Math.min(500, 180 + reply.length * 1.1));
+    }, Math.max(0, Math.min(500, 180 + reply.length * 1.1) - loadElapsed));
   };
 
   const setActions = (idx, next) => setMessages((list) => list.map((m, i) => (i === idx ? { ...m, actions: next } : m)));
