@@ -25,10 +25,15 @@ let moodModCache = null;
 const loadDentiMood = () => {
   if (moodModCache) return Promise.resolve(moodModCache);
   if (!moodModPromise) {
-    moodModPromise = import('../../utils/dentiMood').then((mod) => {
-      moodModCache = mod;
-      return mod;
-    });
+    moodModPromise = import('../../utils/dentiMood')
+      .then((mod) => {
+        moodModCache = mod;
+        return mod;
+      })
+      .catch((err) => {
+        moodModPromise = null;
+        throw err;
+      });
   }
   return moodModPromise;
 };
