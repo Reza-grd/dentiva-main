@@ -150,6 +150,36 @@ describe('Konfigurasi Sentry & sanitasi PII klinik', () => {
     expect(opts).not.toHaveProperty('integrations');
   });
 
+  it('beforeSend memotong query string URL, menyamarkan contexts/user/NIK di message & exception', () => {
+    const cleaned = beforeSend({
+      message: 'Gagal memuat pasien 3201234567890001',
+      exception: { values: [{ value: 'NIK 3201234567890001 tidak ditemukan' }] },
+      request: {
+        url: 'https://api.dentiva.id/rest/v1/patients?nik=eq.3201234567890001&select=*',
+        query_string: 'nik=eq.3201234567890001',
+      },
+      contexts: { pasien: { nama_pasien: 'Budi', alergi: 'Penisilin' } },
+      breadcrumbs: [
+        {
+          message: 'Lookup 3201234567890001',
+          data: { url: 'https://api.dentiva.id/rest/v1/visits?no_rm=RM-01' },
+        },
+      ],
+      user: { id: 'u-1', username: 'drg.sari', name: 'drg. Sari' },
+    });
+
+    expect(cleaned.message).toBe('Gagal memuat pasien [SCRUBBED_NIK]');
+    expect(cleaned.exception.values[0].value).toBe('NIK [SCRUBBED_NIK] tidak ditemukan');
+    expect(cleaned.request.url).toBe('https://api.dentiva.id/rest/v1/patients');
+    expect(cleaned.request.query_string).toBeUndefined();
+    expect(cleaned.contexts.pasien.nama_pasien).toBe('[SCRUBBED_PII]');
+    expect(cleaned.contexts.pasien.alergi).toBe('[SCRUBBED_PII]');
+    expect(cleaned.breadcrumbs[0].message).toBe('Lookup [SCRUBBED_NIK]');
+    expect(cleaned.breadcrumbs[0].data.url).toBe('https://api.dentiva.id/rest/v1/visits');
+    expect(cleaned.user.username).toBeUndefined();
+    expect(cleaned.user.name).toBeUndefined();
+  });
+
   it('main.jsx tidak memuat replaysSessionSampleRate, replaysOnErrorSampleRate, atau replayIntegration', () => {
     const mainSource = readFileSync(resolve(process.cwd(), 'src/main.jsx'), 'utf8');
     expect(mainSource).not.toContain('replaysSessionSampleRate');
