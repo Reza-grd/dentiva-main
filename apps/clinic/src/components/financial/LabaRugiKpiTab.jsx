@@ -362,7 +362,7 @@ export default function LabaRugiKpiTab({ initialStartDate, initialEndDate } = {}
               <span className={`px-2.5 py-1 rounded-lg text-xs font-medium border ${
                 sdm.is_estimasi
                   ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20'
-                  : 'bg-purple-500/10 text-purple-700 dark:text-purple-400 border-purple-500/20'
+                  : 'bg-[var(--color-accent)]/10 text-[var(--color-accent)] border-[var(--color-accent)]/20'
               }`}>
                 {labelBasisSdm}
               </span>

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, Sparkles, X } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Crown, X } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { usePermission } from '../../contexts/PermissionsContext';
 
@@ -51,7 +51,7 @@ export default function PengingatLangganan({ varian = 'banner' }) {
         </div>
         <button type="button" onClick={keHarga}
           className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-lg bg-accent-primary px-3 py-1.5 text-xs font-semibold text-white hover:brightness-110">
-          <Sparkles size={13} /> {st.jenis === 'tunggakan' ? 'Bayar sekarang' : 'Upgrade'}
+          <ArrowUpRight size={13} /> {st.jenis === 'tunggakan' ? 'Bayar sekarang' : 'Upgrade'}
         </button>
       </div>
     );
@@ -75,7 +75,7 @@ export default function PengingatLangganan({ varian = 'banner' }) {
       className={`flex flex-col gap-3 rounded-xl border px-4 py-3 sm:flex-row sm:items-center ${peringatan
         ? 'border-amber-500/30 bg-amber-500/10'
         : 'border-accent-primary/20 bg-accent-primary/5'}`}>
-      <Sparkles size={18} className={`hidden flex-none sm:block ${peringatan ? 'text-amber-700 dark:text-amber-400' : 'text-accent-primary'}`} />
+      <Crown size={18} className={`hidden flex-none sm:block ${peringatan ? 'text-amber-700 dark:text-amber-400' : 'text-accent-primary'}`} />
       <p className="min-w-0 flex-1 text-sm text-text-primary">
         <span className="font-semibold">{judul}</span> <span className="text-text-muted">{isi}</span>
       </p>

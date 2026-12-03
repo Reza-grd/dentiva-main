@@ -223,8 +223,8 @@ const AdminDashboard = () => {
                     label="Total Pasien"
                     value={(stats?.totalPatients || 0).toLocaleString('id-ID')}
                     icon={Users}
-                    iconBg="bg-indigo-50"
-                    iconColor="text-indigo-600"
+                    iconBg="bg-[var(--color-accent)]/10"
+                    iconColor="text-[var(--color-accent)]"
                     loading={loadingStats}
                   />
                   <KpiCard

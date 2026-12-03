@@ -121,7 +121,7 @@ export default function NotifikasiLonceng() {
     if (!clinicId) return undefined;
     const berhenti = notifikasiService.pantau(clinicId, (n) => {
       muat();
-      if (n.pengirim_id !== userId) addToast(`🔔 ${n.judul}`, 'info');
+      if (n.pengirim_id !== userId) addToast(n.judul, 'info');
     });
     const t = setInterval(muat, 120_000);
     return () => { berhenti(); clearInterval(t); };

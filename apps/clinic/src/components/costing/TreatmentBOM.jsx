@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { FileSpreadsheet, Search, Plus, Trash2, CheckCircle, AlertCircle } from 'lucide-react';
 import LoadingSpinner from '../common/LoadingSpinner';
+import ConfirmDialog from '../common/ConfirmDialog';
 import { costingService } from '../../services/costingService';
 import { inventoryService } from '../../services/inventoryService';
 import { treatmentService } from '../../services/treatmentService';
@@ -17,6 +18,7 @@ const TreatmentBOM = () => {
   
   const [bomItems, setBomItems] = useState([]);
   const [bomLoading, setBomLoading] = useState(false);
+  const [deleteTargetId, setDeleteTargetId] = useState(null);
   
   const [showAddModal, setShowAddModal] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -90,9 +92,13 @@ const TreatmentBOM = () => {
     setSaving(false);
   };
 
-  const handleDeleteBOM = async (id) => {
-    if (!confirm('Hapus bahan ini dari resep perawatan?')) return;
-    const res = await costingService.deleteTreatmentMaterial(id);
+  const handleDeleteBOM = (id) => {
+    setDeleteTargetId(id);
+  };
+
+  const confirmDeleteBOM = async () => {
+    if (!deleteTargetId) return;
+    const res = await costingService.deleteTreatmentMaterial(deleteTargetId);
     if (res.success) {
       setSuccess('Bahan dihapus dari resep');
       loadBOM(selectedTreatment.id);
@@ -321,6 +327,16 @@ const TreatmentBOM = () => {
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        isOpen={Boolean(deleteTargetId)}
+        onClose={() => setDeleteTargetId(null)}
+        onConfirm={confirmDeleteBOM}
+        title="Hapus Bahan dari Resep?"
+        message="Hapus bahan ini dari resep perawatan?"
+        confirmText="Ya, Hapus"
+        type="danger"
+      />
     </div>
   );
 };

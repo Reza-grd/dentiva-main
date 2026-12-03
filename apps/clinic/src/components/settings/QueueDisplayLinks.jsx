@@ -3,6 +3,7 @@ import { Monitor, Copy, Check, Trash2, ExternalLink, ShieldCheck } from 'lucide-
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, Button, Badge, Input } from '@dentiva/ui';
 import { supabase } from '../../services/supabase';
 import { useToast } from '../common/ToastNotification';
+import ConfirmDialog from '../common/ConfirmDialog';
 import { PUBLIC_APP_URL, openExternal } from '../../utils/platform';
 
 const formatDateTime = (iso) =>
@@ -23,6 +24,7 @@ export default function QueueDisplayLinks() {
   const [creating, setCreating] = useState(false);
   const [newLink, setNewLink] = useState(null); // { url, label } — hanya ditampilkan sekali
   const [copied, setCopied] = useState(false);
+  const [revokeTarget, setRevokeTarget] = useState(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -53,9 +55,13 @@ export default function QueueDisplayLinks() {
     load();
   };
 
-  const revoke = async (link) => {
-    if (!window.confirm(`Cabut tautan "${link.label}"? Layar yang memakai tautan ini akan berhenti menampilkan antrean.`)) return;
-    const { error } = await supabase.rpc('revoke_queue_display_link', { p_id: link.id });
+  const revoke = (link) => {
+    setRevokeTarget(link);
+  };
+
+  const executeRevoke = async () => {
+    if (!revokeTarget) return;
+    const { error } = await supabase.rpc('revoke_queue_display_link', { p_id: revokeTarget.id });
     if (error) {
       toast.error(error.message);
       return;
@@ -163,6 +169,16 @@ export default function QueueDisplayLinks() {
           )}
         </CardContent>
       </Card>
+
+      <ConfirmDialog
+        isOpen={Boolean(revokeTarget)}
+        onClose={() => setRevokeTarget(null)}
+        onConfirm={executeRevoke}
+        title="Cabut Tautan Layar Antrean?"
+        message={`Cabut tautan "${revokeTarget?.label || ''}"? Layar yang memakai tautan ini akan berhenti menampilkan antrean.`}
+        confirmText="Ya, Cabut"
+        type="danger"
+      />
     </div>
   );
 }

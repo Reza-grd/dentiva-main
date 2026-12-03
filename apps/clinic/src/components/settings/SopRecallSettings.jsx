@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, Search, Sparkles, Save, RotateCcw } from 'lucide-react';
+import { AlertTriangle, Search, ListChecks, Save, RotateCcw } from 'lucide-react';
 import { Button } from '@dentiva/ui';
 import { supabase } from '../../services/supabase';
 import { recallService } from '../../services/recallService';
@@ -99,7 +99,7 @@ export default function SopRecallSettings() {
           <input aria-label="Cari perawatan" placeholder="Cari perawatan" value={cari} onChange={(e) => setCari(e.target.value)} className={`${inputCls} w-full pl-9 py-2`} />
         </div>
         <Button size="sm" variant="outline" className="gap-1" onClick={isiOtomatis} disabled={mengisi}>
-          <Sparkles size={14} /> {mengisi ? 'Mengisi…' : `Isi SOP bawaan${tanpaSop ? ` (${tanpaSop} belum diatur)` : ''}`}
+          <ListChecks size={14} /> {mengisi ? 'Mengisi…' : `Isi SOP bawaan${tanpaSop ? ` (${tanpaSop} belum diatur)` : ''}`}
         </Button>
       </div>
 

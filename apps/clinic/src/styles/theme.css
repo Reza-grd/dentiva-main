@@ -10,8 +10,8 @@
   --color-text: #0F172A;
   --color-muted: #64748B;
   
-  --color-accent: #6D28D9; /* Violet-700 */
-  --color-accent-secondary: #4F46E5; /* Indigo-600 */
+  --color-accent: #3F5E96; /* Navy Merek */
+  --color-accent-secondary: #141E30; /* Navy Gelap */
   
   /* Semantic Tokens */
   --color-info: #3B82F6;
@@ -39,8 +39,8 @@
   --color-text: #F8FAFC;
   --color-muted: #94A3B8;
   
-  --color-accent: #6D28D9;
-  --color-accent-secondary: #4F46E5;
+  --color-accent: #3F5E96;
+  --color-accent-secondary: #141E30;
   
   /* Semantic Tokens - Adjusted for dark mode contrast */
   --color-info: #60A5FA;

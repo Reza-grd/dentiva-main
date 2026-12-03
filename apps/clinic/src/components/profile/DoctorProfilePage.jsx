@@ -4,7 +4,7 @@ import { useToast } from '../common/ToastNotification';
 import LoadingSpinner from '../common/LoadingSpinner';
 import { supabase } from '../../services/supabase';
 import { formatDoctorName } from '../../utils/dateUtils';
-import { Phone, Shield, Save, Camera, FileText, Briefcase, Sparkles, Loader, Calendar } from 'lucide-react';
+import { Phone, Shield, Save, Camera, FileText, Briefcase, Loader, Calendar } from 'lucide-react';
 import { satusehatService } from '../../services/satusehatService';
 import PengaturanAkun from './PengaturanAkun';
 
@@ -265,7 +265,7 @@ const DoctorProfilePage = () => {
           {/* Quick Stats / Bio View */}
           <div className="glass-panel p-6 rounded-2xl space-y-4">
             <h4 className="font-semibold text-gray-900 dark:text-white flex items-center gap-2 text-sm text-gray-500">
-              <Sparkles size={16} className="text-[var(--color-accent)]" />
+              <FileText size={16} className="text-[var(--color-accent)]" />
               Biografi Singkat
             </h4>
             <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed italic">

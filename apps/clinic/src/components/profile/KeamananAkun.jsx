@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Laptop, Loader2, LogOut, ShieldCheck, ShieldOff, Smartphone } from 'lucide-react';
 import { supabase } from '../../services/supabase';
 import { useToast } from '../common/ToastNotification';
+import ConfirmDialog from '../common/ConfirmDialog';
 
 const kotak = 'rounded-xl border border-border bg-card';
 const waktu = (v) => (v ? new Date(v).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '-');
@@ -20,6 +21,7 @@ function VerifikasiDuaLangkah() {
   const [kode, setKode] = useState('');
   const [proses, setProses] = useState(false);
   const [galat, setGalat] = useState('');
+  const [confirmLepas, setConfirmLepas] = useState(false);
 
   const muat = useCallback(async () => {
     const { data } = await supabase.auth.mfa.listFactors();
@@ -51,8 +53,13 @@ function VerifikasiDuaLangkah() {
     muat();
   };
 
-  const lepas = async () => {
-    if (!faktor || !window.confirm('Matikan verifikasi dua langkah? Akun hanya dilindungi password setelah ini.')) return;
+  const lepas = () => {
+    if (!faktor) return;
+    setConfirmLepas(true);
+  };
+
+  const jalankanLepas = async () => {
+    if (!faktor) return;
     setProses(true);
     const { error } = await supabase.auth.mfa.unenroll({ factorId: faktor.id });
     setProses(false);
@@ -103,6 +110,15 @@ function VerifikasiDuaLangkah() {
           {galat && <p role="alert" className="mt-2 text-sm text-red-700 dark:text-red-400">{galat}</p>}
         </div>
       </div>
+      <ConfirmDialog
+        isOpen={confirmLepas}
+        onClose={() => setConfirmLepas(false)}
+        onConfirm={jalankanLepas}
+        title="Matikan Verifikasi Dua Langkah?"
+        message="Matikan verifikasi dua langkah? Akun hanya dilindungi password setelah ini."
+        confirmText="Ya, Matikan"
+        type="warning"
+      />
     </section>
   );
 }
@@ -112,14 +128,18 @@ function PerangkatMasuk() {
   const toast = useToast();
   const [sesi, setSesi] = useState({ memuat: true, data: [] });
   const [proses, setProses] = useState(false);
+  const [confirmKeluarLain, setConfirmKeluarLain] = useState(false);
   const muat = useCallback(async () => {
     const { data, error } = await supabase.rpc('sesi_saya');
     setSesi({ memuat: false, data: error ? [] : data || [], galat: error?.message });
   }, []);
   useEffect(() => { muat(); }, [muat]);
 
-  const keluarLain = async () => {
-    if (!window.confirm('Keluarkan akun ini dari semua perangkat lain?')) return;
+  const keluarLain = () => {
+    setConfirmKeluarLain(true);
+  };
+
+  const jalankanKeluarLain = async () => {
     setProses(true);
     const { data, error } = await supabase.rpc('keluar_perangkat_lain');
     setProses(false);
@@ -161,6 +181,15 @@ function PerangkatMasuk() {
           )}
         </div>
       </div>
+      <ConfirmDialog
+        isOpen={confirmKeluarLain}
+        onClose={() => setConfirmKeluarLain(false)}
+        onConfirm={jalankanKeluarLain}
+        title="Keluar dari Perangkat Lain?"
+        message="Keluarkan akun ini dari semua perangkat lain?"
+        confirmText="Ya, Keluarkan"
+        type="warning"
+      />
     </section>
   );
 }

@@ -4,6 +4,7 @@ import {
   RefreshCw, X, CheckCircle, AlertCircle, UserCheck,
 } from 'lucide-react';
 import LoadingSpinner from '../common/LoadingSpinner';
+import ConfirmDialog from '../common/ConfirmDialog';
 import {
   doctorScheduleService,
   HARI_LIST,
@@ -196,8 +197,15 @@ const DoctorSchedulePage = () => {
   };
 
   // ── Delete ────────────────────────────────────
-  const handleDelete = async (id) => {
-    if (!window.confirm('Hapus jadwal ini?')) return;
+  const [deleteTargetId, setDeleteTargetId] = useState(null);
+
+  const handleDelete = (id) => {
+    setDeleteTargetId(id);
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteTargetId) return;
+    const id = deleteTargetId;
     setDeletingId(id);
     const result = await doctorScheduleService.deleteSchedule(id);
     if (result.success) {
@@ -529,6 +537,16 @@ const DoctorSchedulePage = () => {
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        isOpen={Boolean(deleteTargetId)}
+        onClose={() => setDeleteTargetId(null)}
+        onConfirm={confirmDelete}
+        title="Hapus Jadwal?"
+        message="Hapus jadwal ini?"
+        confirmText="Ya, Hapus"
+        type="danger"
+      />
     </div>
   );
 };

@@ -3,6 +3,7 @@ import { supabase } from '../../services/supabase';
 import { Plus, Trash2, Edit, Save, X } from 'lucide-react';
 import { useToast } from '../common/ToastNotification';
 import LoadingSpinner from '../common/LoadingSpinner';
+import ConfirmDialog from '../common/ConfirmDialog';
 
 const SoapTemplates = () => {
   const [templates, setTemplates] = useState([]);
@@ -11,6 +12,7 @@ const SoapTemplates = () => {
   const [formData, setFormData] = useState({ treatment_type: '', keluhan: '', pemeriksaan_fisik: '', diagnosa: '', terapi: '' });
   const [isAdding, setIsAdding] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const toast = useToast();
 
   useEffect(() => {
@@ -94,10 +96,14 @@ const SoapTemplates = () => {
     }
   };
 
-  const handleDelete = async (id, type) => {
-    if (!window.confirm(`Yakin ingin menghapus template SOAP untuk "${type}"?`)) return;
+  const handleDelete = (id, type) => {
+    setDeleteTarget({ id, type });
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
     try {
-      const { error } = await supabase.from('soap_templates').delete().eq('id', id);
+      const { error } = await supabase.from('soap_templates').delete().eq('id', deleteTarget.id);
       if (error) throw error;
       toast.success('Template berhasil dihapus');
       await loadTemplates();
@@ -232,6 +238,16 @@ const SoapTemplates = () => {
           </div>
         )}
       </div>
+
+      <ConfirmDialog
+        isOpen={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={confirmDelete}
+        title="Hapus Template SOAP?"
+        message={`Yakin ingin menghapus template SOAP untuk "${deleteTarget?.type || ''}"?`}
+        confirmText="Ya, Hapus"
+        type="danger"
+      />
     </div>
   );
 };

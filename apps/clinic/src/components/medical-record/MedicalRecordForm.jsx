@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import logger from '../../utils/logger';
 import LoadingSpinner from '../common/LoadingSpinner';
 import ConfirmDialog from '../common/ConfirmDialog';
+import InputDialog from '../common/InputDialog';
 import { useToast } from '../common/ToastNotification';
 import { useAuth } from '../../contexts/AuthContext';
 import { patientService } from '../../services/patientService';
@@ -73,6 +74,7 @@ const MedicalRecordForm = () => {
   const [saving, setSaving] = useState(false);
   const [patient, setPatient] = useState(null);
   const [confirmDialog, setConfirmDialog] = useState({ isOpen: false, action: null, data: null });
+  const [inputDialog, setInputDialog] = useState({ isOpen: false, action: null, data: null });
   const [showReferralModal, setShowReferralModal] = useState(false);
   const [versionModal, setVersionModal] = useState({ isOpen: false, visitId: null, versions: [], loading: false });
   const [selectedVersion, setSelectedVersion] = useState(null);
@@ -443,14 +445,12 @@ const MedicalRecordForm = () => {
     }
   };
 
-  const handleRestoreVersion = async (versionNumber) => {
+  const handleRestoreVersion = (versionNumber) => {
     // Permenkes 24/2022: perubahan rekam medis harus disertai alasan (tercatat di versi baru).
-    const reason = window.prompt(`Alasan memulihkan rekam medis ke versi #${versionNumber}:`);
-    if (reason === null) return;
-    if (reason.trim().length < 5) {
-      toast.error('Alasan minimal 5 karakter.');
-      return;
-    }
+    setInputDialog({ isOpen: true, action: 'restoreVersion', data: versionNumber });
+  };
+
+  const executeRestoreVersion = async (versionNumber, reason) => {
     try {
       setSaving(true);
       const { error } = await supabase.rpc('restore_emr_version', {
@@ -517,42 +517,41 @@ const MedicalRecordForm = () => {
   const applySoapTemplate = (visitId, templateId) => {
     const template = soapTemplates.find(t => t.id === templateId);
     if (!template) return;
-    
-    if (window.confirm(`Ganti isi SOAP dengan template "${template.treatment_type}"? (Isi yang ada akan tertimpa)`)) {
-      setVisits(visits.map(v => {
-        if (v.id === visitId) {
-          return {
-            ...v,
-            keluhan: template.keluhan || '',
-            pemeriksaan_fisik: template.pemeriksaan_fisik || '',
-            diagnosa: template.diagnosa || '',
-            terapi: template.terapi || ''
-          };
-        }
-        return v;
-      }));
-      toast.success('Template berhasil diterapkan');
+    setConfirmDialog({ isOpen: true, action: 'applySoapTemplate', data: { visitId, template } });
+  };
+
+  const handleConfirmApplySoapTemplate = ({ visitId, template }) => {
+    setVisits(visits.map(v => {
+      if (v.id === visitId) {
+        return {
+          ...v,
+          keluhan: template.keluhan || '',
+          pemeriksaan_fisik: template.pemeriksaan_fisik || '',
+          diagnosa: template.diagnosa || '',
+          terapi: template.terapi || ''
+        };
+      }
+      return v;
+    }));
+    toast.success('Template berhasil diterapkan');
+  };
+
+  const handleToggleLock = (visitId, currentLockStatus) => {
+    if (!currentLockStatus) {
+      setConfirmDialog({ isOpen: true, action: 'lockVisit', data: visitId });
+    } else {
+      setInputDialog({ isOpen: true, action: 'unlockVisit', data: visitId });
     }
   };
 
-  const handleToggleLock = async (visitId, currentLockStatus) => {
-    let reason = '';
-    if (!currentLockStatus) {
-      if (!window.confirm('Apakah Anda yakin ingin mengunci catatan ini? Catatan yang dikunci akan menjadi read-only.')) return;
-    } else {
-      reason = window.prompt('Alasan membuka kunci rekam medis (minimal 5 karakter):')?.trim();
-      if (!reason) return;
-      if (reason.length < 5) { toast.error('Alasan minimal 5 karakter'); return; }
-    }
-    
+  const executeToggleLock = async (visitId, nextLockStatus, reason = '') => {
     setSaving(true);
-    const { success, error } = await visitService.toggleLockVisit(visitId, !currentLockStatus, reason);
+    const { success, error } = await visitService.toggleLockVisit(visitId, nextLockStatus, reason);
     setSaving(false);
-    
+
     if (success) {
-      toast.success(currentLockStatus ? 'Kunci dibuka' : 'Catatan dikunci');
-      // Update local state
-      setVisits(visits.map(v => v.id === visitId ? { ...v, is_locked: !currentLockStatus } : v));
+      toast.success(nextLockStatus ? 'Catatan dikunci' : 'Kunci dibuka');
+      setVisits(visits.map(v => v.id === visitId ? { ...v, is_locked: nextLockStatus } : v));
     } else {
       toast.error('Gagal merubah status kunci: ' + error);
     }
@@ -1311,7 +1310,7 @@ const MedicalRecordForm = () => {
                     <div className="bg-gray-50/50 dark:bg-gray-800/20 p-4 rounded-2xl border border-gray-100 dark:border-gray-800 space-y-3">
                       <h5 className="text-sm font-semibold text-gray-800 dark:text-gray-200 flex justify-between items-center">
                         <span>Calculus Score</span>
-                        <span className="text-xs bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400 px-2 py-0.5 rounded-full font-mono">CI: {getOhisCalculation(ohisSubscores).ci}</span>
+                        <span className="text-xs bg-[var(--color-accent)]/10 text-[var(--color-accent)] px-2 py-0.5 rounded-full font-mono">CI: {getOhisCalculation(ohisSubscores).ci}</span>
                       </h5>
                       <div className="grid grid-cols-6 gap-2">
                         {['16', '11', '26', '46', '31', '36'].map(tooth => (
@@ -1810,7 +1809,66 @@ const MedicalRecordForm = () => {
       )}
 
       {/* Confirm Dialog */}
-      <ConfirmDialog isOpen={confirmDialog.isOpen} onClose={() => setConfirmDialog({ isOpen: false, action: null, data: null })} onConfirm={() => { if (confirmDialog.action === 'clearTooth') handleConfirmClearTooth(); else if (confirmDialog.action === 'deleteVisit') handleConfirmDeleteVisit(); setConfirmDialog({ isOpen: false, action: null, data: null }); }} title={confirmDialog.action === 'clearTooth' ? 'Hapus Kondisi Gigi?' : 'Hapus Kunjungan?'} message={confirmDialog.action === 'clearTooth' ? `Apakah Anda yakin ingin menghapus kondisi gigi ${confirmDialog.data}?` : 'Apakah Anda yakin ingin menghapus catatan kunjungan ini?'} confirmText="Ya, Hapus" type="danger"/>
+      <ConfirmDialog
+        isOpen={confirmDialog.isOpen}
+        onClose={() => setConfirmDialog({ isOpen: false, action: null, data: null })}
+        onConfirm={() => {
+          if (confirmDialog.action === 'clearTooth') handleConfirmClearTooth();
+          else if (confirmDialog.action === 'deleteVisit') handleConfirmDeleteVisit();
+          else if (confirmDialog.action === 'applySoapTemplate') handleConfirmApplySoapTemplate(confirmDialog.data);
+          else if (confirmDialog.action === 'lockVisit') executeToggleLock(confirmDialog.data, true, '');
+        }}
+        title={
+          confirmDialog.action === 'clearTooth' ? 'Hapus Kondisi Gigi?' :
+          confirmDialog.action === 'applySoapTemplate' ? 'Terapkan Template SOAP?' :
+          confirmDialog.action === 'lockVisit' ? 'Kunci Catatan Rekam Medis?' :
+          'Hapus Kunjungan?'
+        }
+        message={
+          confirmDialog.action === 'clearTooth' ? `Apakah Anda yakin ingin menghapus kondisi gigi ${confirmDialog.data}?` :
+          confirmDialog.action === 'applySoapTemplate' ? `Ganti isi SOAP dengan template "${confirmDialog.data?.template?.treatment_type || ''}"? Isi yang ada saat ini akan tertimpa.` :
+          confirmDialog.action === 'lockVisit' ? 'Apakah Anda yakin ingin mengunci catatan ini? Catatan yang dikunci akan menjadi read-only.' :
+          'Apakah Anda yakin ingin menghapus catatan kunjungan ini?'
+        }
+        confirmText={
+          confirmDialog.action === 'applySoapTemplate' ? 'Ya, Terapkan' :
+          confirmDialog.action === 'lockVisit' ? 'Ya, Kunci' :
+          'Ya, Hapus'
+        }
+        type={
+          confirmDialog.action === 'applySoapTemplate' || confirmDialog.action === 'lockVisit'
+            ? 'warning'
+            : 'danger'
+        }
+      />
+
+      {/* Input Dialog (Alasan Pemulihan Versi / Buka Kunci RM) */}
+      <InputDialog
+        isOpen={inputDialog.isOpen}
+        onClose={() => setInputDialog({ isOpen: false, action: null, data: null })}
+        onConfirm={(reason) => {
+          if (inputDialog.action === 'restoreVersion') {
+            executeRestoreVersion(inputDialog.data, reason);
+          } else if (inputDialog.action === 'unlockVisit') {
+            executeToggleLock(inputDialog.data, false, reason);
+          }
+        }}
+        title={
+          inputDialog.action === 'restoreVersion'
+            ? `Pulihkan Rekam Medis ke Versi #${inputDialog.data}`
+            : 'Buka Kunci Rekam Medis'
+        }
+        message={
+          inputDialog.action === 'restoreVersion'
+            ? 'Sesuai Permenkes 24/2022, pemulihan versi rekam medis harus disertai alasan (minimal 5 karakter).'
+            : 'Masukkan alasan membuka kunci rekam medis (minimal 5 karakter).'
+        }
+        placeholder="Tulis alasan perubahan (minimal 5 karakter)..."
+        confirmText={inputDialog.action === 'restoreVersion' ? 'Pulihkan Versi' : 'Buka Kunci'}
+        required
+        minLength={5}
+        type="warning"
+      />
 
       {/* Referral Letter Modal */}
       <ReferralLetterModal 

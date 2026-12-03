@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { Plus, Pencil, Trash2, CheckCircle, AlertCircle, Calendar as CalendarIcon, Save } from 'lucide-react';
 import LoadingSpinner from '../common/LoadingSpinner';
+import ConfirmDialog from '../common/ConfirmDialog';
 import { costingService } from '../../services/costingService';
 
 const OverheadCosts = () => {
   const [costs, setCosts] = useState([]);
   const [target, setTarget] = useState(null);
+  const [deleteTargetId, setDeleteTargetId] = useState(null);
   
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -100,9 +102,13 @@ const OverheadCosts = () => {
     setSaving(false);
   };
 
-  const handleDeleteCost = async (id) => {
-    if (!confirm('Yakin ingin menghapus biaya ini?')) return;
-    const res = await costingService.deleteOverheadCost(id);
+  const handleDeleteCost = (id) => {
+    setDeleteTargetId(id);
+  };
+
+  const confirmDeleteCost = async () => {
+    if (!deleteTargetId) return;
+    const res = await costingService.deleteOverheadCost(deleteTargetId);
     if (res.success) {
       setSuccess('Biaya berhasil dihapus');
       loadData();
@@ -401,6 +407,16 @@ const OverheadCosts = () => {
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        isOpen={Boolean(deleteTargetId)}
+        onClose={() => setDeleteTargetId(null)}
+        onConfirm={confirmDeleteCost}
+        title="Hapus Biaya Operasional?"
+        message="Yakin ingin menghapus biaya ini?"
+        confirmText="Ya, Hapus"
+        type="danger"
+      />
     </div>
   );
 };

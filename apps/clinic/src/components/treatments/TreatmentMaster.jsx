@@ -2,6 +2,7 @@ import { useToast } from '../common/ToastNotification';
 import React, { useState, useEffect } from 'react';
 import { Plus, Edit2, Trash2, Search, Package } from 'lucide-react';
 import LoadingSpinner from '../common/LoadingSpinner';
+import ConfirmDialog from '../common/ConfirmDialog';
 import { treatmentService } from '../../services/treatmentService';
 import ICD9CMPicker from '../common/ICD9CMPicker';
 import { TREATMENT_TEMPLATES } from '../../data/treatmentTemplates';
@@ -72,8 +73,13 @@ const TreatmentMaster = () => {
   };
 
   const [importing, setImporting] = useState(false);
-  const handleImportTemplates = async () => {
-    if (!window.confirm(`Impor ${TREATMENT_TEMPLATES.length} tarif standar? Kode yang sudah ada tidak diubah. Harga hanya contoh — sesuaikan setelah impor.`)) return;
+  const [confirmAction, setConfirmAction] = useState(null); // { type: 'import' } | { type: 'delete', id }
+
+  const handleImportTemplates = () => {
+    setConfirmAction({ type: 'import' });
+  };
+
+  const executeImportTemplates = async () => {
     setImporting(true);
     const res = await treatmentService.importTemplates(TREATMENT_TEMPLATES, treatments.map(t => t.kode_treatment));
     setImporting(false);
@@ -98,9 +104,11 @@ const TreatmentMaster = () => {
     setShowModal(true);
   };
 
-  const handleDelete = async (id) => {
-    if (!confirm('Yakin ingin menghapus treatment ini?')) return;
-    
+  const handleDelete = (id) => {
+    setConfirmAction({ type: 'delete', id });
+  };
+
+  const executeDelete = async (id) => {
     const { success } = await treatmentService.deleteTreatment(id);
     if (success) {
       toast.success('Treatment berhasil dihapus!');
@@ -397,6 +405,23 @@ const TreatmentMaster = () => {
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        isOpen={Boolean(confirmAction)}
+        onClose={() => setConfirmAction(null)}
+        onConfirm={() => {
+          if (confirmAction?.type === 'import') executeImportTemplates();
+          else if (confirmAction?.type === 'delete') executeDelete(confirmAction.id);
+        }}
+        title={confirmAction?.type === 'import' ? 'Impor Tarif Standar?' : 'Hapus Treatment?'}
+        message={
+          confirmAction?.type === 'import'
+            ? `Impor ${TREATMENT_TEMPLATES.length} tarif standar? Kode yang sudah ada tidak diubah. Harga hanya contoh — sesuaikan setelah impor.`
+            : 'Yakin ingin menghapus treatment ini?'
+        }
+        confirmText={confirmAction?.type === 'import' ? 'Ya, Impor' : 'Ya, Hapus'}
+        type={confirmAction?.type === 'import' ? 'info' : 'danger'}
+      />
     </div>
   );
 };
