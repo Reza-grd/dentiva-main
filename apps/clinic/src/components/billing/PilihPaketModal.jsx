@@ -5,7 +5,7 @@ import { supabase } from '../../services/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { usePermission } from '../../contexts/PermissionsContext';
 import { statusPengingat } from './PengingatLangganan';
-import { sudahTur, akunBaru } from '../tour/EiraTour';
+import { sudahTur, akunBaru } from '../tour/eiraTourState';
 
 const rupiah = (n) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(n || 0);
 const tanpaBatas = (n) => Number(n) >= 9999;

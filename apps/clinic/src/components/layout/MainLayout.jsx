@@ -1,14 +1,19 @@
-import React, { useState } from 'react';
+import React, { lazy, Suspense, useState } from 'react';
+import { Outlet, useLocation } from 'react-router-dom';
 import Sidebar from '../common/Sidebar';
 import TopBar from './TopBar';
 import BottomNav from '../common/BottomNav';
 import AnnouncementBanner from './AnnouncementBanner';
-import DentiGuideWidget from '../ai/DentiGuideWidget';
-import EiraTour from '../tour/EiraTour';
-import PilihPaketModal from '../billing/PilihPaketModal';
+import LoadingSpinner from '../common/LoadingSpinner';
+import PageTransition from '../common/PageTransition';
+
+const DentiGuideWidget = lazy(() => import('../ai/DentiGuideWidget'));
+const EiraTour = lazy(() => import('../tour/EiraTour'));
+const PilihPaketModal = lazy(() => import('../billing/PilihPaketModal'));
 
 const MainLayout = ({ children }) => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const location = useLocation();
 
   return (
     <div className="flex h-screen overflow-hidden bg-background transition-colors duration-300">
@@ -32,7 +37,11 @@ const MainLayout = ({ children }) => {
         >
           <div className="max-w-[1400px] mx-auto w-full">
             <AnnouncementBanner />
-            {children}
+            <Suspense fallback={<LoadingSpinner />}>
+              <PageTransition key={location.pathname}>
+                {children ?? <Outlet />}
+              </PageTransition>
+            </Suspense>
           </div>
         </main>
 
@@ -41,13 +50,19 @@ const MainLayout = ({ children }) => {
       </div>
 
       {/* Eira Pemandu: pendamping mengambang untuk semua peran (otak lokal, tanpa kuota AI) */}
-      <DentiGuideWidget />
+      <Suspense fallback={null}>
+        <DentiGuideWidget />
+      </Suspense>
 
       {/* Tur pengenalan bersama Eira untuk pengguna baru (bisa diulang dari menu profil) */}
-      <EiraTour />
+      <Suspense fallback={null}>
+        <EiraTour />
+      </Suspense>
 
       {/* Popup pilihan paket untuk Manajer Klinik yang masih uji coba / menunggak (sekali per login) */}
-      <PilihPaketModal />
+      <Suspense fallback={null}>
+        <PilihPaketModal />
+      </Suspense>
     </div>
   );
 };

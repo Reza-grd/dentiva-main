@@ -6,10 +6,10 @@ import DentiMascot, { useDentiDirector, DENTI_DURATIONS } from '../mascot/DentiM
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../services/supabase';
 import { miniMarkdown } from '../../utils/miniMarkdown';
-import { smallTalk } from '../../utils/dentiMood';
 import { getGreeting } from '../../utils/dateUtils';
 import { namaPanggilan } from '../../utils/stringUtils';
-import { TUR_VERSI, PERAN_LABEL, PEMBUKA, LANJUTAN, langkahUntuk, babUntuk } from './tourSteps';
+import { TUR_VERSI, TUR_EVENT, mulaiTur, sudahTur, akunBaru } from './eiraTourState';
+import { PERAN_LABEL, PEMBUKA, LANJUTAN, langkahUntuk, babUntuk } from './tourSteps';
 import './eira-tour.css';
 
 /**
@@ -19,12 +19,8 @@ import './eira-tour.css';
  * - Di setiap langkah pengguna bisa bertanya langsung ke Eira (otak lokal, tanpa kuota AI).
  * Status disimpan di user_metadata akun (ikut ke perangkat lain) dan localStorage (langsung berlaku).
  */
-export const TUR_EVENT = 'dentiva:tur';
-export const mulaiTur = () => window.dispatchEvent(new CustomEvent(TUR_EVENT));
+export { TUR_EVENT, mulaiTur, sudahTur, akunBaru };
 
-const HARI_BARU = 30;
-// Setiap rute memasang tata letaknya sendiri, jadi tur ini ikut terpasang ulang saat pindah halaman.
-// Posisi tur disimpan per tab agar langkah berikutnya berlanjut di halaman baru.
 const KUNCI_JALAN = 'dentiva-tur-jalan';
 const bacaJalan = (uid) => {
   try {
@@ -33,15 +29,6 @@ const bacaJalan = (uid) => {
   } catch { return null; }
 };
 const kunciLokal = (id) => `dentiva-tur-v${TUR_VERSI}:${id}`;
-export const sudahTur = (user) => {
-  if (!user) return true;
-  if ((user.user_metadata?.tur_dentiva?.v || 0) >= TUR_VERSI) return true;
-  try { return Boolean(localStorage.getItem(kunciLokal(user.id))); } catch { return false; }
-};
-export const akunBaru = (user) => {
-  const dibuat = Date.parse(user?.created_at || '');
-  return Number.isFinite(dibuat) && Date.now() - dibuat < HARI_BARU * 864e5;
-};
 const Md = ({ text, className = '' }) => (
   <div className={`eira-tur__md ${className}`} dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(miniMarkdown(text)) }} />
 );
@@ -219,12 +206,13 @@ export default function EiraTour() {
   }, [fase, tutup, lanjut, kembali]);
 
   const bukaHalaman = (aksi) => { tutup('dijeda'); navigate(aksi.to); };
-  const tanya = (teks) => {
+  const tanya = async (teks) => {
     const q = String(teks ?? pertanyaan).trim().slice(0, 300);
     if (!q) return;
     setPertanyaan('');
     // "ya" / "boleh" setelah Eira menawarkan halaman → buka halaman itu (tur dijeda)
     if (jawaban?.aksi && /^(ya|iya|ya boleh|boleh|oke|ok|buka|silakan|mau)[.!]*$/i.test(q)) { bukaHalaman(jawaban.aksi); return; }
+    const { smallTalk } = await import('../../utils/dentiMood');
     const r = smallTalk(q, { name: nama, greeting: getGreeting(), seed: i, now: new Date(), role: peran });
     eira.play(r ? 'nod' : 'listen', 1800);
     const aksi = ['navigate', 'offer'].includes(r?.action?.type) ? r.action : null;
