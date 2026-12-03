@@ -6,7 +6,7 @@ import { cashierShiftService } from '../../services/cashierShiftService';
 import { supabase } from '../../services/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../common/ToastNotification';
-import { getGreeting, formatDateFull, formatRupiah } from '../../utils/dateUtils';
+import { getGreeting, formatDateFull, formatRupiah, formatLocalISO } from '../../utils/dateUtils';
 import {
   UserPlus, DollarSign, Calendar, AlertCircle, CheckCircle,
   Clock, RefreshCw, Activity, ArrowRight, Users, Wallet,
@@ -48,9 +48,31 @@ const StatCard = ({ label, value, valueColor, loading, subtitle, trend, trendLab
   <StandarStat label={label} value={value} hint={subtitle} tone={nadaDari(valueColor)} loading={loading} trend={trend} trendLabel={trendLabel} />
 );
 
+export function buildReceptionistLast7DaysSeries(visits = [], baseDate = new Date()) {
+  const counts = new Map();
+  for (const v of visits || []) {
+    if (!v || v.status === 'cancelled' || !v.tanggal_kunjungan) continue;
+    const key = String(v.tanggal_kunjungan).slice(0, 10);
+    counts.set(key, (counts.get(key) || 0) + 1);
+  }
+  const series = [];
+  for (let offset = 6; offset >= 0; offset -= 1) {
+    const d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() - offset);
+    const iso = formatLocalISO(d);
+    series.push({
+      tanggal: iso,
+      day: d.toLocaleDateString('id-ID', { weekday: 'short' }),
+      label: d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }),
+      kunjungan: counts.get(iso) || 0,
+    });
+  }
+  return series;
+}
+
 // ─── MAIN ─────────────────────────────────────────────────────────────────────
 const ReceptionistDashboard = () => {
   const [todayVisits, setTodayVisits] = useState([]);
+  const [weeklyVisits, setWeeklyVisits] = useState([]);
   const [pendingPayments, setPendingPayments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [cashierModalOpen, setCashierModalOpen] = useState(false);
@@ -79,12 +101,27 @@ const ReceptionistDashboard = () => {
 
   const loadDashboardData = useCallback(async () => {
     setLoading(true);
-    const [visitsResult, paymentsResult, shiftsResult] = await Promise.all([
+    const now = new Date();
+    const start7 = formatLocalISO(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6));
+    const endToday = formatLocalISO(now);
+
+    const [visitsResult, weekResult, paymentsResult, shiftsResult] = await Promise.all([
       visitService.getTodayVisits(),
+      visitService.getAllVisitsWithPayments({
+        dateFrom: start7,
+        dateTo: endToday,
+        page: 1,
+        limit: 200,
+      }),
       paymentService.getPendingPayments(),
       cashierShiftService.getShifts({ limit: 5 }),
     ]);
     if (visitsResult.success) setTodayVisits(visitsResult.data || []);
+    if (weekResult.success) {
+      setWeeklyVisits(weekResult.data || []);
+    } else {
+      setWeeklyVisits([]);
+    }
     if (paymentsResult.success) setPendingPayments(paymentsResult.data || []);
     if (shiftsResult.success && Array.isArray(shiftsResult.data)) {
       setHasOpenShift(shiftsResult.data.some((s) => s.status === 'buka'));
@@ -113,11 +150,8 @@ const ReceptionistDashboard = () => {
   const belumBayar = pendingPayments.length;
   const totalPending = pendingPayments.reduce((s, p) => s + parseFloat(p.total_bayar || 0), 0);
 
-  // Mini bar chart — 7 hari (placeholder from available data)
-  const weekData = Array.from({ length: 7 }, (_, i) => ({
-    day: ['Sen','Sel','Rab','Kam','Jum','Sab','Min'][i],
-    kunjungan: i === 6 ? todayVisits.length : 0,
-  }));
+  const weekData = buildReceptionistLast7DaysSeries(weeklyVisits);
+  const total7Hari = weekData.reduce((sum, item) => sum + item.kunjungan, 0);
 
   return (
     <Routes>
@@ -171,9 +205,9 @@ const ReceptionistDashboard = () => {
               label="Antrean Hari Ini"
               value={todayVisits.length}
               icon={Calendar}
-              iconBg="bg-indigo-50"
-              iconColor="text-indigo-600"
-              valueColor="text-indigo-600"
+              iconBg="bg-[var(--color-accent)]/10"
+              iconColor="text-[var(--color-accent)]"
+              valueColor="text-[var(--color-accent)]"
               loading={loading}
             />
             <StatCard
@@ -383,33 +417,38 @@ const ReceptionistDashboard = () => {
 
             {/* Quick stats + mini bar + quick actions */}
             <div className="space-y-4">
-              {/* Mini chart */}
-              <Card>
-                <CardHeader className="py-4">
-                  <div className="flex items-center gap-2">
-                    <Activity size={16} className="text-[var(--color-accent)]" />
-                    <CardTitle className="font-semibold text-gray-900 dark:text-gray-100 text-sm">Kunjungan Minggu Ini</CardTitle>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                <ResponsiveContainer width="100%" height={70}>
-                  <BarChart data={weekData} margin={{ top: 0, right: 0, left: -30, bottom: 0 }}>
-                    <Bar dataKey="kunjungan" fill="var(--color-accent)" radius={[4, 4, 0, 0]} maxBarSize={24} />
-                    <XAxis dataKey="day" tick={{ fill: '#9ca3af', fontSize: 10, fontFamily: 'Onest, sans-serif' }} tickLine={false} axisLine={false} />
-                    <YAxis hide />
-                    <Tooltip
-                      content={({ active, payload, label }) =>
-                        active && payload?.length ? (
-                          <div className="bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-lg shadow px-2 py-1 text-xs">
-                            <span className="font-semibold">{label}: </span>{payload[0].value} kunjungan
-                          </div>
-                        ) : null
-                      }
-                    />
-                  </BarChart>
-                </ResponsiveContainer>
-                </CardContent>
-              </Card>
+              {/* Mini chart — hanya tampil bila ada data kunjungan nyata dalam 7 hari terakhir */}
+              {!loading && total7Hari > 0 && (
+                <Card>
+                  <CardHeader className="py-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <Activity size={16} className="text-[var(--color-accent)]" />
+                        <CardTitle className="font-semibold text-gray-900 dark:text-gray-100 text-sm">Kunjungan 7 Hari Terakhir</CardTitle>
+                      </div>
+                      <span className="text-xs font-medium text-gray-500 dark:text-gray-400">{total7Hari} kunjungan</span>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                  <ResponsiveContainer width="100%" height={70}>
+                    <BarChart data={weekData} margin={{ top: 0, right: 0, left: -30, bottom: 0 }}>
+                      <Bar dataKey="kunjungan" fill="var(--color-accent)" radius={[4, 4, 0, 0]} maxBarSize={24} />
+                      <XAxis dataKey="day" tick={{ fill: '#9ca3af', fontSize: 10, fontFamily: 'Onest, sans-serif' }} tickLine={false} axisLine={false} />
+                      <YAxis hide allowDecimals={false} />
+                      <Tooltip
+                        content={({ active, payload }) =>
+                          active && payload?.length ? (
+                            <div className="bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-lg shadow px-2 py-1 text-xs">
+                              <span className="font-semibold">{payload[0].payload.label}: </span>{payload[0].value} kunjungan
+                            </div>
+                          ) : null
+                        }
+                      />
+                    </BarChart>
+                  </ResponsiveContainer>
+                  </CardContent>
+                </Card>
+              )}
 
               {/* Widget Cicilan Jatuh Tempo 7 Hari (B3-5) */}
               <DueInstallmentsWidget />
