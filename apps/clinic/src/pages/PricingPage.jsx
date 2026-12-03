@@ -16,7 +16,7 @@ import { Button } from "@dentiva/ui";
 import { Badge } from "@dentiva/ui";
 import { Tabs, TabsList, TabsTrigger } from "@dentiva/ui";
 import { SkeletonCard } from "@dentiva/ui";
-import { Check, ShieldCheck, Zap, Sparkles, HelpCircle } from "lucide-react";
+import { Check, ShieldCheck, CreditCard, HelpCircle } from "lucide-react";
 import { useClinicSettingsOptional } from "../contexts/ClinicSettingsContext";
 import { mulaiCheckout } from "../services/checkoutService";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -116,13 +116,13 @@ export default function PricingPage() {
       {/* Header section */}
       <div className="text-center space-y-3">
         <Badge variant="accent" className="px-3 py-1">
-          <Sparkles className="w-3.5 h-3.5 mr-1 inline" /> Dentiva SaaS Subscription
+          <CreditCard className="w-3.5 h-3.5 mr-1 inline" /> Paket Langganan
         </Badge>
         <h1 className="text-3xl md:text-4xl font-medium tracking-tight text-gray-900 dark:text-gray-100">
           Pilih Paket Terbaik untuk Klinik Anda
         </h1>
         <p className="text-sm md:text-base text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
-          Tingkatkan operasional klinik gigi Anda dengan AI Copilot, otomatisasi WhatsApp, dan laporan keuangan komprehensif.
+          Rekam medis, kasir, stok, laporan keuangan, dan pengingat WhatsApp dalam satu aplikasi.
         </p>
 
         {/* Billing cycle toggle */}
@@ -268,7 +268,7 @@ export default function PricingPage() {
           <ShieldCheck className="w-8 h-8 text-[var(--color-accent)] flex-shrink-0" />
           <div>
             <div className="font-semibold text-gray-900 dark:text-gray-200">Pembayaran Aman via Midtrans Snap</div>
-            <div>Mendukung QRIS, Transfer Bank BCA/Mandiri/BRI, E-Wallet, & Kartu Kredit.</div>
+            <div>Pembayaran lewat Midtrans: Virtual Account bank dan e-wallet yang tersedia di halaman pembayaran.</div>
           </div>
         </div>
         <div className="flex items-center gap-2 font-medium">

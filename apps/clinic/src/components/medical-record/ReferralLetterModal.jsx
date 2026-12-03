@@ -3,10 +3,23 @@ import { X, Printer, FileText } from 'lucide-react';
 import { patientService } from '../../services/patientService';
 import { useToast } from '../common/ToastNotification';
 import { formatDoctorName } from '../../utils/dateUtils';
+import { useClinicSettingsOptional } from '../../contexts/ClinicSettingsContext';
+
+/** Ambil info klinik dari ClinicSettingsContext tanpa alamat/kota statis palsu. */
+export function buildReferralClinicInfo(settings = {}) {
+  return {
+    nama: (settings?.clinic_name || '').trim() || 'Dentiva Dental Clinic',
+    alamat: (settings?.clinic_address || '').trim(),
+    phone: (settings?.clinic_phone || '').trim(),
+    kota: (settings?.clinic_city || '').trim(),
+  };
+}
 
 const ReferralLetterModal = ({ isOpen, onClose, patient, userProfile }) => {
   const toast = useToast();
-  
+  const clinicSettings = useClinicSettingsOptional()?.settings;
+  const clinicInfo = buildReferralClinicInfo(clinicSettings);
+
   const [formData, setFormData] = useState({
     referral_number: '',
     to_doctor: '',
@@ -16,7 +29,7 @@ const ReferralLetterModal = ({ isOpen, onClose, patient, userProfile }) => {
     physical_exam: '',
     diagnosis: '',
     therapy: '',
-    place: 'Tg. Morawa',
+    place: clinicInfo.kota,
     date: new Date().toISOString().split('T')[0]
   });
 
@@ -28,10 +41,10 @@ const ReferralLetterModal = ({ isOpen, onClose, patient, userProfile }) => {
       setFormData(prev => ({
         ...prev,
         date: new Date().toISOString().split('T')[0], // reset date to today
-        place: 'Tg. Morawa' // default clinic location
+        place: prev.place || clinicInfo.kota
       }));
     }
-  }, [isOpen]);
+  }, [isOpen, clinicInfo.kota]);
 
   if (!isOpen) return null;
 
@@ -119,9 +132,9 @@ const ReferralLetterModal = ({ isOpen, onClose, patient, userProfile }) => {
             
             {/* PRINT HEADER: Only visible when printing */}
             <div className="hidden print:block mb-8 border-b-2 border-gray-900 pb-4">
-              <h1 className="text-2xl font-medium text-center uppercase tracking-widest">Dentiva Clinic</h1>
-              <p className="text-center text-sm">Jl. Raya Tg. Morawa No. 123, Sumatera Utara</p>
-              <p className="text-center text-sm">Telp: (061) 1234567 | Web: www.Dentiva.com</p>
+              <h1 className="text-2xl font-medium text-center uppercase tracking-widest">{clinicInfo.nama}</h1>
+              {clinicInfo.alamat && <p className="text-center text-sm">{clinicInfo.alamat}</p>}
+              {clinicInfo.phone && <p className="text-center text-sm">Telp: {clinicInfo.phone}</p>}
             </div>
 
             {/* Title */}
@@ -247,6 +260,7 @@ const ReferralLetterModal = ({ isOpen, onClose, patient, userProfile }) => {
                 <div className="flex gap-1 mb-8">
                   <input 
                     type="text" 
+                    placeholder="Kota"
                     className="w-32 border-b border-gray-300 text-right outline-none bg-transparent print:border-none"
                     value={formData.place}
                     onChange={e => setFormData({...formData, place: e.target.value})}
