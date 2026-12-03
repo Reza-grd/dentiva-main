@@ -7,7 +7,7 @@ import NotifikasiLonceng from './NotifikasiLonceng';
 import { supabase } from '../../services/supabase';
 import { formatDoctorName } from '../../utils/dateUtils';
 import GlobalSearch from './GlobalSearch';
-import { mulaiTur } from '../tour/EiraTour';
+import { mulaiTur } from '../tour/eiraTourState';
 import ThemeGallery from '../common/ThemeGallery';
 
 // Nama halaman untuk breadcrumb: awalan alamat terpanjang yang cocok (juga halaman detail seperti /pasien/:id).

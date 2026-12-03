@@ -13,7 +13,7 @@
  *   pose   : gerakan Eira; tanya: contoh pertanyaan yang dijawab Eira di langkah itu
  * Bila elemen tidak ditemukan (mis. di ponsel), kartu tampil di tengah tanpa sorotan.
  */
-export const TUR_VERSI = 2;
+export { TUR_VERSI } from './eiraTourState';
 
 const menu = (path) => `[data-tur="${path}"]`;
 const EIRA = '.denti-widget__launch';

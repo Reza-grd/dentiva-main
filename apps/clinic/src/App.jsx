@@ -1,6 +1,5 @@
 import React, { lazy, Suspense } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
-import { AnimatePresence } from 'framer-motion';
 import { useAuth, isPendingSignup } from './contexts/AuthContext';
 import LoginPage from './components/auth/LoginPage';
 import SetPasswordPage from './components/auth/SetPasswordPage';
@@ -20,6 +19,7 @@ function ExternalRedirect({ to }) {
   return null;
 }
 
+const MainLayout = lazy(() => import('./components/layout/MainLayout'));
 const AdminDashboard = lazy(() => import('./components/dashboard/AdminDashboard'));
 const DoctorDashboard = lazy(() => import('./components/dashboard/DoctorDashboard'));
 const ReceptionistDashboard = lazy(() => import('./components/dashboard/ReceptionistDashboard'));
@@ -156,8 +156,7 @@ function App() {
     <ErrorBoundary>
       {DesktopUpdater && <Suspense fallback={null}><DesktopUpdater /></Suspense>}
       <Suspense fallback={<LoadingSpinner fullScreen />}>
-        <AnimatePresence mode="wait">
-          <Routes location={location} key={location.pathname}>
+        <Routes>
           {/* Layar antrean TV (tanpa login): token dibuat admin/resepsionis di menu Layar Antrean.
               /queue-display lama tanpa token menampilkan petunjuk membuat tautan. */}
           <Route path="/antrean/:token" element={<QueueDisplay />} />
@@ -165,277 +164,270 @@ function App() {
           <Route path="/booking/:slug" element={<BookingPage />} />
           {/* Halaman unduhan ada di website resmi (dentiva.id/unduh) */}
           <Route path="/unduh" element={<ExternalRedirect to={DOWNLOAD_URL} />} />
-          <Route path="/booking-requests" element={
-            <ProtectedRoute allowedRoles={['resepsionis']}>
-              <BookingRequests />
-            </ProtectedRoute>
-          } />
           <Route path="/queue-display" element={<QueueDisplay />} />
-          <Route path="/layar-antrean" element={
-            <ProtectedRoute allowedRoles={['admin', 'resepsionis']}>
-              <QueueDisplayPage />
-            </ProtectedRoute>
-          } />
 
           <Route path="/login" element={<LoginPage />} />
           <Route path="/daftar" element={user ? <Navigate to="/" replace /> : <RegisterClinicPage />} />
-          
-          <Route path="/admin/*" element={
-            <ProtectedRoute allowedRoles={['admin']}>
-              <AdminDashboard />
-            </ProtectedRoute>
-          } />
-
-          <Route path="/dokter/*" element={
-            <ProtectedRoute allowedRoles={['dokter']}>
-              <DoctorDashboard />
-            </ProtectedRoute>
-          } />
-
-          <Route path="/resepsionis/*" element={
-            <ProtectedRoute allowedRoles={['resepsionis']}>
-              <ReceptionistDashboard />
-            </ProtectedRoute>
-          } />
-
-          <Route path="/pasien" element={
-            <ProtectedRoute allowedRoles={['dokter', 'resepsionis']}>
-              <PatientList />
-            </ProtectedRoute>
-          } />
-
-          <Route path="/pasien/daftar" element={
-            <ProtectedRoute allowedRoles={['resepsionis']}>
-              <PatientRegistration />
-            </ProtectedRoute>
-          } />
-
-          <Route path="/pasien/:patientId" element={
-            <ProtectedRoute allowedRoles={['dokter', 'resepsionis']}>
-              <PatientDetail />
-            </ProtectedRoute>
-          } />
-
-          <Route path="/pasien/:patientId/kunjungan" element={
-            <ProtectedRoute allowedRoles={['dokter', 'resepsionis']}>
-              <VisitHistory />
-            </ProtectedRoute>
-          } />
-
-          <Route path="/rekam-medis/:patientId" element={
-            <ProtectedRoute allowedRoles={['dokter']}>
-              <MedicalRecordForm />
-            </ProtectedRoute>
-          } />
-
-          <Route path="/pembayaran/:visitId" element={
-            <ProtectedRoute allowedRoles={['resepsionis']}>
-              <PaymentForm />
-            </ProtectedRoute>
-          } />
-
-          <Route path="/resepsionis/pembayaran/:visitId" element={
-            <ProtectedRoute allowedRoles={['resepsionis']}>
-              <PaymentForm />
-            </ProtectedRoute>
-          } />
-
-          <Route path="/dokter/lab-gigi" element={
-            <ProtectedRoute allowedRoles={['dokter']}>
-              <DentalLabPage />
-            </ProtectedRoute>
-          } />
-
-          <Route path="/resepsionis/lab-gigi" element={
-            <ProtectedRoute allowedRoles={['resepsionis']}>
-              <DentalLabPage />
-            </ProtectedRoute>
-          } />
 
           {/* Lap. Keuangan digabung ke Laporan (tab Keuangan); alamat lama dialihkan agar bookmark tetap jalan. */}
           <Route path="/keuangan" element={<Navigate to="/admin/laporan?tab=keuangan" replace />} />
-
-
           {/* Transaksi dulu duplikat Pembayaran; alamat lama dialihkan agar bookmark tetap jalan. */}
-
-          <Route path="/admin/treatments" element={
-            <ProtectedRoute allowedRoles={['admin']}>
-              <TreatmentMaster />
-            </ProtectedRoute>
-          } />
-
-          <Route path="/admin/costing" element={
-            <ProtectedRoute allowedRoles={['admin']}>
-              <CostingDashboard />
-            </ProtectedRoute>
-          } />
-
-          <Route path="/admin/pengeluaran" element={
-            <ProtectedRoute allowedRoles={['admin']}>
-              <ExpensesPage />
-            </ProtectedRoute>
-          } />
-
-          <Route path="/admin/penggajian" element={
-            <ProtectedRoute allowedRoles={['admin']}>
-              <PayrollPage />
-            </ProtectedRoute>
-          } />
-
-          <Route path="/admin/simulator" element={
-            <ProtectedRoute allowedRoles={['admin']}>
-              <FinancialSimulatorPage />
-            </ProtectedRoute>
-          } />
-
-          <Route path="/admin/audit-klinis" element={
-            <ProtectedRoute allowedRoles={['admin']}>
-              <ClinicalAudit5RmPage />
-            </ProtectedRoute>
-          } />
-
-          <Route path="/dokter/audit-klinis" element={
-            <ProtectedRoute allowedRoles={['dokter']}>
-              <ClinicalAudit5RmPage />
-            </ProtectedRoute>
-          } />
-
-          <Route path="/dokter/slip-gaji" element={
-            <ProtectedRoute allowedRoles={['dokter']}>
-              <div className="p-4 sm:p-6 max-w-5xl mx-auto">
-                <PayrollStaffWidget />
-              </div>
-            </ProtectedRoute>
-          } />
-
-          <Route path="/resepsionis/slip-gaji" element={
-            <ProtectedRoute allowedRoles={['resepsionis']}>
-              <div className="p-4 sm:p-6 max-w-5xl mx-auto">
-                <PayrollStaffWidget />
-              </div>
-            </ProtectedRoute>
-          } />
-
-
-          <Route path="/resepsionis/recall" element={
-            <ProtectedRoute allowedRoles={['resepsionis']}>
-              <RecallPage />
-            </ProtectedRoute>
-          } />
-          <Route path="/dokter/recall" element={
-            <ProtectedRoute allowedRoles={['dokter']}>
-              <RecallPage />
-            </ProtectedRoute>
-          } />
-          <Route path="/admin/recall" element={
-            <ProtectedRoute allowedRoles={['admin']}>
-              <RecallPage />
-            </ProtectedRoute>
-          } />
-
-          <Route path="/admin/asisten-ai" element={
-            <ProtectedRoute allowedRoles={['admin']}>
-              <AiAssistantPage />
-            </ProtectedRoute>
-          } />
-
-          <Route path="/admin/laporan" element={
-            <ProtectedRoute allowedRoles={['admin']}>
-              <LaporanPage />
-            </ProtectedRoute>
-          } />
-
-          <Route path="/admin/pengaturan" element={
-            <ProtectedRoute allowedRoles={['admin']}>
-              <SettingsPage />
-            </ProtectedRoute>
-          } />
-
-          <Route path="/admin/pengguna" element={
-            <ProtectedRoute allowedRoles={['admin']}>
-              <UserManagementPage />
-            </ProtectedRoute>
-          } />
-
-          <Route path="/admin/audit-log" element={
-            <ProtectedRoute allowedRoles={['admin']}>
-              <AuditLogPage />
-            </ProtectedRoute>
-          } />
-
-          <Route path="/profil" element={
-            <ProtectedRoute>
-              <ProfilePage />
-            </ProtectedRoute>
-          } />
-
-          <Route path="/pengaturan" element={
-            <ProtectedRoute>
-              <SettingsPage />
-            </ProtectedRoute>
-          } />
-
-          <Route path="/pricing" element={
-            <ProtectedRoute>
-              <PricingPage />
-            </ProtectedRoute>
-          } />
-
-          <Route path="/admin/jadwal-dokter" element={
-            <ProtectedRoute allowedRoles={['admin']}>
-              <DoctorSchedulePage />
-            </ProtectedRoute>
-          } />
-
-
-          <Route path="/dokter/jadwal" element={
-            <ProtectedRoute allowedRoles={['dokter']}>
-              <SchedulePage />
-            </ProtectedRoute>
-          } />
-
-          <Route path="/dokter/rekam-medis" element={
-            <ProtectedRoute allowedRoles={['dokter']}>
-              <MedicalRecordList />
-            </ProtectedRoute>
-          } />
-
-          <Route path="/dokter/profil-dokter" element={
-            <ProtectedRoute allowedRoles={['dokter']}>
-              <DoctorProfilePage />
-            </ProtectedRoute>
-          } />
-
-          <Route path="/dokter/kunjungan" element={
-            <ProtectedRoute allowedRoles={['dokter']}>
-              <VisitHistory />
-            </ProtectedRoute>
-          } />
-
-          <Route path="/resepsionis/kunjungan" element={
-            <ProtectedRoute allowedRoles={['resepsionis']}>
-              <VisitHistory />
-            </ProtectedRoute>
-          } />
-
-          <Route path="/resepsionis/jadwal" element={
-            <ProtectedRoute allowedRoles={['resepsionis']}>
-              <SchedulePage />
-            </ProtectedRoute>
-          } />
-
-          <Route path="/resepsionis/pembayaran" element={
-            <ProtectedRoute allowedRoles={['resepsionis']}>
-              <PaymentList />
-            </ProtectedRoute>
-          } />
-
           <Route path="/resepsionis/transaksi" element={<Navigate to="/resepsionis/pembayaran" replace />} />
+
+          {/* Satu shell MainLayout ter-mount untuk semua rute terproteksi (tanpa teardown Sidebar/TopBar/Eira saat pindah rute) */}
+          <Route
+            element={(
+              <ProtectedRoute>
+                <Suspense fallback={<LoadingSpinner fullScreen />}>
+                  <MainLayout />
+                </Suspense>
+              </ProtectedRoute>
+            )}
+          >
+            <Route path="/booking-requests" element={
+              <ProtectedRoute allowedRoles={['resepsionis']}>
+                <BookingRequests />
+              </ProtectedRoute>
+            } />
+
+            <Route path="/layar-antrean" element={
+              <ProtectedRoute allowedRoles={['admin', 'resepsionis']}>
+                <QueueDisplayPage />
+              </ProtectedRoute>
+            } />
+
+            <Route path="/admin/*" element={
+              <ProtectedRoute allowedRoles={['admin']}>
+                <AdminDashboard />
+              </ProtectedRoute>
+            } />
+
+            <Route path="/dokter/*" element={
+              <ProtectedRoute allowedRoles={['dokter']}>
+                <DoctorDashboard />
+              </ProtectedRoute>
+            } />
+
+            <Route path="/resepsionis/*" element={
+              <ProtectedRoute allowedRoles={['resepsionis']}>
+                <ReceptionistDashboard />
+              </ProtectedRoute>
+            } />
+
+            <Route path="/pasien" element={
+              <ProtectedRoute allowedRoles={['dokter', 'resepsionis']}>
+                <PatientList />
+              </ProtectedRoute>
+            } />
+
+            <Route path="/pasien/daftar" element={
+              <ProtectedRoute allowedRoles={['resepsionis']}>
+                <PatientRegistration />
+              </ProtectedRoute>
+            } />
+
+            <Route path="/pasien/:patientId" element={
+              <ProtectedRoute allowedRoles={['dokter', 'resepsionis']}>
+                <PatientDetail />
+              </ProtectedRoute>
+            } />
+
+            <Route path="/pasien/:patientId/kunjungan" element={
+              <ProtectedRoute allowedRoles={['dokter', 'resepsionis']}>
+                <VisitHistory />
+              </ProtectedRoute>
+            } />
+
+            <Route path="/rekam-medis/:patientId" element={
+              <ProtectedRoute allowedRoles={['dokter']}>
+                <MedicalRecordForm />
+              </ProtectedRoute>
+            } />
+
+            <Route path="/pembayaran/:visitId" element={
+              <ProtectedRoute allowedRoles={['resepsionis']}>
+                <PaymentForm />
+              </ProtectedRoute>
+            } />
+
+            <Route path="/resepsionis/pembayaran/:visitId" element={
+              <ProtectedRoute allowedRoles={['resepsionis']}>
+                <PaymentForm />
+              </ProtectedRoute>
+            } />
+
+            <Route path="/dokter/lab-gigi" element={
+              <ProtectedRoute allowedRoles={['dokter']}>
+                <DentalLabPage />
+              </ProtectedRoute>
+            } />
+
+            <Route path="/resepsionis/lab-gigi" element={
+              <ProtectedRoute allowedRoles={['resepsionis']}>
+                <DentalLabPage />
+              </ProtectedRoute>
+            } />
+
+            <Route path="/admin/treatments" element={
+              <ProtectedRoute allowedRoles={['admin']}>
+                <TreatmentMaster />
+              </ProtectedRoute>
+            } />
+
+            <Route path="/admin/costing" element={
+              <ProtectedRoute allowedRoles={['admin']}>
+                <CostingDashboard />
+              </ProtectedRoute>
+            } />
+
+            <Route path="/admin/pengeluaran" element={
+              <ProtectedRoute allowedRoles={['admin']}>
+                <ExpensesPage />
+              </ProtectedRoute>
+            } />
+
+            <Route path="/admin/penggajian" element={
+              <ProtectedRoute allowedRoles={['admin']}>
+                <PayrollPage />
+              </ProtectedRoute>
+            } />
+
+            <Route path="/admin/simulator" element={
+              <ProtectedRoute allowedRoles={['admin']}>
+                <FinancialSimulatorPage />
+              </ProtectedRoute>
+            } />
+
+            <Route path="/admin/audit-klinis" element={
+              <ProtectedRoute allowedRoles={['admin']}>
+                <ClinicalAudit5RmPage />
+              </ProtectedRoute>
+            } />
+
+            <Route path="/dokter/audit-klinis" element={
+              <ProtectedRoute allowedRoles={['dokter']}>
+                <ClinicalAudit5RmPage />
+              </ProtectedRoute>
+            } />
+
+            <Route path="/dokter/slip-gaji" element={
+              <ProtectedRoute allowedRoles={['dokter']}>
+                <div className="p-4 sm:p-6 max-w-5xl mx-auto">
+                  <PayrollStaffWidget />
+                </div>
+              </ProtectedRoute>
+            } />
+
+            <Route path="/resepsionis/slip-gaji" element={
+              <ProtectedRoute allowedRoles={['resepsionis']}>
+                <div className="p-4 sm:p-6 max-w-5xl mx-auto">
+                  <PayrollStaffWidget />
+                </div>
+              </ProtectedRoute>
+            } />
+
+            <Route path="/resepsionis/recall" element={
+              <ProtectedRoute allowedRoles={['resepsionis']}>
+                <RecallPage />
+              </ProtectedRoute>
+            } />
+            <Route path="/dokter/recall" element={
+              <ProtectedRoute allowedRoles={['dokter']}>
+                <RecallPage />
+              </ProtectedRoute>
+            } />
+            <Route path="/admin/recall" element={
+              <ProtectedRoute allowedRoles={['admin']}>
+                <RecallPage />
+              </ProtectedRoute>
+            } />
+
+            <Route path="/admin/asisten-ai" element={
+              <ProtectedRoute allowedRoles={['admin']}>
+                <AiAssistantPage />
+              </ProtectedRoute>
+            } />
+
+            <Route path="/admin/laporan" element={
+              <ProtectedRoute allowedRoles={['admin']}>
+                <LaporanPage />
+              </ProtectedRoute>
+            } />
+
+            <Route path="/admin/pengaturan" element={
+              <ProtectedRoute allowedRoles={['admin']}>
+                <SettingsPage />
+              </ProtectedRoute>
+            } />
+
+            <Route path="/admin/pengguna" element={
+              <ProtectedRoute allowedRoles={['admin']}>
+                <UserManagementPage />
+              </ProtectedRoute>
+            } />
+
+            <Route path="/admin/audit-log" element={
+              <ProtectedRoute allowedRoles={['admin']}>
+                <AuditLogPage />
+              </ProtectedRoute>
+            } />
+
+            <Route path="/profil" element={<ProfilePage />} />
+            <Route path="/pengaturan" element={<SettingsPage />} />
+            <Route path="/pricing" element={<PricingPage />} />
+
+            <Route path="/admin/jadwal-dokter" element={
+              <ProtectedRoute allowedRoles={['admin']}>
+                <DoctorSchedulePage />
+              </ProtectedRoute>
+            } />
+
+            <Route path="/dokter/jadwal" element={
+              <ProtectedRoute allowedRoles={['dokter']}>
+                <SchedulePage />
+              </ProtectedRoute>
+            } />
+
+            <Route path="/dokter/rekam-medis" element={
+              <ProtectedRoute allowedRoles={['dokter']}>
+                <MedicalRecordList />
+              </ProtectedRoute>
+            } />
+
+            <Route path="/dokter/profil-dokter" element={
+              <ProtectedRoute allowedRoles={['dokter']}>
+                <DoctorProfilePage />
+              </ProtectedRoute>
+            } />
+
+            <Route path="/dokter/kunjungan" element={
+              <ProtectedRoute allowedRoles={['dokter']}>
+                <VisitHistory />
+              </ProtectedRoute>
+            } />
+
+            <Route path="/resepsionis/kunjungan" element={
+              <ProtectedRoute allowedRoles={['resepsionis']}>
+                <VisitHistory />
+              </ProtectedRoute>
+            } />
+
+            <Route path="/resepsionis/jadwal" element={
+              <ProtectedRoute allowedRoles={['resepsionis']}>
+                <SchedulePage />
+              </ProtectedRoute>
+            } />
+
+            <Route path="/resepsionis/pembayaran" element={
+              <ProtectedRoute allowedRoles={['resepsionis']}>
+                <PaymentList />
+              </ProtectedRoute>
+            } />
+          </Route>
 
           <Route path="/" element={<Navigate to={getDefaultRoute()} replace />} />
           <Route path="*" element={<Navigate to={getDefaultRoute()} replace />} />
-          </Routes>
-        </AnimatePresence>
+        </Routes>
       </Suspense>
     </ErrorBoundary>
   );
