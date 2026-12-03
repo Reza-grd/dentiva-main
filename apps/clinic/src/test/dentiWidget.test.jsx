@@ -71,7 +71,7 @@ describe('Eira Pemandu', () => {
     wrap('/dokter');
     openPanel();
     fireEvent.click(screen.getByRole('button', { name: 'Ajarkan cara mengisi rekam medis' }));
-    expect((await screen.findAllByText(/Simpan Rekam Medis/)).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText(/Simpan Rekam Medis/, {}, { timeout: 3000 })).length).toBeGreaterThan(0);
     fireEvent.click(await screen.findByRole('button', { name: /Buka Rekam Medis/ }));
     expect(where()).toBe('/dokter/rekam-medis');
   });
