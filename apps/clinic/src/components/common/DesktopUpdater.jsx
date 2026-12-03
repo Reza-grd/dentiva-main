@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Download, RefreshCw, X, Sparkles } from 'lucide-react';
+import { Download, RefreshCw, X } from 'lucide-react';
 import './desktop-updater.css';
 
 // ─────────────────────────────────────────────
@@ -79,7 +79,7 @@ export default function DesktopUpdater() {
 
   return (
     <div className="dt-update" role="status" aria-live="polite">
-      <div className="dt-update__icon" aria-hidden="true"><Sparkles size={18} strokeWidth={1.6} /></div>
+      <div className="dt-update__icon" aria-hidden="true"><Download size={18} strokeWidth={1.6} /></div>
       <div className="dt-update__body">
         <p className="dt-update__title">Dentiva {update.version} tersedia</p>
         {phase === 'available' && (

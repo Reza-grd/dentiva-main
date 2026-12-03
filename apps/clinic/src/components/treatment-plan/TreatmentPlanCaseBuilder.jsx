@@ -26,6 +26,7 @@ import { treatmentService } from '../../services/treatmentService';
 import { consentService } from '../../services/consentService';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../common/ToastNotification';
+import ConfirmDialog from '../common/ConfirmDialog';
 
 const FDI_QUADRANTS = [
   ['18', '17', '16', '15', '14', '13', '12', '11'],
@@ -427,11 +428,9 @@ export default function TreatmentPlanCaseBuilder({
   };
 
   // --- Transisi Status Paket ---
-  const handleStatusChange = async (newStatus) => {
-    if (!isEdit) return;
-    if (newStatus === 'batal' && !window.confirm('Yakin membatalkan paket rencana perawatan ini?')) {
-      return;
-    }
+  const [confirmAction, setConfirmAction] = useState(null); // 'cancelCase' | 'deleteCase'
+
+  const executeStatusChange = async (newStatus) => {
     setSaving(true);
     const res = await treatmentPlanCaseService.updateCase(existingCase.id, { status: newStatus });
     setSaving(false);
@@ -444,9 +443,21 @@ export default function TreatmentPlanCaseBuilder({
     }
   };
 
-  const handleDeleteCase = async () => {
+  const handleStatusChange = (newStatus) => {
+    if (!isEdit) return;
+    if (newStatus === 'batal') {
+      setConfirmAction('cancelCase');
+      return;
+    }
+    executeStatusChange(newStatus);
+  };
+
+  const handleDeleteCase = () => {
     if (!isEdit || hasAnyPayment) return;
-    if (!window.confirm('Hapus paket draf ini secara permanen?')) return;
+    setConfirmAction('deleteCase');
+  };
+
+  const executeDeleteCase = async () => {
     setSaving(true);
     const res = await treatmentPlanCaseService.deleteCase(existingCase.id);
     setSaving(false);
@@ -459,6 +470,7 @@ export default function TreatmentPlanCaseBuilder({
   };
 
   return (
+    <>
     <form onSubmit={handleSubmit} className="space-y-6">
       {/* Header & Aksi Status */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-gray-200 dark:border-gray-800">
@@ -1046,5 +1058,23 @@ export default function TreatmentPlanCaseBuilder({
         </button>
       </div>
     </form>
+
+    <ConfirmDialog
+      isOpen={Boolean(confirmAction)}
+      onClose={() => setConfirmAction(null)}
+      onConfirm={() => {
+        if (confirmAction === 'cancelCase') executeStatusChange('batal');
+        else if (confirmAction === 'deleteCase') executeDeleteCase();
+      }}
+      title={confirmAction === 'deleteCase' ? 'Hapus Paket Draf?' : 'Batalkan Paket Rencana Perawatan?'}
+      message={
+        confirmAction === 'deleteCase'
+          ? 'Hapus paket draf ini secara permanen?'
+          : 'Yakin membatalkan paket rencana perawatan ini?'
+      }
+      confirmText={confirmAction === 'deleteCase' ? 'Ya, Hapus' : 'Ya, Batalkan'}
+      type="danger"
+    />
+    </>
   );
 }

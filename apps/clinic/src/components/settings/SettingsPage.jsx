@@ -1096,9 +1096,9 @@ const SettingsPage = () => {
                           <div className="text-xs text-gray-500 mt-0.5">Target ideal ≈ 1.00</div>
                         </div>
 
-                        <div className="p-4 bg-purple-50/50 dark:bg-purple-500/5 rounded-xl border border-purple-100 dark:border-purple-500/10">
-                          <div className="text-xs text-purple-600 dark:text-purple-400 font-semibold">Composition : Encounter</div>
-                          <div className="text-2xl font-semibold text-purple-700 dark:text-purple-300 mt-1">
+                        <div className="p-4 bg-[var(--color-accent)]/5 rounded-xl border border-[var(--color-accent)]/20">
+                          <div className="text-xs text-[var(--color-accent)] font-semibold">Composition : Encounter</div>
+                          <div className="text-2xl font-semibold text-[var(--color-accent)] mt-1">
                             {(() => {
                               const enc = ssOutbox.filter(i => i.resource_type === 'Encounter' && i.status === 'success').length;
                               const comp = ssOutbox.filter(i => i.resource_type === 'Composition' && i.status === 'success').length;

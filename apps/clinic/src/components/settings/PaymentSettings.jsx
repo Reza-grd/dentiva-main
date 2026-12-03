@@ -5,6 +5,7 @@ import { supabase } from '../../services/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { useClinicSettings } from '../../contexts/ClinicSettingsContext';
 import { useToast } from '../common/ToastNotification';
+import ConfirmDialog from '../common/ConfirmDialog';
 import { useQrisImage } from '../payment/QrisPanel';
 
 const MAX_BYTES = 2 * 1024 * 1024;
@@ -22,6 +23,7 @@ export default function PaymentSettings() {
   const fileRef = useRef(null);
   const [merchant, setMerchant] = useState(settings?.qris_merchant_name || '');
   const [busy, setBusy] = useState(false);
+  const [confirmRemove, setConfirmRemove] = useState(false);
 
   const upload = async (file) => {
     if (!file) return;
@@ -52,8 +54,11 @@ export default function PaymentSettings() {
     if (res.success) toast.success('Nama merchant disimpan.');
   };
 
-  const remove = async () => {
-    if (!window.confirm('Hapus QRIS klinik? Metode QRIS di kasir tidak akan menampilkan kode QR lagi.')) return;
+  const remove = () => {
+    setConfirmRemove(true);
+  };
+
+  const executeRemove = async () => {
     setBusy(true);
     const old = settings?.qris_image_path;
     const res = await updateSettings({ qris_image_path: '' });
@@ -117,6 +122,15 @@ export default function PaymentSettings() {
           </div>
         </div>
       </CardContent>
+      <ConfirmDialog
+        isOpen={confirmRemove}
+        onClose={() => setConfirmRemove(false)}
+        onConfirm={executeRemove}
+        title="Hapus QRIS Klinik?"
+        message="Hapus QRIS klinik? Metode QRIS di kasir tidak akan menampilkan kode QR lagi."
+        confirmText="Ya, Hapus"
+        type="danger"
+      />
     </Card>
   );
 }

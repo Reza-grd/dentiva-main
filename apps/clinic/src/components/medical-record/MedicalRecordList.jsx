@@ -167,7 +167,7 @@ const MedicalRecordList = () => {
         <div className="card">
           <div className="text-center">
             <p className="text-sm text-gray-600 mb-1">Terdaftar Bulan Ini</p>
-            <p className="text-xl md:text-3xl font-semibold text-purple-600">
+            <p className="text-xl md:text-3xl font-semibold text-[var(--color-accent)]">
               {filteredRecords.filter(r => {
                 const d = new Date(r.created_at);
                 const now = new Date();

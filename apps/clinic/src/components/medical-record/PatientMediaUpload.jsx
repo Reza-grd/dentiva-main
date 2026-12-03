@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Upload, X, Image as ImageIcon, FileText, Loader2, Camera, Info, ZoomIn, Columns2 } from 'lucide-react';
 import { mediaService } from '../../services/mediaService';
 import { useToast } from '../common/ToastNotification';
+import ConfirmDialog from '../common/ConfirmDialog';
 import ImageViewer from '../common/ImageViewer';
 import BeforeAfterComparator from './BeforeAfterComparator';
 import { formatLocalISO } from '../../utils/dateUtils';
@@ -47,6 +48,7 @@ const PatientMediaUpload = ({ patientId, visitId }) => {
   const [uploading, setUploading] = useState({}); // { categoryId: boolean }
   const [lightboxData, setLightboxData] = useState(null); // { images: [], index: 0 }
   const [showComparator, setShowComparator] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const [metaForm, setMetaForm] = useState({
     clinical_phase: '',
     clinical_angle: '',
@@ -144,13 +146,17 @@ const PatientMediaUpload = ({ patientId, visitId }) => {
     setUploading(prev => ({ ...prev, [categoryConfig.id]: false }));
   };
 
-  const handleDelete = async (mediaItem) => {
-    if (!window.confirm('Yakin ingin menghapus media ini?')) return;
-    
+  const handleDelete = (mediaItem) => {
+    setDeleteTarget(mediaItem);
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    const mediaItem = deleteTarget;
     // Optimistic UI update
     const previousMedia = [...media];
     setMedia(prev => prev.filter(m => m.id !== mediaItem.id));
-    
+
     const { success, error } = await mediaService.deleteMedia(mediaItem);
     if (success) {
       toast.success('Media dihapus');
@@ -436,6 +442,16 @@ const PatientMediaUpload = ({ patientId, visitId }) => {
           onClose={() => setLightboxData(null)}
         />
       )}
+
+      <ConfirmDialog
+        isOpen={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={confirmDelete}
+        title="Hapus Media?"
+        message="Yakin ingin menghapus media ini?"
+        confirmText="Ya, Hapus"
+        type="danger"
+      />
     </div>
   );
 };

@@ -186,7 +186,7 @@ const Tooth = ({ number, conditions = {}, isSelected, isBridgeTarget, onClick, o
     >
       {/* Number — above for upper jaw */}
       {upper && (
-        <span className={`font-semibold text-gray-700 mb-0.5 leading-none select-none ${primary ? 'text-xs text-indigo-600' : 'text-xs'}`}>
+        <span className={`font-semibold text-gray-700 mb-0.5 leading-none select-none ${primary ? 'text-xs text-[var(--color-accent)]' : 'text-xs'}`}>
           {number}
         </span>
       )}
@@ -290,7 +290,7 @@ const Tooth = ({ number, conditions = {}, isSelected, isBridgeTarget, onClick, o
 
       {/* Number — below for lower jaw */}
       {!upper && (
-        <span className={`font-semibold text-gray-700 mt-0.5 leading-none select-none ${primary ? 'text-xs text-indigo-600' : 'text-xs'}`}>
+        <span className={`font-semibold text-gray-700 mt-0.5 leading-none select-none ${primary ? 'text-xs text-[var(--color-accent)]' : 'text-xs'}`}>
           {number}
         </span>
       )}

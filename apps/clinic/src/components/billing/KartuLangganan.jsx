@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowUpRight, CalendarClock, Crown, RefreshCw, Sparkles } from 'lucide-react';
+import { ArrowUpRight, CalendarClock, Crown, RefreshCw } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { usePermission } from '../../contexts/PermissionsContext';
 import { statusPengingat } from './PengingatLangganan';
@@ -37,7 +37,7 @@ export default function KartuLangganan() {
     : 'Pilih paket untuk mulai berlangganan';
 
   const aksiUtama = status === 'past_due' ? { teks: 'Bayar sekarang', ikon: ArrowUpRight }
-    : status === 'trialing' ? { teks: 'Pilih paket', ikon: Sparkles }
+    : status === 'trialing' ? { teks: 'Pilih paket', ikon: ArrowUpRight }
     : tertinggi ? { teks: 'Perpanjang', ikon: RefreshCw }
     : { teks: 'Upgrade paket', ikon: ArrowUpRight };
   const IkonAksi = aksiUtama.ikon;
