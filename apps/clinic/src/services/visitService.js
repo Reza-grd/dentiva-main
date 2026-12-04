@@ -160,7 +160,7 @@ export const visitService = {
           dokter:users!dokter_id(full_name)
         `)
         .eq('tanggal_kunjungan', date)
-        // FIX Bug #6: order by jam_kunjungan (nulls last) untuk urutan slot yang benar
+        // Urutkan berdasarkan jam_kunjungan (nulls last) agar slot antrean terurut
         .order('jam_kunjungan', { ascending: true, nullsFirst: false });
 
       if (error) throw error;
@@ -298,9 +298,7 @@ export const visitService = {
       if (decryptedData && decryptedData.status === 'completed') {
         satusehatService.syncVisit(visitId)
           .then(res => {
-            if (res.success) {
-              console.log(`[SATUSEHAT] Auto-sync clinical resources for visit ${visitId} succeeded.`, res.data);
-            } else {
+            if (!res.success) {
               console.warn(`[SATUSEHAT] Auto-sync clinical resources for visit ${visitId} failed:`, res.error);
             }
           })

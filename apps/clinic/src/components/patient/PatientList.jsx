@@ -322,7 +322,7 @@ const PatientList = () => {
                         {userProfile?.role !== 'resepsionis' && (
                           <button
                             onClick={() => handleCreateSchedule(patient.id)}
-                            className="p-2 text-purple-600 hover:bg-purple-50 dark:hover:bg-purple-500/10 rounded-lg transition-colors"
+                            className="p-2 text-[var(--color-accent)] hover:bg-[var(--color-accent)]/10 rounded-lg transition-colors"
                             title="Buat Jadwal"
                           >
                             <Calendar size={18} />

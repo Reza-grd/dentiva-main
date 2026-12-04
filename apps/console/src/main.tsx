@@ -5,6 +5,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import * as Sentry from "@sentry/react";
 import { ToastProvider } from "@dentiva/ui";
 import { App } from "./App";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import { AuthProvider } from "./lib/auth";
 import { queryClient } from "./lib/query";
 import { APP_ENV } from "./lib/supabase";
@@ -44,14 +45,16 @@ if (import.meta.env.PROD && dsn) {
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <ToastProvider>
-          <AuthProvider>
-            <App />
-          </AuthProvider>
-        </ToastProvider>
-      </BrowserRouter>
-    </QueryClientProvider>
+    <ErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <BrowserRouter>
+          <ToastProvider>
+            <AuthProvider>
+              <App />
+            </AuthProvider>
+          </ToastProvider>
+        </BrowserRouter>
+      </QueryClientProvider>
+    </ErrorBoundary>
   </StrictMode>,
 );

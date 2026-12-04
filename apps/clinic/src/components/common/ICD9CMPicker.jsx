@@ -95,8 +95,8 @@ const ICD9CMPicker = ({ value = '', onChange, disabled = false, id }) => {
       {/* Selected badge OR search input */}
       {selectedEntry && !isOpen ? (
         <div className="flex items-center gap-2">
-          <div className="flex-1 flex items-center gap-2 glass-input px-3 py-2 rounded-lg text-sm bg-purple-500/5 border-purple-500/30">
-            <span className="font-mono font-semibold text-purple-600 dark:text-purple-400 text-xs shrink-0">
+          <div className="flex-1 flex items-center gap-2 glass-input px-3 py-2 rounded-lg text-sm bg-[var(--color-accent)]/5 border-[var(--color-accent)]/30">
+            <span className="font-mono font-semibold text-[var(--color-accent)] text-xs shrink-0">
               {selectedEntry.code}
             </span>
             <span className="text-gray-700 dark:text-gray-300 truncate text-xs">
@@ -121,7 +121,7 @@ const ICD9CMPicker = ({ value = '', onChange, disabled = false, id }) => {
                 setIsOpen(true);
                 setTimeout(() => inputRef.current?.focus(), 0);
               }}
-              className="p-1.5 rounded-lg text-gray-400 hover:text-purple-500 hover:bg-purple-500/10 transition-colors shrink-0"
+              className="p-1.5 rounded-lg text-gray-400 hover:text-[var(--color-accent)] hover:bg-[var(--color-accent)]/10 transition-colors shrink-0"
               title="Ubah kode ICD-9-CM"
             >
               <Search size={14} />
@@ -169,11 +169,11 @@ const ICD9CMPicker = ({ value = '', onChange, disabled = false, id }) => {
                 onMouseEnter={() => setActiveIndex(idx)}
                 className={`flex items-start gap-3 px-3 py-2.5 cursor-pointer transition-colors ${
                   idx === activeIndex
-                    ? 'bg-purple-500/10 text-purple-600 dark:text-purple-400'
+                    ? 'bg-[var(--color-accent)]/10 text-[var(--color-accent)]'
                     : 'hover:bg-gray-50 dark:hover:bg-gray-800 text-gray-800 dark:text-gray-200'
                 }`}
               >
-                <span className="font-mono font-semibold text-xs text-purple-600 dark:text-purple-400 shrink-0 mt-0.5">
+                <span className="font-mono font-semibold text-xs text-[var(--color-accent)] shrink-0 mt-0.5">
                   {entry.code}
                 </span>
                 <div className="flex-1 min-w-0">

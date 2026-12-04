@@ -1,12 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { Plus, Pencil, Trash2, CheckCircle, AlertCircle, Package, Layers } from 'lucide-react';
 import LoadingSpinner from '../common/LoadingSpinner';
+import ConfirmDialog from '../common/ConfirmDialog';
+import { useToast } from '../common/ToastNotification';
 import { inventoryService } from '../../services/inventoryService';
 import { supabase } from '../../services/supabase';
 import KfaPicker from './KfaPicker';
 
 const MasterBahan = () => {
+  const toast = useToast();
   const [materials, setMaterials] = useState([]);
+  const [deleteTargetId, setDeleteTargetId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
@@ -91,9 +95,13 @@ const MasterBahan = () => {
     else setSuccess('Master bahan berhasil disimpan');
   };
 
-  const handleDelete = async (id) => {
-    if (!confirm('Yakin ingin menghapus master bahan ini? Data tidak bisa dihapus jika sudah memiliki riwayat stok.')) return;
-    const res = await inventoryService.deleteMasterBahan(id);
+  const handleDelete = (id) => {
+    setDeleteTargetId(id);
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteTargetId) return;
+    const res = await inventoryService.deleteMasterBahan(deleteTargetId);
     if (res.success) {
       setSuccess('Bahan berhasil dihapus');
       loadData();
@@ -151,7 +159,7 @@ const MasterBahan = () => {
     if (res.success) {
       setBatches(res.data);
     } else {
-      alert(res.error);
+      toast.error(res.error || 'Gagal memuat riwayat batch bahan');
     }
     setBatchLoading(false);
   };
@@ -406,6 +414,16 @@ const MasterBahan = () => {
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        isOpen={Boolean(deleteTargetId)}
+        onClose={() => setDeleteTargetId(null)}
+        onConfirm={confirmDelete}
+        title="Hapus Master Bahan?"
+        message="Yakin ingin menghapus master bahan ini? Data tidak bisa dihapus jika sudah memiliki riwayat stok."
+        confirmText="Ya, Hapus"
+        type="danger"
+      />
     </div>
   );
 };

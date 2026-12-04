@@ -1,10 +1,9 @@
 import React, { forwardRef } from "react";
 import { cva, type VariantProps } from "class-variance-authority";
-import { motion, type HTMLMotionProps } from "framer-motion";
 import { cn } from "./cn";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center rounded-lg font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex items-center justify-center rounded-lg font-medium transition-[color,background-color,border-color,opacity,transform] duration-150 hover:scale-[1.02] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 disabled:hover:scale-100 disabled:active:scale-100",
   {
     variants: {
       variant: {
@@ -30,7 +29,7 @@ const buttonVariants = cva(
 );
 
 export interface ButtonProps
-  extends Omit<HTMLMotionProps<"button">, "children">,
+  extends React.ButtonHTMLAttributes<HTMLButtonElement>,
     VariantProps<typeof buttonVariants> {
   isLoading?: boolean;
   children?: React.ReactNode;
@@ -47,13 +46,11 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(({
   ...props
 }, ref) => {
   return (
-    <motion.button
+    <button
       ref={ref}
       type={type}
       disabled={disabled || isLoading}
-      className={cn(buttonVariants({ variant, size, className: className as string | undefined }))}
-      whileHover={disabled || isLoading ? {} : { scale: 1.02 }}
-      whileTap={disabled || isLoading ? {} : { scale: 0.98 }}
+      className={cn(buttonVariants({ variant, size, className }))}
       {...props}
     >
       {isLoading && (
@@ -69,7 +66,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(({
         </svg>
       )}
       {children}
-    </motion.button>
+    </button>
   );
 });
 

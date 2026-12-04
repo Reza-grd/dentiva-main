@@ -1,10 +1,8 @@
 import React from 'react';
-import { Navigate } from 'react-router-dom';
+import { Navigate, Outlet } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import LoadingSpinner from '../common/LoadingSpinner';
 import AccessDenied from './AccessDenied';
-
-import MainLayout from '../layout/MainLayout';
 
 const ProtectedRoute = ({ children, allowedRoles = [] }) => {
   const { user, userProfile, loading } = useAuth();
@@ -22,11 +20,7 @@ const ProtectedRoute = ({ children, allowedRoles = [] }) => {
     return <AccessDenied />;
   }
 
-  return (
-    <MainLayout>
-      {children}
-    </MainLayout>
-  );
+  return children ?? <Outlet />;
 };
 
 export default ProtectedRoute;

@@ -162,9 +162,9 @@ const DoctorDashboard = () => {
                     label="Pasien Hari Ini"
                     value={todayVisits.length}
                     icon={Users}
-                    iconBg="bg-indigo-50"
-                    iconColor="text-indigo-600"
-                    valueColor="text-indigo-600"
+                    iconBg="bg-[var(--color-accent)]/10"
+                    iconColor="text-[var(--color-accent)]"
+                    valueColor="text-[var(--color-accent)]"
                     loading={loading}
                   />
                   <StatCard

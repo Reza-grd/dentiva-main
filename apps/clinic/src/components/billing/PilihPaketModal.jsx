@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Check, Sparkles, X } from 'lucide-react';
+import { Check, Crown, X } from 'lucide-react';
 import { supabase } from '../../services/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { usePermission } from '../../contexts/PermissionsContext';
 import { statusPengingat } from './PengingatLangganan';
-import { sudahTur, akunBaru } from '../tour/EiraTour';
+import { sudahTur, akunBaru } from '../tour/eiraTourState';
 
 const rupiah = (n) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(n || 0);
 const tanpaBatas = (n) => Number(n) >= 9999;
@@ -82,7 +82,7 @@ export default function PilihPaketModal() {
 
         <div className="px-5 pb-2 pt-7 text-center sm:px-8">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-primary/10 px-3 py-1 text-xs font-semibold text-accent-primary">
-            <Sparkles size={13} /> {judul}
+            <Crown size={13} /> {judul}
           </span>
           <h2 id="judul-pilih-paket" className="mt-3 text-2xl font-semibold tracking-tight text-text-primary">Pilih paket untuk klinik Anda</h2>
           <p className="mx-auto mt-1.5 max-w-xl text-sm text-text-muted">

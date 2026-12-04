@@ -26,6 +26,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useClinicSettings } from '../../contexts/ClinicSettingsContext';
 import { useToast } from '../common/ToastNotification';
 import LoadingSpinner from '../common/LoadingSpinner';
+import ConfirmDialog from '../common/ConfirmDialog';
 
 const formatRupiah = (n) => `Rp ${Math.round(Number(n) || 0).toLocaleString('id-ID')}`;
 
@@ -57,8 +58,8 @@ const FILTER_TABS = [
 const STATUS_BADGE = {
   draft: 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300',
   dikirim: 'bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300',
-  dikerjakan: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300',
-  try_in: 'bg-purple-50 text-purple-700 dark:bg-purple-500/15 dark:text-purple-300',
+  dikerjakan: 'bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300',
+  try_in: 'bg-[var(--color-accent)]/10 text-[var(--color-accent)]',
   revisi: 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300',
   diterima: 'bg-teal-50 text-teal-700 dark:bg-teal-500/15 dark:text-teal-300',
   terpasang: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300',
@@ -84,6 +85,7 @@ export default function DentalLabPage() {
   const [updatingStatus, setUpdatingStatus] = useState(false);
   const [expandedLogId, setExpandedLogId] = useState(null);
   const [logsByOrder, setLogsByOrder] = useState({});
+  const [deleteDraftTarget, setDeleteDraftTarget] = useState(null);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -155,9 +157,13 @@ export default function DentalLabPage() {
     executeStatusChange(order, targetStatus, null);
   };
 
-  const handleDeleteDraft = async (order) => {
-    if (!window.confirm(`Hapus draf order ${order.order_number}?`)) return;
-    const res = await dentalLabService.deleteOrder(order.id);
+  const handleDeleteDraft = (order) => {
+    setDeleteDraftTarget(order);
+  };
+
+  const confirmDeleteDraft = async () => {
+    if (!deleteDraftTarget) return;
+    const res = await dentalLabService.deleteOrder(deleteDraftTarget.id);
     if (res.success) {
       toast.success('Order draf dihapus');
       await loadData();
@@ -503,6 +509,16 @@ export default function DentalLabPage() {
           </form>
         </div>
       )}
+
+      <ConfirmDialog
+        isOpen={Boolean(deleteDraftTarget)}
+        onClose={() => setDeleteDraftTarget(null)}
+        onConfirm={confirmDeleteDraft}
+        title="Hapus Draf Order Lab?"
+        message={`Hapus draf order ${deleteDraftTarget?.order_number || ''}?`}
+        confirmText="Ya, Hapus"
+        type="danger"
+      />
     </div>
   );
 }

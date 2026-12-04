@@ -7,6 +7,7 @@ import { encryptionService } from '../../services/encryptionService';
 import { useAuth } from '../../contexts/AuthContext';
 import { useClinicSettings } from '../../contexts/ClinicSettingsContext';
 import { useToast } from '../common/ToastNotification';
+import InputDialog from '../common/InputDialog';
 
 const STATUS = {
   pending: { label: 'Menunggu', variant: 'warning' },
@@ -32,6 +33,7 @@ export default function BookingRequests() {
   const [status, setStatus] = useState('pending');
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [rejectTarget, setRejectTarget] = useState(null);
   const canHandle = ['admin', 'resepsionis'].includes(userProfile?.role);
 
   const load = useCallback(async () => {
@@ -59,11 +61,7 @@ export default function BookingRequests() {
     load();
   }, [load]);
 
-  const setRowStatus = async (row, next) => {
-    let note = null;
-    if (next === 'rejected') {
-      note = window.prompt('Alasan penolakan (opsional, untuk catatan internal):') ?? null;
-    }
+  const executeSetRowStatus = async (row, next, note = null) => {
     const { error } = await supabase
       .from('booking_requests')
       .update({ status: next, handled_by: userProfile.id, handled_at: new Date().toISOString(), note })
@@ -71,6 +69,14 @@ export default function BookingRequests() {
     if (error) return toast.error(error.message);
     toast.success(next === 'confirmed' ? 'Booking dikonfirmasi — kabari pasien lewat WhatsApp.' : 'Booking ditolak.');
     load();
+  };
+
+  const setRowStatus = (row, next) => {
+    if (next === 'rejected') {
+      setRejectTarget(row);
+      return;
+    }
+    executeSetRowStatus(row, next, null);
   };
 
   const waLink = (row, kind) => {
@@ -145,6 +151,19 @@ export default function BookingRequests() {
           ))}
         </div>
       )}
+
+      <InputDialog
+        isOpen={Boolean(rejectTarget)}
+        onClose={() => setRejectTarget(null)}
+        onConfirm={(note) => {
+          if (rejectTarget) executeSetRowStatus(rejectTarget, 'rejected', note || null);
+        }}
+        title="Tolak Permintaan Booking"
+        message="Alasan penolakan (opsional, untuk catatan internal):"
+        placeholder="Tulis alasan penolakan (opsional)..."
+        confirmText="Tolak Booking"
+        type="danger"
+      />
     </div>
   );
 }

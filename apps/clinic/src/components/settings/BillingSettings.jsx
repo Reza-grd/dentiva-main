@@ -11,7 +11,7 @@ import {
 } from "@dentiva/ui";
 import { Button } from "@dentiva/ui";
 import { Badge } from "@dentiva/ui";
-import { CreditCard, Calendar, Users, ShieldAlert, Sparkles, CheckCircle2 } from "lucide-react";
+import { CreditCard, Calendar, Users, ShieldAlert, ArrowUpRight, CheckCircle2 } from "lucide-react";
 import RiwayatInvoice from "./RiwayatInvoice";
 import { useAuth } from "../../contexts/AuthContext";
 
@@ -140,7 +140,7 @@ export default function BillingSettings() {
             Dikelola via Midtrans Snap Payment Gateway
           </div>
           <Button variant="primary" onClick={() => navigate("/pricing")}>
-            <Sparkles className="w-4 h-4 mr-2" /> Upgrade / Ubah Paket
+            <ArrowUpRight className="w-4 h-4 mr-2" /> Upgrade / Ubah Paket
           </Button>
         </CardFooter>
       </Card>

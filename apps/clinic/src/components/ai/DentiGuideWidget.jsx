@@ -7,16 +7,36 @@ import { aiService } from '../../services/aiService';
 import { useToast } from '../common/ToastNotification';
 import DentiMascot, { useDentiDirector, DENTI_DURATIONS } from '../mascot/DentiMascot';
 import { miniMarkdown } from '../../utils/miniMarkdown';
-import { smallTalk, followUps } from '../../utils/dentiMood';
 import { chatContext } from '../../utils/dentiChatContext';
 import { pageHints } from '../../utils/dentiPageHints';
 import { getGreeting } from '../../utils/dateUtils';
 import { namaPanggilan } from '../../utils/stringUtils';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
-import { mulaiTur } from '../tour/EiraTour';
+import { mulaiTur } from '../tour/eiraTourState';
 import './ai-assistant.css';
 import './denti-widget.css';
+
+// Otak lokal Eira (dentiMood + dentiEmpatiData + dentiGuide + dentiFun) dimuat
+// dinamis saat widget dibuka atau saat pesan pertama dikirim agar tidak ikut
+// bundel awal login/dashboard.
+let moodModPromise = null;
+let moodModCache = null;
+const loadDentiMood = () => {
+  if (moodModCache) return Promise.resolve(moodModCache);
+  if (!moodModPromise) {
+    moodModPromise = import('../../utils/dentiMood')
+      .then((mod) => {
+        moodModCache = mod;
+        return mod;
+      })
+      .catch((err) => {
+        moodModPromise = null;
+        throw err;
+      });
+  }
+  return moodModPromise;
+};
 
 /**
  * Eira — pendamping mengambang di SEMUA halaman untuk semua peran.
@@ -64,6 +84,7 @@ export default function DentiGuideWidget() {
   const [typing, setTyping] = useState(false);
   const [draft, setDraft] = useState(''); // jawaban AI yang sedang mengalir
   const [ai, setAi] = useState(null); // status Asisten AI (admin): { aktif, tersedia_di_paket, kuota_bulanan, terpakai_bulan_ini }
+  const [moodMod, setMoodMod] = useState(() => moodModCache);
   const toast = useToast();
   const isAdmin = role === 'admin';
   const aiSiap = Boolean(isAdmin && ai?.aktif && ai?.tersedia_di_paket && ai.terpakai_bulan_ini < ai.kuota_bulanan);
@@ -84,6 +105,13 @@ export default function DentiGuideWidget() {
     if (!open || !isAdmin || ai) return;
     aiService.getStatus().then((r) => setAi(r.success ? r.data : { aktif: false, gagal: r.error }));
   }, [open, isAdmin, ai]);
+  // Prefetch otak lokal Eira saat panel dibuka
+  useEffect(() => {
+    if (!open || moodMod) return undefined;
+    let cancelled = false;
+    loadDentiMood().then((mod) => { if (!cancelled) setMoodMod(mod); });
+    return () => { cancelled = true; };
+  }, [open, moodMod]);
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (e) => { if (e.key === 'Escape') setOpen(false); };
@@ -119,7 +147,7 @@ export default function DentiGuideWidget() {
     }
   };
 
-  const ask = (raw) => {
+  const ask = async (raw) => {
     const text = String(raw ?? input).trim().slice(0, MAX_LEN);
     if (!text || typing) return;
     idleRef.current = Date.now();
@@ -131,8 +159,12 @@ export default function DentiGuideWidget() {
       later(() => { setOpen(false); mulaiTur(); }, 900);
       return;
     }
+    const startedAt = Date.now();
+    const mod = moodModCache || (await loadDentiMood());
+    const loadElapsed = Date.now() - startedAt;
+    if (!moodMod) setMoodMod(mod);
     const ctx = chatContext(messages);
-    const chat = smallTalk(text, { name, greeting: getGreeting(), seed: messages.length, now: new Date(), role, ...ctx });
+    const chat = mod.smallTalk(text, { name, greeting: getGreeting(), seed: messages.length, now: new Date(), role, ...ctx });
     // Tidak dikuasai otak lokal → admin dengan AI aktif dijawab Asisten AI langsung di sini
     if (!chat && aiSiap) { tanyaAi(text); return; }
     setMessages((m) => [...m, { role: 'user', content: text, local: true }]);
@@ -168,7 +200,7 @@ export default function DentiGuideWidget() {
       if (action?.type === 'forward') later(() => navigate(1), 800);
       if (action?.type === 'reload') later(() => window.location.reload(), 1000);
       if (action?.type === 'theme') theme?.setThemeMode?.(action.mode);
-    }, Math.min(500, 180 + reply.length * 1.1));
+    }, Math.max(0, Math.min(500, 180 + reply.length * 1.1) - loadElapsed));
   };
 
   const setActions = (idx, next) => setMessages((list) => list.map((m, i) => (i === idx ? { ...m, actions: next } : m)));
@@ -210,7 +242,9 @@ export default function DentiGuideWidget() {
   // Sapaan & "belum paham": saran menyesuaikan halaman yang sedang dibuka, lalu saran bawaan per peran
   const hintsNow = [...pageHints(location.pathname, 2), ...(HINTS[role] || HINTS.admin)].filter((v, i, a) => a.indexOf(v) === i).slice(0, 5);
   const chips = last?.role === 'assistant' && !typing
-    ? (['welcome', 'unknown'].includes(last.intent) ? hintsNow : (last.local && last.intent ? followUps(last.intent) : []))
+    ? (['welcome', 'unknown'].includes(last.intent)
+      ? hintsNow
+      : (last.local && last.intent && moodMod ? moodMod.followUps(last.intent) : []))
     : [];
 
   return (

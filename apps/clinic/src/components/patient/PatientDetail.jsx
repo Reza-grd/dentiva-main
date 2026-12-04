@@ -13,7 +13,7 @@ import DentalLabOrderModal from '../lab/DentalLabOrderModal';
 import { satusehatService } from '../../services/satusehatService';
 import { pdpService } from '../../services/pdpService';
 import { generatePDPAccessPDF } from '../../utils/pdpExportPdfGenerator';
-import { User, Edit, Save, X, Calendar, FileText, AlertCircle, ChevronLeft, Shield, Loader, Download, Clock, Lock, Layers, FlaskConical } from 'lucide-react';
+import { User, Edit, Save, X, Calendar, FileText, AlertCircle, AlertTriangle, ChevronLeft, Shield, Loader, Download, Clock, Lock, Layers, FlaskConical } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../common/ToastNotification';
 import { PROVINSI, getKabupatenByProvinsi, getKecamatanByKabupaten, getDesaByKecamatan } from '../../utils/wilayahIndonesia';
@@ -750,7 +750,7 @@ const PatientDetail = () => {
               </button>
               <button 
                 onClick={() => setShowScheduleModal(true)} 
-                className="w-full flex items-center justify-center gap-2 py-3 px-4 bg-purple-50 hover:bg-purple-100 dark:bg-purple-500/10 dark:hover:bg-purple-500/20 text-purple-600 dark:text-purple-400 font-semibold rounded-xl transition-all shadow-sm active:scale-95"
+                className="w-full flex items-center justify-center gap-2 py-3 px-4 bg-[var(--color-accent)]/10 hover:bg-[var(--color-accent)]/20 text-[var(--color-accent)] font-semibold rounded-xl transition-all shadow-sm active:scale-95"
               >
                 <Calendar size={18} /> Jadwalkan Kunjungan Ulang
               </button>
@@ -838,8 +838,9 @@ const PatientDetail = () => {
                 <span>{retentionInfo.retentionYears || 5} Tahun</span>
               </div>
               {retentionInfo.isExpired ? (
-                <p className="text-xs text-rose-600 dark:text-rose-400 font-medium leading-relaxed">
-                  ⚠️ Rekam medis ini telah melewati periode retensi 5 tahun (terakhir kunjungan: {retentionInfo.lastVisitDate}). Ditandai untuk review manual admin.
+                <p className="text-xs text-rose-600 dark:text-rose-400 font-medium leading-relaxed flex items-start gap-1.5">
+                  <AlertTriangle size={14} className="shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>Rekam medis ini telah melewati periode retensi 5 tahun (terakhir kunjungan: {retentionInfo.lastVisitDate}). Ditandai untuk review manual admin.</span>
                 </p>
               ) : (
                 <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
@@ -867,7 +868,7 @@ const PatientDetail = () => {
                 <button
                   type="button"
                   onClick={() => setShowPdpModal(true)}
-                  className="flex items-center justify-center gap-1.5 py-2 px-3 bg-purple-50 hover:bg-purple-100 dark:bg-purple-500/10 dark:hover:bg-purple-500/20 text-purple-700 dark:text-purple-400 font-semibold rounded-xl text-xs transition-all"
+                  className="flex items-center justify-center gap-1.5 py-2 px-3 bg-[var(--color-accent)]/10 hover:bg-[var(--color-accent)]/20 text-[var(--color-accent)] font-semibold rounded-xl text-xs transition-all"
                 >
                   <FileText size={12} /> Catat Permintaan
                 </button>
@@ -983,7 +984,7 @@ const PatientDetail = () => {
           <div className="bg-white dark:bg-gray-900 border border-gray-150 dark:border-gray-800 rounded-2xl p-6 max-w-md w-full shadow-2xl text-left">
             <div className="flex justify-between items-center mb-4 border-b border-gray-100 dark:border-gray-800 pb-3">
               <h3 className="text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2">
-                <Lock size={18} className="text-purple-500" /> Permintaan Subjek Data (UU PDP)
+                <Lock size={18} className="text-[var(--color-accent)]" /> Permintaan Subjek Data (UU PDP)
               </h3>
               <button onClick={() => setShowPdpModal(false)} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors">&times;</button>
             </div>
@@ -1028,7 +1029,7 @@ const PatientDetail = () => {
                 <button
                   type="submit"
                   disabled={submittingPdp}
-                  className="flex-1 py-2 px-4 bg-purple-600 hover:bg-purple-700 text-white font-semibold rounded-xl text-xs shadow-sm flex items-center justify-center gap-1 disabled:opacity-50"
+                  className="flex-1 py-2 px-4 bg-[var(--color-accent)] hover:bg-[var(--color-accent-secondary)] text-white font-semibold rounded-xl text-xs shadow-sm flex items-center justify-center gap-1 disabled:opacity-50"
                 >
                   {submittingPdp ? <Loader className="animate-spin" size={14} /> : 'Catat & Proses'}
                 </button>

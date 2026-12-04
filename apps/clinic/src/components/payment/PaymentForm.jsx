@@ -17,6 +17,40 @@ import CashierInstallmentPanel from '../treatment-plan/CashierInstallmentPanel';
 import { treatmentPlanCaseService } from '../../services/treatmentPlanCaseService';
 import { cashierShiftService } from '../../services/cashierShiftService';
 
+/** Normalisasi nomor gigi untuk perbandingan duplikat (trim/kosong). */
+export function normalizeToothNumber(tooth) {
+  if (tooth === null || tooth === undefined) return '';
+  return String(tooth).trim();
+}
+
+/** Cek apakah tindakan + nomor gigi yang sama sudah ada pada daftar (opsional abaikan index baris sendiri). */
+export function findDuplicateTreatment(treatments = [], treatmentId, toothNumber, excludeIndex = -1) {
+  const targetTooth = normalizeToothNumber(toothNumber);
+  return (
+    treatments.find(
+      (item, idx) =>
+        idx !== excludeIndex &&
+        item.treatment_id === treatmentId &&
+        normalizeToothNumber(item.tooth_number) === targetTooth
+    ) || null
+  );
+}
+
+/** Pesan penolakan duplikat tindakan + gigi yang sama. */
+export function formatDuplicateTreatmentMessage(toothNumber) {
+  const norm = normalizeToothNumber(toothNumber);
+  if (norm) {
+    return `Tindakan ini sudah ditambahkan untuk gigi ${norm}`;
+  }
+  return 'Tindakan ini sudah ditambahkan. Isi nomor gigi terlebih dahulu jika untuk gigi berbeda.';
+}
+
+let treatmentRowSeq = 0;
+function nextTreatmentRowKey() {
+  treatmentRowSeq += 1;
+  return `tr-${Date.now()}-${treatmentRowSeq}`;
+}
+
 /** Ambil info klinik dari ClinicSettingsContext tanpa alamat/cabang statis palsu. */
 export function buildReceiptClinicInfo(settings = {}) {
   return {
@@ -140,7 +174,8 @@ const PaymentForm = () => {
     if (visitResult.success) {
       setVisit(visitResult.data);
       if (visitResult.data.treatments && visitResult.data.treatments.length > 0) {
-        setSelectedTreatments(visitResult.data.treatments.map(vt => ({
+        setSelectedTreatments(visitResult.data.treatments.map((vt, idx) => ({
+          _rowKey: vt.id || `loaded-${idx}-${nextTreatmentRowKey()}`,
           id: vt.id,
           treatment_id: vt.treatment.id,
           nama_treatment: vt.treatment.nama_treatment,
@@ -218,40 +253,61 @@ const PaymentForm = () => {
     setLoading(false);
   };
 
-  const addTreatment = (treatment) => {
-    const exists = selectedTreatments.find(t => t.treatment_id === treatment.id);
-    if (!exists) {
-      setSelectedTreatments([...selectedTreatments, {
-        treatment_id: treatment.id,
-        nama_treatment: treatment.nama_treatment,
-        tooth_number: null,
-        quantity: 1,
-        harga_satuan: treatment.harga_dasar,
-        subtotal: treatment.harga_dasar
-      }]);
+  const addTreatment = (treatment, toothNumber = null) => {
+    const duplicate = findDuplicateTreatment(selectedTreatments, treatment.id, toothNumber);
+    if (!duplicate) {
+      setSelectedTreatments((prev) => [
+        ...prev,
+        {
+          _rowKey: nextTreatmentRowKey(),
+          treatment_id: treatment.id,
+          nama_treatment: treatment.nama_treatment,
+          tooth_number: toothNumber ?? null,
+          quantity: 1,
+          harga_satuan: treatment.harga_dasar,
+          subtotal: treatment.harga_dasar,
+        },
+      ]);
       if (formErrors.treatments) {
-        setFormErrors(prev => ({ ...prev, treatments: null }));
+        setFormErrors((prev) => ({ ...prev, treatments: null }));
       }
     } else {
-      toast.warning('Treatment ini sudah ditambahkan');
+      toast.warning(formatDuplicateTreatmentMessage(toothNumber));
     }
     setShowTreatmentSearch(false);
     setSearchTreatment('');
   };
 
   const updateTreatment = (index, field, value) => {
-    const updated = [...selectedTreatments];
-    updated[index][field] = value;
-    if (field === 'quantity' || field === 'harga_satuan') {
-      const qty = parseFloat(field === 'quantity' ? value : updated[index].quantity) || 0;
-      const harga = parseFloat(field === 'harga_satuan' ? value : updated[index].harga_satuan) || 0;
-      updated[index].subtotal = qty * harga;
+    if (field === 'tooth_number') {
+      const currentRow = selectedTreatments[index];
+      if (currentRow) {
+        const duplicate = findDuplicateTreatment(selectedTreatments, currentRow.treatment_id, value, index);
+        if (duplicate) {
+          toast.warning(formatDuplicateTreatmentMessage(value));
+          return;
+        }
+      }
     }
+    const updated = selectedTreatments.map((row, idx) => {
+      if (idx !== index) return row;
+      const nextRow = { ...row, [field]: value };
+      if (field === 'quantity' || field === 'harga_satuan') {
+        const qty = parseFloat(field === 'quantity' ? value : nextRow.quantity) || 0;
+        const harga = parseFloat(field === 'harga_satuan' ? value : nextRow.harga_satuan) || 0;
+        nextRow.subtotal = qty * harga;
+      }
+      return nextRow;
+    });
     setSelectedTreatments(updated);
   };
 
-  const removeTreatment = (index) => {
-    setSelectedTreatments(selectedTreatments.filter((_, i) => i !== index));
+  const removeTreatment = (rowKeyOrIndex) => {
+    setSelectedTreatments((prev) =>
+      prev.filter((item, idx) =>
+        typeof rowKeyOrIndex === 'string' ? item._rowKey !== rowKeyOrIndex : idx !== rowKeyOrIndex
+      )
+    );
   };
 
   const addObat = (obat) => {
@@ -303,6 +359,15 @@ const PaymentForm = () => {
 
     if (selectedTreatments.length === 0) {
       errors.treatments = 'Minimal 1 treatment harus dipilih';
+    } else {
+      for (let i = 0; i < selectedTreatments.length; i += 1) {
+        const row = selectedTreatments[i];
+        const dup = findDuplicateTreatment(selectedTreatments, row.treatment_id, row.tooth_number, i);
+        if (dup) {
+          errors.treatments = formatDuplicateTreatmentMessage(row.tooth_number);
+          break;
+        }
+      }
     }
     if (!pd.metode_pembayaran) {
       errors.metode_pembayaran = 'Metode pembayaran wajib dipilih';
@@ -342,7 +407,8 @@ const PaymentForm = () => {
 
     setSaving(true);
     try {
-      const result = await paymentService.saveVisitPayment(visitId, selectedTreatments, selectedObat, pdata);
+      const treatmentsPayload = selectedTreatments.map(({ _rowKey, ...rest }) => rest);
+      const result = await paymentService.saveVisitPayment(visitId, treatmentsPayload, selectedObat, pdata);
       if (result.success) {
         if (paymentData.status_pembayaran === 'paid') {
           toast.success('Pembayaran lunas tersimpan!');
@@ -828,7 +894,7 @@ const PaymentForm = () => {
             <h4 className="text-xs font-mono font-semibold text-gray-400 mb-3 uppercase tracking-wider">Tindakan / Perawatan</h4>
             <div className="space-y-4">
               {selectedTreatments.map((t, idx) => (
-                <div key={idx} className="font-mono text-xs">
+                <div key={t._rowKey || t.id || idx} className="font-mono text-xs">
                   <div className="flex justify-between text-gray-900 dark:text-white font-medium">
                     <span>{idx + 1}. {t.nama_treatment}</span>
                     <span>{formatCurrency(t.subtotal)}</span>
@@ -1092,7 +1158,7 @@ const PaymentForm = () => {
               </thead>
               <tbody className="divide-y divide-gray-50 dark:divide-gray-800/50">
                 {selectedTreatments.map((treatment, index) => (
-                  <tr key={index} className="hover:bg-gray-50/50 dark:hover:bg-gray-800/20 transition-colors">
+                  <tr key={treatment._rowKey || treatment.id || index} className="hover:bg-gray-50/50 dark:hover:bg-gray-800/20 transition-colors">
                     <td className="px-4 py-3 text-gray-900 dark:text-white font-medium">{treatment.nama_treatment}</td>
                     <td className="px-4 py-3">
                       <input
@@ -1132,7 +1198,7 @@ const PaymentForm = () => {
                     <td className="px-4 py-3 text-center no-print">
                       {!isLocked && (
                         <button
-                          onClick={() => removeTreatment(index)}
+                          onClick={() => removeTreatment(treatment._rowKey || index)}
                           className="text-rose-500 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-500/10 p-1.5 rounded-lg transition-colors inline-flex"
                         >
                           <Trash2 size={16} />
