@@ -2,7 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { kunciAnon } from "../_shared/kunciAnon.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.8"
 import { galatAman } from "../_shared/galatAman.ts"
-import { cekPassword } from "../_shared/aksesStaf.ts"
+import { cekPassword, klinikAktif, mfaTerpenuhi } from "../_shared/aksesStaf.ts"
 
 const ALLOWED_ORIGINS = [
   "http://localhost:3000", "http://localhost:3001", "http://localhost:5173",
@@ -70,7 +70,26 @@ serve(async (req) => {
       })
     }
 
+    // Audit 4 Des 2026: klinik harus trial/active (bukan ditangguhkan/ditutup) dan sesi lolos MFA bila dipasang,
+    // sama dengan admin-atur-password-staf.
+    if (!(await mfaTerpenuhi(supabaseUrl, kunciAnon(), authHeader))) {
+      return new Response(JSON.stringify({ error: 'Masuk ulang dengan verifikasi dua langkah untuk menambah staf.' }), {
+        status: 403,
+        headers: { ...corsHeaders(req), 'Content-Type': 'application/json' },
+      })
+    }
+
     const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey)
+
+    if (profile.clinic_id) {
+      const { data: klinik } = await supabaseAdmin.from('clinics').select('status').eq('id', profile.clinic_id).maybeSingle()
+      if (!klinikAktif(klinik?.status)) {
+        return new Response(JSON.stringify({ error: 'Klinik sedang tidak aktif. Hubungi tim Dentiva.' }), {
+          status: 403,
+          headers: { ...corsHeaders(req), 'Content-Type': 'application/json' },
+        })
+      }
+    }
 
     // SaaS Quota Enforcement: Check max_users for caller's clinic
     if (profile.clinic_id) {
@@ -195,7 +214,7 @@ serve(async (req) => {
     }])
     if (auditErr) console.error('[admin-create-user] audit:', auditErr.message)
 
-    return new Response(JSON.stringify({ success: true, user: authData.user }), {
+    return new Response(JSON.stringify({ success: true, user: { id: authData.user.id, email: authData.user.email } }), {
       status: 200,
       headers: { ...corsHeaders(req), 'Content-Type': 'application/json' },
     })

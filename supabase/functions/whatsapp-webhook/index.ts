@@ -16,7 +16,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.8"
 import { recipientHash, sendWhatsApp } from "../_shared/whatsapp.ts"
 import { autoReplyText, type ClinicContact, isOptOut, isReplyable, optOutReplyText, parseEvents, type WaInboundEvent, type WaStatusEvent } from "../_shared/waWebhook.ts"
-import { type AkunWa, bacaPerintah, keFormatWa, riwayatAktif, samarkanNomor, TEKS_KHUSUS_MANAJER, teksBantuan, teksHasilTautan, teksPilihKlinik, teksUsulan } from "../_shared/waEira.ts"
+import { type AkunWa, bacaPerintah, keFormatWa, riwayatAktif, samarkanNomor, TEKS_KHUSUS_MANAJER, buatKodeKonfirmasi, pisahkanUsulan, teksBantuan, teksHasilTautan, teksMintaKode, teksPilihKlinik, teksUsulan } from "../_shared/waEira.ts"
 
 const encoder = new TextEncoder()
 const RETENSI_HARI = 90
@@ -211,7 +211,7 @@ async function tanganiStaf(db: any, m: WaInboundEvent, senderHash: string): Prom
     return 'eira'
   }
 
-  const { data: sesi } = await db.from('wa_sesi_eira').select('user_id, riwayat, usulan_menunggu, diperbarui').eq('sender_hash', senderHash).maybeSingle()
+  const { data: sesi } = await db.from('wa_sesi_eira').select('user_id, riwayat, usulan_menunggu, kode_konfirmasi, diperbarui').eq('sender_hash', senderHash).maybeSingle()
   const simpanSesi = (isi: Record<string, unknown>) =>
     db.from('wa_sesi_eira').upsert({ sender_hash: senderHash, ...isi, diperbarui: new Date().toISOString() })
 
@@ -259,8 +259,13 @@ async function tanganiStaf(db: any, m: WaInboundEvent, senderHash: string): Prom
   const menunggu: string[] = Array.isArray(sesi?.usulan_menunggu) ? sesi.usulan_menunggu : []
   const masihBerlaku = sesi?.diperbarui && Date.now() - new Date(sesi.diperbarui).getTime() < USULAN_BERLAKU_MS
   if ((perintah.jenis === 'ya' || perintah.jenis === 'tidak') && menunggu.length && masihBerlaku) {
+    // "YA" wajib menyertakan kode 4 digit dari pesan usulan; "TIDAK" tidak perlu kode.
+    if (perintah.jenis === 'ya' && (!sesi?.kode_konfirmasi || perintah.kode !== sesi.kode_konfirmasi)) {
+      await balas(m.from, teksMintaKode(sesi?.kode_konfirmasi ?? '----'))
+      return 'eira'
+    }
     const r = await keEira({ user_id: aktif.user_id, aksi: perintah.jenis === 'ya' ? 'setujui' : 'tolak', ids: menunggu })
-    await simpanSesi({ user_id: aktif.user_id, usulan_menunggu: [] })
+    await simpanSesi({ user_id: aktif.user_id, usulan_menunggu: [], kode_konfirmasi: null })
     await balas(m.from, r.ok
       ? (perintah.jenis === 'ya' ? 'Selesai. Usulan sudah dijalankan dan tercatat di aplikasi (bisa dibatalkan dari Asisten AI).' : 'Baik, usulan dibatalkan. Tidak ada data yang berubah.')
       : `Usulan tidak dapat diproses: ${r.error}`)
@@ -276,11 +281,15 @@ async function tanganiStaf(db: any, m: WaInboundEvent, senderHash: string): Prom
   }
   const jawaban = String(r.data?.answer ?? '').trim() || 'Maaf, saya belum menemukan jawabannya. Coba ulangi dengan kalimat lain.'
   const usulan = Array.isArray(r.data?.actions) ? r.data.actions : []
-  await balas(m.from, keFormatWa(jawaban) + (usulan.length ? teksUsulan(usulan) : ''))
+  // Usulan berisiko (massal/hapus/buang) tidak bisa dijalankan dari WA; hanya sisanya yang menunggu "YA <kode>".
+  const bolehWa = pisahkanUsulan(usulan).bolehWa
+  const kode = bolehWa.length ? buatKodeKonfirmasi() : null
+  await balas(m.from, keFormatWa(jawaban) + (usulan.length ? teksUsulan(usulan, kode ?? '') : ''))
   await simpanSesi({
     user_id: aktif.user_id,
     riwayat: [...riwayat, { role: 'user', content: pertanyaan.slice(0, 1000) }, { role: 'assistant', content: jawaban.slice(0, 4000) }].slice(-20),
-    usulan_menunggu: usulan.map((u: any) => u.id).filter(Boolean),
+    usulan_menunggu: bolehWa.map((u: any) => u.id).filter(Boolean),
+    kode_konfirmasi: kode,
   })
   return 'eira'
 }

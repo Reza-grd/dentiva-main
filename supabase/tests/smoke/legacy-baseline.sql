@@ -19,7 +19,7 @@ create table auth.users (
 create table auth.sessions (id uuid primary key default gen_random_uuid(), user_id uuid,
   created_at timestamptz default now(), updated_at timestamptz default now(), refreshed_at timestamp,
   user_agent text, ip inet, aal text default 'aal1');
-create table auth.mfa_factors (id uuid primary key default gen_random_uuid(), user_id uuid, factor_type text default 'totp', status text);
+create table auth.mfa_factors (id uuid primary key default gen_random_uuid(), user_id uuid, factor_type text default 'totp', status text, created_at timestamptz not null default now(), updated_at timestamptz not null default now());
 create function auth.uid() returns uuid language sql stable as
 $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 create function auth.jwt() returns jsonb language sql stable as

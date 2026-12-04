@@ -1,5 +1,5 @@
 import { assert, assertEquals } from "https://deno.land/std@0.168.0/testing/asserts.ts";
-import { bacaPerintah, keFormatWa, riwayatAktif, samarkanNomor, teksHasilTautan, teksPilihKlinik } from "./waEira.ts";
+import { bacaPerintah, buatKodeKonfirmasi, keFormatWa, pisahkanUsulan, riwayatAktif, samarkanNomor, teksHasilTautan, teksMintaKode, teksPilihKlinik, teksUsulan } from "./waEira.ts";
 
 Deno.test("bacaPerintah: kode tautan, perintah, dan pertanyaan biasa", () => {
   assertEquals(bacaPerintah("DENTIVA 482913"), { jenis: "kode", kode: "482913" });
@@ -40,4 +40,29 @@ Deno.test("teks: hasil tautan & pilihan klinik", () => {
     { user_id: "a", clinic_id: "1", nama: "x", peran: "dokter", klinik: "Klinik A" },
     { user_id: "b", clinic_id: "2", nama: "x", peran: "admin", klinik: "Klinik B" },
   ]).includes("2. Klinik B — Manajer"));
+});
+
+Deno.test("konfirmasi WA: YA wajib dengan kode 4 digit", () => {
+  assertEquals(bacaPerintah("YA 4821"), { jenis: "ya", kode: "4821" });
+  assertEquals(bacaPerintah("setuju: 0072"), { jenis: "ya", kode: "0072" });
+  assertEquals(bacaPerintah("ya"), { jenis: "ya" });
+  assertEquals(bacaPerintah("ya 12345").jenis, "tanya");
+  for (let i = 0; i < 50; i++) assert(/^\d{4}$/.test(buatKodeKonfirmasi()));
+  assert(teksMintaKode("4821").includes("YA 4821"));
+});
+
+Deno.test("konfirmasi WA: usulan berisiko hanya lewat aplikasi", () => {
+  const usulan = [
+    { id: "1", jenis: "stok_masuk", pratinjau: { judul: "Stok masuk komposit" } },
+    { id: "2", jenis: "tindakan_harga_massal", pratinjau: { judul: "Naikkan semua tarif 10%" } },
+    { id: "3", jenis: "pengeluaran_hapus", pratinjau: { judul: "Hapus pengeluaran listrik" } },
+  ];
+  const { bolehWa, khususAplikasi } = pisahkanUsulan(usulan);
+  assertEquals(bolehWa.map((u) => u.id), ["1"]);
+  assertEquals(khususAplikasi.map((u) => u.id), ["2", "3"]);
+  const t = teksUsulan(usulan, "4821");
+  assert(t.includes("YA 4821") && t.includes("Stok masuk komposit"));
+  assert(t.includes("Hanya bisa disetujui di aplikasi") && t.includes("Naikkan semua tarif 10%"));
+  const hanyaBerisiko = teksUsulan(usulan.slice(1), "");
+  assert(!hanyaBerisiko.includes("Balas *YA"));
 });

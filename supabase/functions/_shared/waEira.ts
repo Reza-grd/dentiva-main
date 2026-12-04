@@ -8,7 +8,7 @@ export type PerintahWa =
   | { jenis: "ganti_klinik" }
   | { jenis: "pilih"; nomor: number }
   | { jenis: "putuskan" }
-  | { jenis: "ya" }
+  | { jenis: "ya"; kode?: string }
   | { jenis: "tidak" }
   | { jenis: "tanya"; teks: string };
 
@@ -23,7 +23,8 @@ export function bacaPerintah(teksMentah: string): PerintahWa {
   if (/^(ganti|pilih|pindah) klinik$|^klinik$/.test(kecil)) return { jenis: "ganti_klinik" };
   if (/^[1-9]$/.test(kecil)) return { jenis: "pilih", nomor: Number(kecil) };
   if (/^(putuskan|lepas|putus)( (wa|whatsapp|nomor|tautan))?$/.test(kecil)) return { jenis: "putuskan" };
-  if (/^(ya|iya|y|ok|oke|setuju|setujui|jalankan|lanjut)$/.test(kecil)) return { jenis: "ya" };
+  const ya = /^(ya|iya|y|ok|oke|setuju|setujui|jalankan|lanjut)(?:\s*[:#-]?\s*(\d{4}))?$/.exec(kecil);
+  if (ya) return ya[2] ? { jenis: "ya", kode: ya[2] } : { jenis: "ya" };
   if (/^(tidak|tdk|ga|gak|nggak|batal|batalkan|tolak|jangan)$/.test(kecil)) return { jenis: "tidak" };
   return { jenis: "tanya", teks };
 }
@@ -109,11 +110,45 @@ export function teksHasilTautan(r: { ok: boolean; alasan?: string; nama?: string
 export const TEKS_KHUSUS_MANAJER =
   "Eira lewat WhatsApp saat ini melayani *manajer klinik*. Untuk panduan dan tugas harian, buka Eira di aplikasi Dentiva (tombol Eira di pojok kanan bawah).";
 
-/** Ringkasan usulan Eira Agen untuk dikonfirmasi lewat balasan YA/TIDAK. */
-export function teksUsulan(usulan: { jenis?: string; pratinjau?: { judul?: string } }[]): string {
-  const daftar = usulan.slice(0, 8).map((u) => `• ${u.pratinjau?.judul ?? u.jenis ?? "Usulan"}`).join("\n");
-  return `\n\n*Menunggu persetujuan Anda:*\n${daftar}\n\nBalas *YA* untuk menjalankan atau *TIDAK* untuk membatalkan. (Berlaku 30 menit.)`;
+type UsulanWa = { id?: string; jenis?: string; pratinjau?: { judul?: string } };
+
+/**
+ * Jenis usulan yang terlalu berisiko untuk dijalankan dari WhatsApp (massal, menghapus, membuang stok,
+ * menimpa hasil hitung stok). Usulan ini hanya bisa disetujui di aplikasi Dentiva.
+ */
+export const JENIS_KHUSUS_APLIKASI = ["tindakan_harga_massal", "pengeluaran_hapus", "resep_hapus", "batch_buang", "stok_opname"];
+
+export function pisahkanUsulan<T extends UsulanWa>(usulan: T[]): { bolehWa: T[]; khususAplikasi: T[] } {
+  const khusus = (u: T) => JENIS_KHUSUS_APLIKASI.includes(String(u.jenis ?? ""));
+  return { bolehWa: usulan.filter((u) => !khusus(u)), khususAplikasi: usulan.filter(khusus) };
 }
+
+/** Kode acak 4 digit untuk konfirmasi "YA 4821" (mencegah "ya" yang tidak disengaja menjalankan usulan). */
+export function buatKodeKonfirmasi(): string {
+  const n = crypto.getRandomValues(new Uint32Array(1))[0] % 10000;
+  return String(n).padStart(4, "0");
+}
+
+const judulUsulan = (u: UsulanWa) => `• ${u.pratinjau?.judul ?? u.jenis ?? "Usulan"}`;
+
+/** Ringkasan usulan Eira Agen: yang boleh dijalankan lewat "YA <kode>", dan yang wajib lewat aplikasi. */
+export function teksUsulan(usulan: UsulanWa[], kode: string): string {
+  const { bolehWa, khususAplikasi } = pisahkanUsulan(usulan);
+  let teks = "";
+  if (bolehWa.length) {
+    teks += `\n\n*Menunggu persetujuan Anda:*\n${bolehWa.slice(0, 8).map(judulUsulan).join("\n")}` +
+      `\n\nBalas *YA ${kode}* untuk menjalankan atau *TIDAK* untuk membatalkan. (Berlaku 30 menit.)`;
+  }
+  if (khususAplikasi.length) {
+    teks += `\n\n*Hanya bisa disetujui di aplikasi Dentiva* (demi keamanan):\n${khususAplikasi.slice(0, 8).map(judulUsulan).join("\n")}` +
+      `\n\nUntuk menjalankannya, minta ulang lewat Asisten AI di aplikasi Dentiva.`;
+  }
+  return teks;
+}
+
+/** Balasan saat "YA" dikirim tanpa kode atau dengan kode yang salah. */
+export const teksMintaKode = (kode: string) =>
+  `Untuk menjalankan usulan, balas *YA ${kode}* (dengan kode). Balas *TIDAK* untuk membatalkan.`;
 
 export interface GiliranRiwayat { role: "user" | "assistant"; content: string }
 

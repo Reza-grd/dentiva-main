@@ -519,6 +519,13 @@ ok((await one(`select public.wa_tautkan('${kodeB.kode}', 'sidik-wa-b', '+62') as
 const akun = await q(`select * from public.wa_akun_pengirim('sidik-wa-b')`);
 ok(akun.length === 1 && akun[0].clinic_id === B, "nomor tertaut dikenali sebagai klinik B");
 ok((await q(`select * from public.wa_akun_pengirim('sidik-tak-dikenal')`)).length === 0, "nomor lain tidak dikenali");
+// 20261227: tautan yang dibuat sebelum MFA dipasang tidak berlaku lagi
+await db.exec(`insert into auth.mfa_factors (user_id, status, created_at, updated_at) values ('${uB}', 'verified', now() + interval '1 minute', now() + interval '1 minute')`);
+ok((await q(`select * from public.wa_akun_pengirim('sidik-wa-b')`)).length === 0, "tautan WA lama gugur setelah MFA dipasang");
+await db.exec(`update auth.mfa_factors set created_at = now() - interval '1 day', updated_at = now() - interval '1 day' where user_id = '${uB}'`);
+ok((await q(`select * from public.wa_akun_pengirim('sidik-wa-b')`)).length === 1, "tautan yang dibuat sesudah MFA tetap berlaku");
+await db.exec(`delete from auth.mfa_factors where user_id = '${uB}'`);
+ok((await one(`select count(*)::int as n from information_schema.columns where table_name = 'wa_sesi_eira' and column_name = 'kode_konfirmasi'`)).n === 1, "wa_sesi_eira punya kolom kode_konfirmasi");
 for (let i = 0; i < 5; i++) await one(`select public.wa_tautkan('11111${i}', 'sidik-penebak', '+62') as j`);
 ok((await one(`select public.wa_tautkan('999999', 'sidik-penebak', '+62') as j`)).j.alasan === "terlalu_banyak", "lebih dari 5 kode salah per jam diblokir");
 await loginAs(uB);
