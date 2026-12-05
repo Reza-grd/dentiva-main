@@ -81,11 +81,11 @@ const Toast = ({ toast, onRemove }) => {
     <div
       style={{
         background: s.bg,
-        borderRadius: 14,
+        borderRadius: '1rem',
         boxShadow: '0 8px 32px rgba(15,30,50,0.14), 0 2px 8px rgba(15,30,50,0.08)',
         overflow: 'hidden',
-        minWidth: 300,
-        maxWidth: 380,
+        minWidth: '21.429rem',
+        maxWidth: '27.143rem',
         animation: toast.exiting
           ? 'slideOutRight 0.28s ease-in both'
           : 'slideInRight 0.32s cubic-bezier(0.16,1,0.3,1) both',
@@ -93,7 +93,7 @@ const Toast = ({ toast, onRemove }) => {
       }}
     >
       {/* Main content */}
-      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '14px 16px' }}>
+      <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.857rem', padding: '1rem 1.143rem' }}>
         {/* Icon */}
         <div
           style={{
@@ -110,7 +110,7 @@ const Toast = ({ toast, onRemove }) => {
         <p
           style={{
             flex: 1,
-            fontSize: 13.5,
+            fontSize: '0.964rem',
             fontWeight: 500,
             color: '#1e293b',
             lineHeight: 1.5,
@@ -150,7 +150,7 @@ const Toast = ({ toast, onRemove }) => {
           left: 0,
           height: 3,
           background: s.bar,
-          borderRadius: '0 0 0 14px',
+          borderRadius: '0 0 0 1rem',
           opacity: 0.7,
           animation: `progress-bar ${duration}ms linear both`,
         }}
@@ -165,7 +165,7 @@ const Toast = ({ toast, onRemove }) => {
           bottom: 0,
           width: 4,
           background: s.border,
-          borderRadius: '14px 0 0 14px',
+          borderRadius: '1rem 0 0 1rem',
         }}
       />
     </div>
