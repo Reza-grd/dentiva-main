@@ -94,14 +94,14 @@ const Sidebar = ({ isOpen, onClose }) => {
       {/* Sidebar */}
       <aside
         className={`
-          flex flex-col flex-shrink-0 w-[232px] h-[100dvh] lg:h-screen
+          flex flex-col flex-shrink-0 w-[clamp(216px,16.571rem,232px)] h-[100dvh] lg:h-screen
           bg-card border-r
           border-border transition-transform duration-300 ease-in-out ${isDesktop ? '' : 'shadow-xl'}
           ${isDesktop ? 'translate-x-0 static' : (isOpen ? 'translate-x-0 fixed left-0 top-0 z-50' : '-translate-x-full fixed left-0 top-0 z-50')}
         `}
       >
         {/* Logo */}
-        <div className="h-14 lg:h-[56px] px-5 flex items-center justify-between border-b border-border">
+        <div className="h-[clamp(50px,4rem,56px)] px-4 flex items-center justify-between border-b border-border">
           <div className="flex items-center gap-3">
             <span className="h-8 w-8 shrink-0 rounded-lg bg-white p-1 ring-1 ring-black/5 flex items-center justify-center">
               <img src="/dentiva-logo.svg" alt="Dentiva Logo" className="h-full w-full object-contain" />
@@ -121,13 +121,13 @@ const Sidebar = ({ isOpen, onClose }) => {
         </div>
 
         {/* Navigation */}
-        <nav className="flex-1 px-3 py-4 space-y-4 overflow-y-auto overflow-x-hidden scrollbar-hide">
+        <nav className="flex-1 px-2.5 py-2.5 space-y-0.5 overflow-y-auto overflow-x-hidden scrollbar-hide">
           {items.map((item, idx) => {
             if (item.group) {
               return (
                 <div
                   key={`g-${idx}`}
-                  className={`px-3 mb-1.5 text-xs font-medium text-text-muted ${idx !== 0 ? 'mt-4' : ''}`}
+                  className="px-3 pb-1 text-xs font-medium text-text-muted mt-3 first:mt-0"
                 >
                   {item.group.charAt(0) + item.group.slice(1).toLowerCase()}
                 </div>
@@ -151,7 +151,7 @@ const Sidebar = ({ isOpen, onClose }) => {
                     : {}
                 }
                 className={({ isActive }) => `
-                  flex items-center gap-3 px-3 py-2 mb-0.5 rounded-lg transition-colors duration-150 group relative
+                  flex items-center gap-2.5 px-3 py-1.5 min-h-[clamp(28px,2.143rem,32px)] rounded-lg transition-colors duration-150 group relative
                   ${isActive 
                     ? 'font-semibold' 
                     : 'text-text-muted hover:bg-background hover:text-text-primary font-medium'
@@ -161,10 +161,10 @@ const Sidebar = ({ isOpen, onClose }) => {
                 {({ isActive }) => (
                   <>
                     <Icon
-                      size={20}
+                      size={18}
                       className={isActive ? 'text-white' : 'text-text-muted group-hover:text-text-primary'}
                     />
-                    <span className="text-[14px]">{item.label}</span>
+                    <span className="text-sm">{item.label}</span>
                   </>
                 )}
               </NavLink>

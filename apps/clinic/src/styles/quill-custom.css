@@ -5,7 +5,7 @@
   background-color: #f8fafc;
   border-top-left-radius: 0.375rem;
   border-top-right-radius: 0.375rem;
-  padding: 8px;
+  padding: 0.571rem;
 }
 
 .quill-custom-wrapper .ql-container.ql-snow {
@@ -17,7 +17,7 @@
 }
 
 .quill-custom-wrapper .ql-editor {
-  min-height: 120px;
+  min-height: 8.571rem;
   color: #1e293b;
 }
 
