@@ -157,21 +157,21 @@ const ReceptionistDashboard = () => {
     <Routes>
       <Route index element={
         <PageTransition>
-        <div className="max-w-6xl mx-auto space-y-6">
+        <div className="max-w-6xl mx-auto space-y-4">
 
           {/* ── Header ───────────────────────────────────────────── */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
             <div>
-              <h1 className="text-[22px] md:text-[26px] font-medium leading-tight text-text-primary">
+              <h1 className="text-[1.571rem] md:text-[1.857rem] font-medium leading-tight text-text-primary">
                 {getGreeting()}, {namaPanggilan(userProfile?.full_name) || 'Resepsionis'}
               </h1>
-              <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">{formatDateFull(new Date())}</p>
+              <p className="text-gray-500 dark:text-gray-400 text-sm mt-0.5">{formatDateFull(new Date())}</p>
             </div>
-            <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+            <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
               <button
                 type="button"
                 onClick={() => setCashierModalOpen(true)}
-                className={`flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-xl transition-colors shadow-sm ${
+                className={`flex items-center gap-2 px-3.5 py-2 min-h-[28px] text-sm font-semibold rounded-xl transition-colors shadow-sm ${
                   hasOpenShift
                     ? 'bg-amber-600 hover:bg-amber-700 text-white'
                     : 'border border-border bg-card text-text-primary hover:bg-background'
@@ -182,14 +182,14 @@ const ReceptionistDashboard = () => {
               </button>
               <button
                 onClick={() => navigate('/pasien/daftar')}
-                className="flex items-center gap-2 px-5 py-2.5 bg-[var(--color-accent)] hover:bg-[var(--color-accent-secondary)] text-white text-sm font-semibold rounded-xl transition-colors shadow-sm"
+                className="flex items-center gap-2 px-4 py-2 min-h-[28px] bg-[var(--color-accent)] hover:bg-[var(--color-accent-secondary)] text-white text-sm font-semibold rounded-xl transition-colors shadow-sm"
               >
                 <UserPlus size={15} />
                 Tambah Kunjungan
               </button>
               <button
                 onClick={loadDashboardData}
-                className="flex items-center gap-2 px-4 py-2.5 rounded-xl glass-input text-sm hover:bg-gray-100/50 dark:hover:bg-gray-800/50 transition-colors shadow-sm"
+                className="flex items-center gap-2 px-3.5 py-2 min-h-[28px] rounded-xl glass-input text-sm hover:bg-gray-100/50 dark:hover:bg-gray-800/50 transition-colors shadow-sm"
               >
                 <RefreshCw size={14} />
               </button>

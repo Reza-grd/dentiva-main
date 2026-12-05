@@ -87,16 +87,16 @@ export default function AiBriefCard({ variant = 'admin' }) {
   const judul = isStaff ? 'Tugas meja depan hari ini' : 'Catatan hari ini';
 
   return (
-    <section className="ai-brief relative overflow-hidden rounded-2xl border p-4 sm:p-7" aria-labelledby="ai-brief-title">
+    <section className="ai-brief relative overflow-hidden rounded-2xl border p-3.5 sm:px-5 sm:py-4" aria-labelledby="ai-brief-title">
       <div className="ai-brief__glow" aria-hidden="true" />
-      <div className="relative z-10 space-y-4 sm:space-y-5">
-        <header className="flex items-start justify-between gap-4">
-          <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+      <div className="relative z-10 space-y-2.5 sm:space-y-3">
+        <header className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
           <button type="button" onClick={poke} className="ai-brief__denti" aria-label="Colek Eira" title="Colek Eira">
-            <DentiMascot state={denti.state} size={68} title="Eira, asisten AI Dentiva" />
+            <DentiMascot state={denti.state} size={64} title="Eira, asisten AI Dentiva" />
           </button>
-          <div className="space-y-1.5 min-w-0">
-            <p className="ai-brief__eyebrow flex items-center gap-2">
+          <div className="space-y-0.5 min-w-0">
+            <p className="ai-brief__eyebrow flex items-center gap-1.5">
               <Sparkles size={13} /> Eira · Asisten AI
             </p>
             <h2 id="ai-brief-title" className="ai-brief__greeting">{judul}</h2>
@@ -167,9 +167,9 @@ export default function AiBriefCard({ variant = 'admin' }) {
               </button>
             )}
 
-            <div className={`space-y-4 sm:space-y-5 ${rincian ? '' : 'hidden sm:block'}`}>
+            <div className={`space-y-2.5 sm:space-y-3 ${rincian ? '' : 'hidden sm:block'}`}>
             {state.brief.poin?.length > 0 && (
-              <ul className="grid gap-3 sm:grid-cols-2">
+              <ul className="grid gap-2.5 sm:grid-cols-2">
                 {state.brief.poin.map((p, i) => {
                   const tone = TONE[p.tingkat] || TONE.perhatian;
                   const route = isStaff ? STAFF_ROUTES[p.aksi] : null;

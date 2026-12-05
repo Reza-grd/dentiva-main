@@ -167,7 +167,7 @@ export default function TreatmentPlanTab({ patientId, renderTimeline = null }) {
                         {paket.title}
                       </h3>
                       <span
-                        className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${
+                        className={`text-[max(0.786rem,10.5px)] font-semibold px-2.5 py-0.5 rounded-full border ${
                           STATUS_BADGE_STYLE[paket.status] || STATUS_BADGE_STYLE.draft
                         }`}
                       >

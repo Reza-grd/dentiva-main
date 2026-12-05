@@ -486,7 +486,7 @@ export default function AiAssistantPage() {
   const header = (
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div>
-        <h1 className="text-[22px] md:text-[26px] font-medium leading-tight text-text-primary">Eira · Asisten AI
+        <h1 className="text-[1.571rem] md:text-[1.857rem] font-medium leading-tight text-text-primary">Eira · Asisten AI
           <Badge variant="warning" className="!text-amber-800 dark:!text-amber-300">Beta</Badge></h1>
         <p className="text-sm text-gray-600 dark:text-gray-400">Tanyakan keuangan, perencanaan, dan operasional klinik dalam bahasa sehari-hari.</p>
       </div>
@@ -585,7 +585,7 @@ export default function AiAssistantPage() {
 
       <Card>
         <CardContent className="p-0">
-          <div className="min-h-[420px] max-h-[calc(100vh-330px)] overflow-y-auto p-5 space-y-5">
+          <div className="min-h-[30rem] max-h-[calc(100vh-330px)] overflow-y-auto p-5 space-y-5">
             {messages.length === 0 && (
               <div className="py-6 text-center space-y-5">
                 <div>

@@ -217,7 +217,7 @@ const ReportsPage = () => {
 
   // Angka ringkas untuk sumbu grafik: 1,2 jt · 850 rb
   const ringkas = (v) => (v >= 1e6 ? `${(v / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 1 })} jt` : v >= 1e3 ? `${Math.round(v / 1e3)} rb` : `${v}`);
-  const tooltipGaya = { backgroundColor: 'var(--color-card)', borderColor: 'var(--color-border)', color: 'var(--color-text)', borderRadius: '8px', fontSize: '13px' };
+  const tooltipGaya = { backgroundColor: 'var(--color-card)', borderColor: 'var(--color-border)', color: 'var(--color-text)', borderRadius: '8px', fontSize: '0.929rem' };
   const tahunPilihan = Array.from({ length: 4 }, (_, i) => new Date().getFullYear() - i);
   const total = monthlyRevenue.reduce((t, m, i) => ({
     pendapatan: t.pendapatan + (Number(m.totalRevenue) || 0),
@@ -248,7 +248,7 @@ const ReportsPage = () => {
       {/* Judul & alat */}
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
-          <h1 className="text-[22px] md:text-[26px] font-medium leading-tight text-text-primary">Laporan Tahunan & Kunjungan</h1>
+          <h1 className="text-[1.571rem] md:text-[1.857rem] font-medium leading-tight text-text-primary">Laporan Tahunan & Kunjungan</h1>
           <p className="text-text-muted">Kinerja bulanan klinik sepanjang tahun {selectedYear}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

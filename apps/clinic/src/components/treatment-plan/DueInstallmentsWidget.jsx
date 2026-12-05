@@ -144,7 +144,7 @@ export default function DueInstallmentsWidget() {
                       {pat?.nama_lengkap || 'Pasien'}
                     </span>
                     {item.terlambat && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-600 text-white">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[max(0.714rem,10.5px)] font-bold bg-rose-600 text-white">
                         <AlertTriangle size={10} /> Terlambat
                       </span>
                     )}
@@ -152,7 +152,7 @@ export default function DueInstallmentsWidget() {
                   <p className="text-gray-700 dark:text-gray-300 font-medium truncate">
                     {item.case_title} — {item.label}
                   </p>
-                  <p className="text-[11px] text-gray-500 dark:text-gray-400">
+                  <p className="text-[max(0.786rem,10.5px)] text-gray-500 dark:text-gray-400">
                     Jatuh tempo: {formatTanggal(item.due_date)} • Sisa: <strong className="text-gray-900 dark:text-white">{formatRupiah(item.sisa_idr)}</strong>
                   </p>
                 </div>

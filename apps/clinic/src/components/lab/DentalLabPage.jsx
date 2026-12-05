@@ -193,7 +193,7 @@ export default function DentalLabPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-[22px] md:text-[26px] font-medium leading-tight text-text-primary flex items-center gap-2">
+          <h1 className="text-[1.571rem] md:text-[1.857rem] font-medium leading-tight text-text-primary flex items-center gap-2">
             <FlaskConical className="text-[var(--color-accent)]" size={24} />
             Order Laboratorium Gigi
           </h1>
@@ -229,7 +229,7 @@ export default function DentalLabPage() {
             >
               {tab.label}
               {tab.id === 'terlambat' && overdueCount > 0 && (
-                <span className="px-1.5 py-0.2 rounded-full bg-white/20 text-[10px] font-bold">
+                <span className="px-1.5 py-0.2 rounded-full bg-white/20 text-[max(0.714rem,10.5px)] font-bold">
                   {overdueCount}
                 </span>
               )}
@@ -276,19 +276,19 @@ export default function DentalLabPage() {
                         {order.order_number}
                       </span>
                       <span
-                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
+                        className={`px-2.5 py-0.5 rounded-full text-[max(0.786rem,10.5px)] font-semibold ${
                           STATUS_BADGE[order.status] || STATUS_BADGE.draft
                         }`}
                       >
                         {LAB_STATUS_LABELS[order.status] || order.status}
                       </span>
                       {order._kritis && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-600 text-white">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[max(0.714rem,10.5px)] font-bold bg-rose-600 text-white">
                           <AlertTriangle size={11} /> Kritis
                         </span>
                       )}
                       {order._terlambat && (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500 text-white">
+                        <span className="px-2 py-0.5 rounded-full text-[max(0.714rem,10.5px)] font-bold bg-amber-500 text-white">
                           Terlambat
                         </span>
                       )}
@@ -434,7 +434,7 @@ export default function DentalLabPage() {
                               <span className="text-gray-600 dark:text-gray-300 ml-2">({lg.notes})</span>
                             )}
                           </div>
-                          <span className="text-[11px] text-gray-400">{formatTanggal(lg.created_at)}</span>
+                          <span className="text-[max(0.786rem,10.5px)] text-gray-400">{formatTanggal(lg.created_at)}</span>
                         </div>
                       ))
                     )}

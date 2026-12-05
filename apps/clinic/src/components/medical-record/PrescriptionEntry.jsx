@@ -234,7 +234,7 @@ const PrescriptionEntry = ({ prescriptions = [], onChange, patientAllergies = ''
                 type="button"
                 onClick={handleAdd}
                 disabled={!selectedDrug || !qty}
-                className="w-full md:w-auto h-[38px] px-4 bg-[var(--color-accent)] hover:bg-[var(--color-accent-hover)] text-white font-semibold rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed mt-[22px]"
+                className="w-full md:w-auto h-[2.714rem] px-4 bg-[var(--color-accent)] hover:bg-[var(--color-accent-hover)] text-white font-semibold rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed mt-[22px]"
               >
                 <Plus size={16} /> Tambah
               </button>

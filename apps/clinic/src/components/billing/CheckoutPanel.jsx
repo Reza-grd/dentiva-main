@@ -85,7 +85,7 @@ export default function CheckoutPanel({ judul = 'Aktifkan klinik Anda sekarang',
             {[['monthly', 'Bulanan'], ['yearly', 'Tahunan']].map(([v, t]) => (
               <button key={v} type="button" role="radio" aria-checked={siklus === v} onClick={() => setSiklus(v)}
                 className={`px-5 py-2 rounded-lg text-sm font-medium transition ${siklus === v ? 'bg-white dark:bg-gray-900 shadow text-gray-900 dark:text-white' : 'text-gray-600 dark:text-gray-400'}`}>
-                {t}{v === 'yearly' && <span className="ml-1.5 text-[11px] font-semibold text-emerald-600">lebih hemat</span>}
+                {t}{v === 'yearly' && <span className="ml-1.5 text-[max(0.786rem,10.5px)] font-semibold text-emerald-600">lebih hemat</span>}
               </button>
             ))}
           </div>
@@ -108,7 +108,7 @@ export default function CheckoutPanel({ judul = 'Aktifkan klinik Anda sekarang',
                       {rupiah(h)}<span className="text-xs font-normal text-gray-500"> /{siklus === 'yearly' ? 'tahun' : 'bulan'}</span>
                     </span>
                   </span>
-                  <span className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-gray-600 dark:text-gray-400">
+                  <span className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[0.929rem] text-gray-600 dark:text-gray-400">
                     <span>✓ {tanpaBatas(p.max_users) ? 'Pengguna tanpa batas' : `${p.max_users} pengguna`}</span>
                     <span>✓ {tanpaBatas(p.max_patients) ? 'Pasien tanpa batas' : `${Number(p.max_patients).toLocaleString('id-ID')} pasien`}</span>
                     {p.features?.whatsapp_reminders && <span>✓ Pengingat WhatsApp</span>}
@@ -142,12 +142,12 @@ export default function CheckoutPanel({ judul = 'Aktifkan klinik Anda sekarang',
             <Landmark size={18} aria-label="Transfer bank / Virtual Account" /><QrCode size={18} aria-label="QRIS" />
             <Wallet size={18} aria-label="E-wallet" /><CreditCard size={18} aria-label="Kartu kredit" />
           </div>
-          <p className="mt-3 text-[12px] leading-relaxed text-center text-gray-500 flex items-start gap-1.5 justify-center">
+          <p className="mt-3 text-[max(0.857rem,10.5px)] leading-relaxed text-center text-gray-500 flex items-start gap-1.5 justify-center">
             <ShieldCheck size={14} className="flex-none mt-0.5 text-emerald-600" aria-hidden="true" />
             Pembayaran diproses aman oleh Midtrans. VA bank, QRIS, e-wallet, dan kartu kredit.
           </p>
           {!MIDTRANS.production && (
-            <p className="mt-3 text-[11px] text-center font-semibold text-amber-700 bg-amber-50 dark:bg-amber-500/10 rounded-lg py-1.5">MODE UJI (SANDBOX) — tidak ada uang sungguhan</p>
+            <p className="mt-3 text-[max(0.786rem,10.5px)] text-center font-semibold text-amber-700 bg-amber-50 dark:bg-amber-500/10 rounded-lg py-1.5">MODE UJI (SANDBOX) — tidak ada uang sungguhan</p>
           )}
         </aside>
       </div>

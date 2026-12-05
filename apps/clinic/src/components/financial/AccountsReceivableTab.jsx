@@ -279,7 +279,7 @@ export default function AccountsReceivableTab({ role: propRole, initialAsOf } = 
                       <div className="text-xs text-text-muted mt-0.5">{b.keterangan}</div>
                     </div>
                     <div>
-                      <div className="flex justify-between text-[11px] text-text-muted mb-1 tabular-nums">
+                      <div className="flex justify-between text-[max(0.786rem,10.5px)] text-text-muted mb-1 tabular-nums">
                         <span>Porsi piutang</span>
                         <span>{formatPersen(porsi)}</span>
                       </div>

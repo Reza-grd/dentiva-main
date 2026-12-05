@@ -212,7 +212,7 @@ export default function ExpensesPage() {
     <div className="space-y-5 max-w-6xl mx-auto">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-[22px] md:text-[26px] font-medium leading-tight text-text-primary">Pengeluaran</h1>
+          <h1 className="text-[1.571rem] md:text-[1.857rem] font-medium leading-tight text-text-primary">Pengeluaran</h1>
           <p className="text-sm text-gray-500">Catat biaya operasional klinik. Foto nota bisa dibaca otomatis oleh Asisten AI.</p>
         </div>
         <div className="flex gap-2 flex-wrap">
@@ -286,7 +286,7 @@ export default function ExpensesPage() {
                       <span className="text-gray-900 dark:text-white">{r.kategori || 'Lainnya'}</span>
                       {r.sumber === 'ai_nota' && <Badge variant="secondary" className="ml-2 gap-1"><Sparkles size={10} /> AI</Badge>}
                     </td>
-                    <td className="px-4 py-3 text-gray-700 dark:text-gray-300 min-w-[200px]">
+                    <td className="px-4 py-3 text-gray-700 dark:text-gray-300 min-w-[14.286rem]">
                       <div>{r.deskripsi || <span className="text-gray-400">—</span>}</div>
                       {(r.pemasok || r.nomor_nota) && (
                         <div className="text-xs text-gray-500">{[r.pemasok, r.nomor_nota && `No. ${r.nomor_nota}`].filter(Boolean).join(' · ')}</div>

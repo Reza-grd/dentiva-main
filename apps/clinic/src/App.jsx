@@ -111,8 +111,8 @@ function App() {
             </p>
             
             <div className="w-full bg-gray-50 dark:bg-gray-800/40 p-3 rounded-xl border border-gray-100 dark:border-gray-800 mb-6 text-left">
-              <span className="block text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-1">User ID Debug</span>
-              <span className="text-[11px] text-gray-500 dark:text-gray-400 font-mono break-all">{user.id}</span>
+              <span className="block text-[max(0.714rem,10.5px)] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-1">User ID Debug</span>
+              <span className="text-[max(0.786rem,10.5px)] text-gray-500 dark:text-gray-400 font-mono break-all">{user.id}</span>
             </div>
             
             <div className="flex gap-3 w-full">

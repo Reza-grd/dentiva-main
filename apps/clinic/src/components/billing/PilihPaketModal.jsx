@@ -92,7 +92,7 @@ export default function PilihPaketModal() {
             {[['monthly', 'Bulanan'], ['yearly', 'Tahunan']].map(([k, v]) => (
               <button key={k} type="button" onClick={() => setSiklus(k)}
                 className={`rounded-full px-4 py-1.5 text-sm font-medium ${siklus === k ? 'bg-card text-text-primary shadow-sm' : 'text-text-muted'}`}>
-                {v}{k === 'yearly' && <span className="ml-1.5 rounded-full bg-emerald-500 px-1.5 py-0.5 text-[10px] font-semibold text-white">2 bln gratis</span>}
+                {v}{k === 'yearly' && <span className="ml-1.5 rounded-full bg-emerald-500 px-1.5 py-0.5 text-[max(0.714rem,10.5px)] font-semibold text-white">2 bln gratis</span>}
               </button>
             ))}
           </div>
@@ -106,11 +106,11 @@ export default function PilihPaketModal() {
             return (
               <div key={p.id} className={`relative flex flex-col rounded-2xl border p-4 ${populer ? 'border-2 border-accent-primary shadow-lg' : 'border-border'}`}>
                 {populer && (
-                  <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 rounded-full bg-accent-primary px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">Paling populer</span>
+                  <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 rounded-full bg-accent-primary px-2.5 py-0.5 text-[max(0.714rem,10.5px)] font-bold uppercase tracking-wider text-white">Paling populer</span>
                 )}
                 <div className="flex items-center justify-between">
                   <p className="text-lg font-semibold text-text-primary">{p.name}</p>
-                  {sekarang && <span className="rounded-full bg-background px-2 py-0.5 text-[10px] font-semibold text-text-muted">Uji coba saat ini</span>}
+                  {sekarang && <span className="rounded-full bg-background px-2 py-0.5 text-[max(0.714rem,10.5px)] font-semibold text-text-muted">Uji coba saat ini</span>}
                 </div>
                 <p className="text-xs text-text-muted">{RINGKAS[p.name] || p.description}</p>
                 <p className="mt-3 text-2xl font-semibold text-text-primary">{rupiah(harga)}</p>
