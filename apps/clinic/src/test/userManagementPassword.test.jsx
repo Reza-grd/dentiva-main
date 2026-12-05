@@ -1,6 +1,7 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { userManagementSchema } from '../utils/validationSchemas';
 
 vi.mock('../services/userManagementService', () => ({
@@ -37,7 +38,11 @@ describe('Modal tambah staf — sandi sementara (B1-6)', () => {
   });
 
   it('kolom password sementara memakai type="password" dengan tombol mata untuk menampilkan/menyembunyikan', async () => {
-    render(<UserManagementPage />);
+    render(
+      <MemoryRouter initialEntries={['/admin/pengguna']}>
+        <UserManagementPage />
+      </MemoryRouter>
+    );
 
     await waitFor(() => expect(screen.getByRole('button', { name: /Tambah Staf/i })).toBeInTheDocument());
     fireEvent.click(screen.getByRole('button', { name: /Tambah Staf/i }));

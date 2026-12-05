@@ -143,7 +143,12 @@ describe('Konsistensi pemandu dengan aplikasi', () => {
 
   it('setiap tautan ?tab= milik Eira ada di halaman tujuannya', () => {
     // Tab Pengaturan ada di SettingsPage; tab Laporan (Keuangan / Tahunan) ada di LaporanPage.
-    const halaman = { '/admin/pengaturan': src('../components/settings/SettingsPage.jsx'), '/admin/laporan': src('../components/reports/LaporanPage.jsx') };
+    const halaman = {
+      '/admin/pengaturan': src('../components/settings/SettingsPage.jsx'),
+      '/admin/laporan': src('../components/reports/LaporanPage.jsx'),
+      '/admin/penggajian': src('../components/payroll/PayrollPage.jsx'),
+      '/admin/pengguna': src('../components/admin/UserManagementPage.jsx'),
+    };
     const tautan = [...new Set(targets().filter((to) => /[?&]tab=/.test(to)))];
     expect(tautan.length).toBeGreaterThan(5);
     for (const to of tautan) {

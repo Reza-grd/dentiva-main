@@ -121,11 +121,13 @@ export default function RecallPage() {
           <h1 className="text-[1.571rem] md:text-[1.857rem] font-medium leading-tight text-text-primary">Recall Pasien</h1>
           <p className="text-sm text-gray-500">Kontrol ulang sesuai rencana dokter & SOP perawatan klinik.</p>
         </div>
-        {role === 'admin' && (
+        {role === 'admin' ? (
           <Link to="/admin/pengaturan?tab=sop-recall" className="inline-flex items-center gap-1 text-sm text-[var(--color-accent)] hover:underline">
             <Settings size={14} /> Atur SOP Recall
           </Link>
-        )}
+        ) : role === 'dokter' ? (
+          <p className="text-xs text-text-muted">SOP recall diatur Manajer Klinik di Pengaturan.</p>
+        ) : null}
       </div>
 
       <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">

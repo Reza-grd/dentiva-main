@@ -46,14 +46,12 @@ const VisitHistory = lazy(() => import('./components/schedule/VisitHistory'));
 const DoctorSchedulePage = lazy(() => import('./components/schedule/DoctorSchedulePage'));
 const QueueDisplay = lazy(() => import('./components/queue/QueueDisplay'));
 const QueueDisplayPage = lazy(() => import('./components/queue/QueueDisplayPage'));
-const AuditLogPage = lazy(() => import('./components/admin/AuditLogPage'));
 const UserManagementPage = lazy(() => import('./components/admin/UserManagementPage'));
 const BookingPage = lazy(() => import('./pages/BookingPage'));
 const BookingRequests = lazy(() => import('./components/schedule/BookingRequests'));
 const DentalLabPage = lazy(() => import('./components/lab/DentalLabPage'));
 const PayrollPage = lazy(() => import('./components/payroll/PayrollPage'));
 const PayrollStaffWidget = lazy(() => import('./components/payroll/PayrollStaffWidget'));
-const FinancialSimulatorPage = lazy(() => import('./components/financial/FinancialSimulatorPage'));
 const ClinicalAudit5RmPage = lazy(() => import('./components/audit/ClinicalAudit5RmPage'));
 const VerifikasiMfaPage = lazy(() => import('./components/auth/VerifikasiMfaPage'));
 // Pembaruan otomatis hanya untuk aplikasi desktop (Tauri)
@@ -294,7 +292,7 @@ function App() {
 
             <Route path="/admin/simulator" element={
               <ProtectedRoute allowedRoles={['admin']}>
-                <FinancialSimulatorPage />
+                <Navigate to="/admin/penggajian?tab=simulator" replace />
               </ProtectedRoute>
             } />
 
@@ -338,7 +336,7 @@ function App() {
             } />
             <Route path="/admin/recall" element={
               <ProtectedRoute allowedRoles={['admin']}>
-                <RecallPage />
+                <Navigate to="/admin/pengaturan?tab=sop-recall" replace />
               </ProtectedRoute>
             } />
 
@@ -368,7 +366,7 @@ function App() {
 
             <Route path="/admin/audit-log" element={
               <ProtectedRoute allowedRoles={['admin']}>
-                <AuditLogPage />
+                <Navigate to="/admin/pengguna?tab=log" replace />
               </ProtectedRoute>
             } />
 

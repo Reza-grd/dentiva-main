@@ -12,19 +12,26 @@ import ThemeGallery from '../common/ThemeGallery';
 
 // Nama halaman untuk breadcrumb: awalan alamat terpanjang yang cocok (juga halaman detail seperti /pasien/:id).
 const ROUTE_LABELS = [
-  ['/admin/jadwal-dokter', 'Jadwal Dokter'], ['/admin/pengeluaran', 'Pengeluaran'], ['/admin/laporan', 'Laporan'],
-  ['/admin/asisten-ai', 'Asisten AI'], ['/admin/treatments', 'Master Treatment'], ['/admin/costing', 'Biaya & Modal'],
-  ['/admin/pengguna', 'Kelola Pengguna'], ['/admin/audit-log', 'Audit Log'], ['/admin/pengaturan', 'Pengaturan'],
-  ['/admin', 'Dashboard'],
+  ['/admin/jadwal-dokter', 'Jadwal Dokter'], ['/admin/pengeluaran', 'Pengeluaran'], ['/admin/penggajian', 'Penggajian & Fee'],
+  ['/admin/laporan', 'Laporan'], ['/admin/asisten-ai', 'Asisten AI'], ['/admin/treatments', 'Master Treatment'],
+  ['/admin/costing', 'Biaya & Modal'], ['/admin/audit-klinis', 'Audit Klinis 5 RM'], ['/admin/pengguna', 'Pengguna & Akses'],
+  ['/admin/pengaturan', 'Pengaturan'], ['/admin', 'Dashboard'],
   ['/dokter/jadwal', 'Jadwal Hari Ini'], ['/dokter/rekam-medis', 'Rekam Medis'], ['/dokter/kunjungan', 'Riwayat Kunjungan'],
-  ['/dokter/profil-dokter', 'Profil Dokter'], ['/dokter', 'Dashboard'],
+  ['/dokter/recall', 'Recall Pasien'], ['/dokter/lab-gigi', 'Order Lab Gigi'], ['/dokter/slip-gaji', 'Fee & Slip Gaji'],
+  ['/dokter/audit-klinis', 'Audit Klinis 5 RM'], ['/dokter/profil-dokter', 'Profil Dokter'], ['/dokter', 'Dashboard'],
   ['/resepsionis/jadwal', 'Jadwal'], ['/resepsionis/recall', 'Recall Pasien'], ['/resepsionis/kunjungan', 'Riwayat Kunjungan'],
-  ['/resepsionis/pembayaran', 'Pembayaran'], ['/resepsionis', 'Dashboard'],
+  ['/resepsionis/lab-gigi', 'Order Lab Gigi'], ['/resepsionis/pembayaran', 'Pembayaran'], ['/resepsionis/slip-gaji', 'Fee & Slip Gaji'],
+  ['/resepsionis', 'Dashboard'],
   ['/pasien/daftar', 'Daftar Pasien'], ['/pasien', 'Data Pasien'], ['/rekam-medis', 'Rekam Medis'], ['/pembayaran', 'Pembayaran'],
   ['/booking-requests', 'Booking Online'], ['/layar-antrean', 'Layar Antrean'], ['/keuangan', 'Laporan'],
   ['/profil', 'Profil Saya'], ['/pengaturan', 'Pengaturan'], ['/pricing', 'Paket Langganan'],
 ];
-const labelHalaman = (path) => (ROUTE_LABELS.find(([p]) => path === p || path.startsWith(`${p}/`)) || [null, 'Dentiva'])[1];
+const labelHalaman = (path, search = '') => {
+  const tab = new URLSearchParams(search).get('tab');
+  if (path === '/admin/pengguna' && tab === 'log') return 'Log Aktivitas';
+  if (path === '/admin/penggajian' && tab === 'simulator') return 'Simulator Gaji';
+  return (ROUTE_LABELS.find(([p]) => path === p || path.startsWith(`${p}/`)) || [null, 'Dentiva'])[1];
+};
 
 const getInitials = (name) => {
   if (!name) return 'U';
@@ -45,7 +52,7 @@ const TopBar = ({ onMenuClick }) => {
     if (success) navigate('/login');
   };
 
-  const pageTitle = labelHalaman(location.pathname);
+  const pageTitle = labelHalaman(location.pathname, location.search);
   const role = userProfile?.role === 'admin' ? 'Manajer Klinik' : (userProfile?.role || 'admin');
   const initials = getInitials(userProfile?.full_name);
 

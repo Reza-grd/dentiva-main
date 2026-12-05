@@ -3,11 +3,70 @@ import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard, Users, FileText, DollarSign,
   BarChart3, Calendar, Settings, UserPlus, X,
-  ClipboardList, Package, CalendarClock, User, Shield, CalendarCheck, Sparkles, Receipt, BellRing, Monitor, FlaskConical, Wallet, Sliders, ClipboardCheck,
+  ClipboardList, Package, CalendarClock, User, CalendarCheck, Sparkles, Receipt, BellRing, Monitor, FlaskConical, Wallet, ClipboardCheck,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
 import PengingatLangganan from '../billing/PengingatLangganan';
+
+export const getSidebarMenuItems = (role = 'admin') => {
+  const baseUrl = `/${role}`;
+  const menus = {
+    admin: [
+      { group: 'UTAMA' },
+      { icon: LayoutDashboard, label: 'Dashboard',        path: baseUrl },
+      { icon: Sparkles,        label: 'Asisten AI',       path: `${baseUrl}/asisten-ai` },
+      { group: 'KLINIK' },
+      { icon: CalendarClock,   label: 'Jadwal Dokter',    path: `${baseUrl}/jadwal-dokter` },
+      { icon: Monitor,         label: 'Layar Antrean',    path: '/layar-antrean' },
+      { icon: Package,         label: 'Master Treatment', path: `${baseUrl}/treatments` },
+      { group: 'KEUANGAN' },
+      { icon: BarChart3,       label: 'Laporan',          path: `${baseUrl}/laporan` },
+      { icon: Receipt,         label: 'Pengeluaran',      path: `${baseUrl}/pengeluaran` },
+      { icon: Wallet,          label: 'Penggajian & Fee', path: `${baseUrl}/penggajian` },
+      { icon: DollarSign,      label: 'Biaya & Modal',    path: `${baseUrl}/costing` },
+      { group: 'MUTU' },
+      { icon: ClipboardCheck,  label: 'Audit Klinis 5 RM', path: `${baseUrl}/audit-klinis` },
+      { group: 'SISTEM' },
+      { icon: Users,           label: 'Pengguna & Akses', path: `${baseUrl}/pengguna` },
+      { icon: Settings,        label: 'Pengaturan',       path: `${baseUrl}/pengaturan` },
+    ],
+    dokter: [
+      { group: 'UTAMA' },
+      { icon: LayoutDashboard, label: 'Dashboard',          path: baseUrl },
+      { icon: Calendar,        label: 'Jadwal Hari Ini',    path: `${baseUrl}/jadwal` },
+      { group: 'PASIEN' },
+      { icon: Users,           label: 'Data Pasien',        path: '/pasien' },
+      { icon: FileText,        label: 'Rekam Medis',        path: `${baseUrl}/rekam-medis` },
+      { icon: ClipboardList,   label: 'Riwayat Kunjungan', path: `${baseUrl}/kunjungan` },
+      { icon: BellRing,        label: 'Recall Pasien',      path: `${baseUrl}/recall` },
+      { icon: FlaskConical,    label: 'Order Lab Gigi',     path: `${baseUrl}/lab-gigi` },
+      { group: 'AKUN' },
+      { icon: Wallet,          label: 'Fee & Slip Gaji',    path: `${baseUrl}/slip-gaji` },
+      { icon: ClipboardCheck,  label: 'Audit Klinis 5 RM',  path: `${baseUrl}/audit-klinis` },
+      { icon: User,            label: 'Profil Dokter',      path: `${baseUrl}/profil-dokter` },
+    ],
+    resepsionis: [
+      { group: 'UTAMA' },
+      { icon: LayoutDashboard, label: 'Dashboard',          path: baseUrl },
+      { group: 'PASIEN' },
+      { icon: UserPlus,        label: 'Daftar Pasien',      path: '/pasien/daftar' },
+      { icon: Users,           label: 'Data Pasien',        path: '/pasien' },
+      { icon: ClipboardList,   label: 'Riwayat Kunjungan', path: `${baseUrl}/kunjungan` },
+      { icon: BellRing,        label: 'Recall Pasien',      path: `${baseUrl}/recall` },
+      { group: 'LAYANAN' },
+      { icon: Calendar,        label: 'Jadwal',             path: `${baseUrl}/jadwal` },
+      { icon: CalendarCheck,   label: 'Booking Online',     path: '/booking-requests' },
+      { icon: Monitor,         label: 'Layar Antrean',      path: '/layar-antrean' },
+      { icon: FlaskConical,    label: 'Order Lab Gigi',     path: `${baseUrl}/lab-gigi` },
+      { group: 'KASIR' },
+      { icon: DollarSign,      label: 'Pembayaran',         path: `${baseUrl}/pembayaran` },
+      { group: 'AKUN' },
+      { icon: Wallet,          label: 'Fee & Slip Gaji',    path: `${baseUrl}/slip-gaji` },
+    ],
+  };
+  return menus[role] || [];
+};
 
 const Sidebar = ({ isOpen, onClose }) => {
   const { userProfile } = useAuth();
@@ -20,66 +79,7 @@ const Sidebar = ({ isOpen, onClose }) => {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  const getMenuItems = () => {
-    const baseUrl = `/${role}`;
-    const menus = {
-      admin: [
-        { group: 'UTAMA' },
-        { icon: LayoutDashboard, label: 'Dashboard',        path: baseUrl },
-        { group: 'KLINIK' },
-        { icon: CalendarClock,   label: 'Jadwal Dokter',    path: `${baseUrl}/jadwal-dokter` },
-        { icon: Monitor,         label: 'Layar Antrean',    path: '/layar-antrean' },
-        { icon: BellRing,        label: 'Recall Pasien',    path: `${baseUrl}/recall` },
-        { group: 'KEUANGAN' },
-        { icon: Receipt,         label: 'Pengeluaran',      path: `${baseUrl}/pengeluaran` },
-        { icon: Wallet,          label: 'Penggajian & Fee', path: `${baseUrl}/penggajian` },
-        { icon: Sliders,         label: 'Simulator Gaji',   path: `${baseUrl}/simulator` },
-        { icon: BarChart3,       label: 'Laporan',          path: `${baseUrl}/laporan` },
-        { icon: Sparkles,        label: 'Asisten AI',       path: `${baseUrl}/asisten-ai` },
-        { group: 'LAINNYA' },
-        { icon: Package,         label: 'Master Treatment', path: `${baseUrl}/treatments` },
-        { icon: DollarSign,      label: 'Biaya & Modal',    path: `${baseUrl}/costing` },
-        { icon: Users,           label: 'Kelola Pengguna',  path: `${baseUrl}/pengguna` },
-        { icon: ClipboardCheck,  label: 'Audit Klinis 5 RM', path: `${baseUrl}/audit-klinis` },
-        { icon: Shield,          label: 'Audit Log',        path: `${baseUrl}/audit-log` },
-        { icon: Settings,        label: 'Pengaturan',       path: `${baseUrl}/pengaturan` },
-      ],
-      dokter: [
-        { group: 'UTAMA' },
-        { icon: LayoutDashboard, label: 'Dashboard',          path: baseUrl },
-        { icon: Calendar,        label: 'Jadwal Hari Ini',    path: `${baseUrl}/jadwal` },
-        { group: 'PASIEN' },
-        { icon: Users,           label: 'Data Pasien',        path: '/pasien' },
-        { icon: FileText,        label: 'Rekam Medis',        path: `${baseUrl}/rekam-medis` },
-        { icon: ClipboardList,   label: 'Riwayat Kunjungan', path: `${baseUrl}/kunjungan` },
-        { icon: FlaskConical,    label: 'Order Lab Gigi',     path: `${baseUrl}/lab-gigi` },
-        { icon: BellRing,        label: 'Recall Pasien',      path: `${baseUrl}/recall` },
-        { group: 'AKUN' },
-        { icon: ClipboardCheck,  label: 'Audit Klinis 5 RM',  path: `${baseUrl}/audit-klinis` },
-        { icon: Wallet,          label: 'Fee & Slip Gaji',    path: `${baseUrl}/slip-gaji` },
-        { icon: User,            label: 'Profil Dokter',      path: `${baseUrl}/profil-dokter` },
-      ],
-      resepsionis: [
-        { group: 'UTAMA' },
-        { icon: LayoutDashboard, label: 'Dashboard',          path: baseUrl },
-        { group: 'PASIEN' },
-        { icon: UserPlus,        label: 'Daftar Pasien',      path: '/pasien/daftar' },
-        { icon: Users,           label: 'Data Pasien',        path: '/pasien' },
-        { group: 'OPERASIONAL' },
-        { icon: Calendar,        label: 'Jadwal',             path: `${baseUrl}/jadwal` },
-        { icon: CalendarCheck,   label: 'Booking Online',     path: '/booking-requests' },
-        { icon: FlaskConical,    label: 'Order Lab Gigi',     path: `${baseUrl}/lab-gigi` },
-        { icon: BellRing,        label: 'Recall Pasien',      path: `${baseUrl}/recall` },
-        { icon: ClipboardList,   label: 'Riwayat Kunjungan', path: `${baseUrl}/kunjungan` },
-        { icon: Monitor,         label: 'Layar Antrean',      path: '/layar-antrean' },
-        { icon: DollarSign,      label: 'Pembayaran',         path: `${baseUrl}/pembayaran` },
-        { icon: Wallet,          label: 'Fee & Slip Gaji',    path: `${baseUrl}/slip-gaji` },
-      ],
-    };
-    return menus[role] || [];
-  };
-
-  const items = getMenuItems();
+  const items = getSidebarMenuItems(role);
 
   return (
     <>
@@ -127,7 +127,7 @@ const Sidebar = ({ isOpen, onClose }) => {
               return (
                 <div
                   key={`g-${idx}`}
-                  className="px-3 pb-1 text-xs font-medium text-text-muted mt-3 first:mt-0"
+                  className="px-3 pb-1 text-xs font-medium text-text-muted mt-4 first:mt-0"
                 >
                   {item.group.charAt(0) + item.group.slice(1).toLowerCase()}
                 </div>
