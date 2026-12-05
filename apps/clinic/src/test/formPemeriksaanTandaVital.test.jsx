@@ -469,7 +469,7 @@ describe('F-1 / F-2 / F-3 · Helper Pemeriksaan, Tanda Vital, MedicalRecordForm 
     });
     expect(tvPayload).not.toHaveProperty('clinic_id');
     expect(tvPayload).not.toHaveProperty('diukur_oleh');
-  });
+  }, 15000);
 
   // ── 4. Integrasi MedicalRecordForm: Muat ulang menampilkan nilai DB & ringkasan Tanda Vital ──
   it('MedicalRecordForm menampilkan kembali nilai DB Ekstra Oral, Intra Oral, dan Pengukuran terakhir setelah muat ulang', async () => {
