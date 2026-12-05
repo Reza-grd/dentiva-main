@@ -216,10 +216,11 @@ export const patientService = {
         kondisiMukosa: pd.kondisi_mukosa || ''
       } : null;
 
-      // Map extra_oral_data (termasuk kolom baru v3.0)
+      // Map extra_oral_data (termasuk kolom baru v3.0 & LANJUTAN-12)
       const eo = extraOralRes.data;
       const ekstraOralData = eo ? {
         wajah: eo.wajah || '',
+        wajah_keterangan: eo.wajah_keterangan || '',
         bibir: eo.bibir || '',
         pipi: eo.pipi || '',
         kelenjarGetahBening: eo.kelenjar_getah_bening || '',
@@ -232,15 +233,49 @@ export const patientService = {
         riwayat_sosial: eo.riwayat_sosial || '',
         bibir_keterangan: eo.bibir_keterangan || '',
         kgb_kanan: eo.kgb_kanan || 'tidak_teraba',
+        kgb_kanan_konsistensi: eo.kgb_kanan_konsistensi || '',
         kgb_kanan_sakit: eo.kgb_kanan_sakit || '',
         kgb_kiri: eo.kgb_kiri || 'tidak_teraba',
+        kgb_kiri_konsistensi: eo.kgb_kiri_konsistensi || '',
         kgb_kiri_sakit: eo.kgb_kiri_sakit || '',
         kelenjar_lainnya: eo.kelenjar_lainnya || '',
       } : null;
 
-      // Map intra_oral_data (tabel baru v3.0) — pass-through
+      // Map intra_oral_data (tabel baru v3.0 & kolom LANJUTAN-12)
       const io = intraOralRes.data;
-      const intraOralData = io ? { ...io } : null;
+      const intraOralData = io ? {
+        ...io,
+        debri: io.debri || 'tidak_ada',
+        debri_regio: io.debri_regio || '',
+        plak: io.plak || 'tidak_ada',
+        plak_regio: io.plak_regio || '',
+        kalkulus: io.kalkulus || 'tidak_ada',
+        kalkulus_regio: io.kalkulus_regio || '',
+        perdarahan_papila: io.perdarahan_papila || 'tidak_ada',
+        perdarahan_papila_regio: io.perdarahan_papila_regio || '',
+        risiko_karies: io.risiko_karies || 'tidak_ada',
+        risiko_karies_regio: io.risiko_karies_regio || '',
+        kelainan_gigi_geligi: io.kelainan_gigi_geligi || 'tidak_ada',
+        kelainan_gigi_geligi_keterangan: io.kelainan_gigi_geligi_keterangan || '',
+        lain_lain: io.lain_lain || 'tidak_ada',
+        lain_lain_regio: io.lain_lain_regio || '',
+        ph_plak: io.ph_plak || '',
+        ph_plak_tinggi: io.ph_plak_tinggi || false,
+        ph_saliva: io.ph_saliva || '',
+        ph_saliva_tinggi: io.ph_saliva_tinggi || false,
+        gingiva: io.gingiva || 'sehat',
+        gingiva_keterangan: io.gingiva_keterangan || '',
+        mukosa: io.mukosa || 'sehat',
+        mukosa_keterangan: io.mukosa_keterangan || '',
+        palatum: io.palatum || 'sehat',
+        palatum_keterangan: io.palatum_keterangan || '',
+        lidah: io.lidah || 'sehat',
+        lidah_keterangan: io.lidah_keterangan || '',
+        dasar_mulut: io.dasar_mulut || 'sehat',
+        dasar_mulut_keterangan: io.dasar_mulut_keterangan || '',
+        hubungan_rahang: io.hubungan_rahang || 'ortognati',
+        hubungan_rahang_lain: io.hubungan_rahang_lain || '',
+      } : null;
 
       // Map odontogram_meta (tabel baru v3.0)
       const om = odontMetaRes.data;
@@ -589,13 +624,14 @@ export const patientService = {
   },
 
   // =====================================================
-  // SAVE EXTRA ORAL DATA (update v3.0 — tambah field baru)
+  // SAVE EXTRA ORAL DATA (update v3.0 & LANJUTAN-12)
   // =====================================================
   async saveExtraOralData(patientId, eoData) {
     try {
       const dbData = {
         patient_id: patientId,
         wajah: eoData.wajah || '',
+        wajah_keterangan: eoData.wajah_keterangan || '',
         bibir: eoData.bibir || '',
         pipi: eoData.pipi || '',
         kelenjar_getah_bening: eoData.kelenjarGetahBening || '',
@@ -608,8 +644,10 @@ export const patientService = {
         riwayat_sosial: eoData.riwayat_sosial || '',
         bibir_keterangan: eoData.bibir_keterangan || '',
         kgb_kanan: eoData.kgb_kanan || 'tidak_teraba',
+        kgb_kanan_konsistensi: eoData.kgb_kanan_konsistensi || '',
         kgb_kanan_sakit: eoData.kgb_kanan_sakit || '',
         kgb_kiri: eoData.kgb_kiri || 'tidak_teraba',
+        kgb_kiri_konsistensi: eoData.kgb_kiri_konsistensi || '',
         kgb_kiri_sakit: eoData.kgb_kiri_sakit || '',
         kelenjar_lainnya: eoData.kelenjar_lainnya || '',
       };
@@ -624,7 +662,7 @@ export const patientService = {
   },
 
   // =====================================================
-  // SAVE INTRA ORAL DATA — BARU v3.0
+  // SAVE INTRA ORAL DATA — BARU v3.0 & LANJUTAN-12
   // =====================================================
   async saveIntraOralData(patientId, ioData) {
     try {
@@ -639,6 +677,7 @@ export const patientService = {
         perdarahan_papila: ioData.perdarahan_papila || 'tidak_ada',
         perdarahan_papila_regio: ioData.perdarahan_papila_regio || '',
         risiko_karies: ioData.risiko_karies || 'tidak_ada',
+        risiko_karies_regio: ioData.risiko_karies_regio || '',
         ph_plak: ioData.ph_plak || '',
         ph_plak_tinggi: ioData.ph_plak_tinggi || false,
         ph_saliva: ioData.ph_saliva || '',
@@ -654,9 +693,11 @@ export const patientService = {
         dasar_mulut: ioData.dasar_mulut || 'sehat',
         dasar_mulut_keterangan: ioData.dasar_mulut_keterangan || '',
         hubungan_rahang: ioData.hubungan_rahang || 'ortognati',
+        hubungan_rahang_lain: ioData.hubungan_rahang_lain || '',
         kelainan_gigi_geligi: ioData.kelainan_gigi_geligi || 'tidak_ada',
         kelainan_gigi_geligi_keterangan: ioData.kelainan_gigi_geligi_keterangan || '',
-        lain_lain: ioData.lain_lain || '',
+        lain_lain: ioData.lain_lain || 'tidak_ada',
+        lain_lain_regio: ioData.lain_lain_regio || '',
       };
       const { data, error } = await supabase
         .from('intra_oral_data')
@@ -667,6 +708,69 @@ export const patientService = {
       return { success: true, data };
     } catch (error) {
       console.error('Error saving intra oral data:', error);
+      return { success: false, error: error.message };
+    }
+  },
+
+  // =====================================================
+  // TANDA VITAL (public.tanda_vital — khusus dokter via RLS)
+  // =====================================================
+  async getTandaVitalByPatient(patientId, limit = 5) {
+    try {
+      const { data, error } = await supabase
+        .from('tanda_vital')
+        .select('id, patient_id, visit_id, sistol, diastol, nadi, pernapasan, suhu, diukur_pada, diukur_oleh')
+        .eq('patient_id', patientId)
+        .order('diukur_pada', { ascending: false })
+        .limit(limit);
+      if (error) {
+        const msg = String(error.message || '');
+        if (
+          error.code === '42501' ||
+          error.status === 403 ||
+          /permission denied|row-level security|not authorized|rls/i.test(msg)
+        ) {
+          return { success: true, data: [], restricted: true };
+        }
+        throw error;
+      }
+      return { success: true, data: data || [], restricted: false };
+    } catch (error) {
+      const msg = String(error?.message || '');
+      if (
+        error?.code === '42501' ||
+        error?.status === 403 ||
+        /permission denied|row-level security|not authorized|rls/i.test(msg)
+      ) {
+        return { success: true, data: [], restricted: true };
+      }
+      console.error('Error fetching tanda vital:', error);
+      return { success: false, error: msg, data: [] };
+    }
+  },
+
+  async insertTandaVital(patientId, payload = {}) {
+    try {
+      // HANYA kolom yang diizinkan INSERT oleh authenticated — JANGAN kirim clinic_id atau diukur_oleh
+      const dbData = {
+        patient_id: patientId,
+        visit_id: payload.visit_id || null,
+        sistol: payload.sistol ?? null,
+        diastol: payload.diastol ?? null,
+        nadi: payload.nadi ?? null,
+        pernapasan: payload.pernapasan ?? null,
+        suhu: payload.suhu ?? null,
+        diukur_pada: payload.diukur_pada || new Date().toISOString(),
+      };
+      const { data, error } = await supabase
+        .from('tanda_vital')
+        .insert([dbData])
+        .select('id, patient_id, visit_id, sistol, diastol, nadi, pernapasan, suhu, diukur_pada, diukur_oleh')
+        .single();
+      if (error) throw error;
+      return { success: true, data };
+    } catch (error) {
+      console.error('Error inserting tanda vital:', error);
       return { success: false, error: error.message };
     }
   },

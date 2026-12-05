@@ -15,7 +15,7 @@ export function buildReferralClinicInfo(settings = {}) {
   };
 }
 
-const ReferralLetterModal = ({ isOpen, onClose, patient, userProfile }) => {
+const ReferralLetterModal = ({ isOpen, onClose, patient, userProfile, visitId = null }) => {
   const toast = useToast();
   const clinicSettings = useClinicSettingsOptional()?.settings;
   const clinicInfo = buildReferralClinicInfo(clinicSettings);
@@ -73,7 +73,7 @@ const ReferralLetterModal = ({ isOpen, onClose, patient, userProfile }) => {
     // 2. Prepare data for database
     const dbData = {
       patient_id: patient.id,
-      visit_id: null, // Since we aren't strongly tying it to a specific visit in this flow, but could be added later
+      visit_id: visitId || null,
       referral_number: formData.referral_number,
       to_doctor: formData.to_doctor,
       to_hospital: formData.to_hospital,
