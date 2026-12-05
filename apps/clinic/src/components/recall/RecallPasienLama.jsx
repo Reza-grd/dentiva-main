@@ -149,7 +149,7 @@ export default function RecallPasienLama() {
               <Button size="sm" variant="ghost" className="gap-1" onClick={() => setTemplate(savedTemplate)}><RotateCcw size={14} /> Batalkan</Button>
             )}
             {aiStatus?.tersedia_di_paket && (
-              <div className="flex items-center gap-2 flex-1 min-w-[260px]">
+              <div className="flex items-center gap-2 flex-1 min-w-[18.571rem]">
                 <input aria-label="Gaya pesan untuk AI" placeholder="Gaya (opsional), mis. santai, singkat" maxLength={300}
                   value={aiStyle} onChange={(e) => setAiStyle(e.target.value)} className={`${inputCls} h-8 py-1`} />
                 <Button size="sm" variant="outline" className="gap-1 whitespace-nowrap" onClick={draftWithAi} disabled={drafting || !aiUsable}

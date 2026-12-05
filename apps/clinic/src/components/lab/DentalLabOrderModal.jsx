@@ -240,7 +240,7 @@ export default function DentalLabOrderModal({
                 Spesifikasi Klinis
               </h4>
               {!canEditSpecs && (
-                <span className="text-[11px] text-amber-700 dark:text-amber-400 font-medium">
+                <span className="text-[max(0.786rem,10.5px)] text-amber-700 dark:text-amber-400 font-medium">
                   Spesifikasi terkunci (hanya dokter saat draft/revisi)
                 </span>
               )}
@@ -321,7 +321,7 @@ export default function DentalLabOrderModal({
                 <button
                   type="button"
                   onClick={() => setShowChildTeeth((v) => !v)}
-                  className="text-[11px] font-semibold text-[var(--color-accent)] hover:underline"
+                  className="text-[max(0.786rem,10.5px)] font-semibold text-[var(--color-accent)] hover:underline"
                 >
                   {showChildTeeth ? 'Sembunyikan gigi susu' : 'Tampilkan gigi susu'}
                 </button>
@@ -338,7 +338,7 @@ export default function DentalLabOrderModal({
                           type="button"
                           disabled={!canEditSpecs}
                           onClick={() => toggleTooth(t)}
-                          className={`w-8 h-7 rounded text-[11px] font-semibold transition-colors disabled:opacity-50 ${
+                          className={`w-8 h-7 rounded text-[max(0.786rem,10.5px)] font-semibold transition-colors disabled:opacity-50 ${
                             active
                               ? 'bg-teal-600 text-white'
                               : 'bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-teal-50 dark:hover:bg-teal-500/20'
@@ -364,7 +364,7 @@ export default function DentalLabOrderModal({
                             type="button"
                             disabled={!canEditSpecs}
                             onClick={() => toggleTooth(t)}
-                            className={`w-8 h-7 rounded text-[11px] font-semibold transition-colors disabled:opacity-50 ${
+                            className={`w-8 h-7 rounded text-[max(0.786rem,10.5px)] font-semibold transition-colors disabled:opacity-50 ${
                               active
                                 ? 'bg-blue-600 text-white'
                                 : 'bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300'
@@ -419,7 +419,7 @@ export default function DentalLabOrderModal({
                         {m.file_url ? (
                           <img src={m.file_url} alt={m.filename || 'Foto'} className="w-full h-full object-cover" />
                         ) : (
-                          <div className="w-full h-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-[10px] p-1">
+                          <div className="w-full h-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-[max(0.714rem,10.5px)] p-1">
                             {m.filename || 'Foto'}
                           </div>
                         )}

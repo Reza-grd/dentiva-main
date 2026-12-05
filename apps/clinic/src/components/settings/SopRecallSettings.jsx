@@ -136,7 +136,7 @@ export default function SopRecallSettings() {
                       <td className="px-3 py-2.5">
                         <input type="number" min={BATAS_HARI.min} max={BATAS_HARI.max} aria-label={`Jarak recall (hari): ${t.nama_treatment}`} disabled={!v.perlu}
                           value={v.perlu ? v.interval_hari : ''} onChange={(e) => ubah(t.id, { interval_hari: e.target.value === '' ? '' : Number(e.target.value) })} className={`${inputCls} w-24`} />
-                        {v.perlu && v.interval_hari ? <div className="text-[11px] text-gray-500 mt-0.5">{teksJarak(v.interval_hari)}</div> : null}
+                        {v.perlu && v.interval_hari ? <div className="text-[max(0.786rem,10.5px)] text-gray-500 mt-0.5">{teksJarak(v.interval_hari)}</div> : null}
                       </td>
                       <td className="px-3 py-2.5">
                         <label className="inline-flex items-center gap-1 text-xs font-semibold text-red-700 dark:text-red-300">
@@ -146,7 +146,7 @@ export default function SopRecallSettings() {
                       </td>
                       <td className="px-3 py-2.5">
                         <input maxLength={200} disabled={!v.perlu} aria-label={`Tujuan kontrol: ${t.nama_treatment}`} placeholder="mis. Kontrol pasca bedah"
-                          value={v.perlu ? v.tujuan : ''} onChange={(e) => ubah(t.id, { tujuan: e.target.value })} className={`${inputCls} w-full min-w-[180px]`} />
+                          value={v.perlu ? v.tujuan : ''} onChange={(e) => ubah(t.id, { tujuan: e.target.value })} className={`${inputCls} w-full min-w-[12.857rem]`} />
                       </td>
                       <td className="px-3 py-2.5 text-right whitespace-nowrap">
                         {kotor && (

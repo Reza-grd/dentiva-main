@@ -426,7 +426,7 @@ export default function PayrollRunPage() {
                 <div className="text-lg font-bold text-emerald-600 dark:text-emerald-400 mt-1">
                   {formatRupiahPayroll(run.total_bonus_idr)}
                 </div>
-                <div className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5 tabular-nums">
+                <div className="text-[max(0.786rem,10.5px)] text-gray-500 dark:text-gray-400 mt-0.5 tabular-nums">
                   Oto{' '}
                   {formatRupiahPayroll(
                     items.reduce((s, it) => s + Number(it.auto_bonus_idr || 0), 0)
@@ -537,7 +537,7 @@ export default function PayrollRunPage() {
                               {getCompensationSchemeLabel(item.compensation_scheme_snapshot)}
                             </div>
                             {item.notes && (
-                              <div className="text-[11px] italic text-gray-500 dark:text-gray-400 mt-0.5">
+                              <div className="text-[max(0.786rem,10.5px)] italic text-gray-500 dark:text-gray-400 mt-0.5">
                                 Catatan: {item.notes}
                               </div>
                             )}
@@ -553,7 +553,7 @@ export default function PayrollRunPage() {
                             {formatRupiahPayroll(item.total_fee_idr)}
                           </div>
                           {item.threshold_reached === false && (
-                            <div className="text-[11px] text-amber-600 dark:text-amber-400">
+                            <div className="text-[max(0.786rem,10.5px)] text-amber-600 dark:text-amber-400">
                               Ambang omzet belum tercapai
                             </div>
                           )}
@@ -693,7 +693,7 @@ export default function PayrollRunPage() {
                           <td className="px-3 py-2 font-medium text-gray-900 dark:text-white">
                             <div>{d.treatment_name}</div>
                             {d.detail_kind && (
-                              <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-gray-100 dark:bg-gray-700 text-[10px] font-medium text-gray-600 dark:text-gray-300">
+                              <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-gray-100 dark:bg-gray-700 text-[max(0.714rem,10.5px)] font-medium text-gray-600 dark:text-gray-300">
                                 {DETAIL_KIND_LABELS[d.detail_kind] || d.detail_kind}
                               </span>
                             )}

@@ -59,7 +59,7 @@ export default function KodeKlinikWa() {
         {kode && !valid && <span className="text-xs text-red-600">Minimal 3 huruf.</span>}
       </div>
       <div className="rounded-lg bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 px-3 py-2 text-sm text-gray-800 dark:text-gray-100">
-        <p className="text-[11px] text-gray-500 mb-1">Contoh awal pesan</p>
+        <p className="text-[max(0.786rem,10.5px)] text-gray-500 mb-1">Contoh awal pesan</p>
         <p className="font-medium">{contohIdentitas(kode)}</p>
         <p className="text-gray-500 mt-1">Yth. Budi Santoso, kami mengingatkan jadwal kunjungan Anda …</p>
       </div>

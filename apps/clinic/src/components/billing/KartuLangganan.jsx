@@ -45,35 +45,35 @@ export default function KartuLangganan() {
   return (
     <section
       aria-label="Langganan Dentiva"
-      className={`flex flex-col gap-4 rounded-2xl border p-4 sm:flex-row sm:items-center sm:p-5 ${peringatan
+      className={`flex flex-col gap-3 rounded-2xl border p-3 sm:flex-row sm:items-center sm:px-4 sm:py-3 ${peringatan
         ? 'border-amber-500/30 bg-amber-500/10'
         : 'border-accent-primary/20 bg-gradient-to-r from-accent-primary/10 via-accent-primary/5 to-transparent'}`}
     >
-      <div className={`flex h-11 w-11 flex-none items-center justify-center rounded-xl ${peringatan ? 'bg-amber-500/20 text-amber-700 dark:text-amber-400' : 'bg-accent-primary/15 text-accent-primary'}`}>
-        <Crown size={22} />
+      <div className={`flex h-9 w-9 flex-none items-center justify-center rounded-xl ${peringatan ? 'bg-amber-500/20 text-amber-700 dark:text-amber-400' : 'bg-accent-primary/15 text-accent-primary'}`}>
+        <Crown size={18} />
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <p className="text-base font-semibold text-text-primary">Paket {namaPaket}</p>
+          <p className="text-sm font-semibold text-text-primary">Paket {namaPaket}</p>
           <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${status === 'active' ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
             : peringatan ? 'bg-amber-500/20 text-amber-800 dark:text-amber-300' : 'bg-accent-primary/15 text-accent-primary'}`}>
             {label}
           </span>
         </div>
-        <p className="mt-1 flex items-center gap-1.5 text-sm text-text-muted">
-          <CalendarClock size={14} className="flex-none" /> {keterangan}
+        <p className="mt-0.5 flex items-center gap-1.5 text-xs text-text-muted">
+          <CalendarClock size={13} className="flex-none" /> {keterangan}
         </p>
       </div>
       <div className="flex flex-none flex-wrap gap-2">
         {status === 'active' && !tertinggi && (
           <button type="button" onClick={() => navigate('/pricing')}
-            className="rounded-lg border border-border bg-card px-3.5 py-2 text-sm font-medium text-text-primary hover:bg-background">
+            className="rounded-lg border border-border bg-card px-3 py-1.5 min-h-[28px] text-sm font-medium text-text-primary hover:bg-background">
             Perpanjang
           </button>
         )}
         <button type="button" onClick={() => navigate('/pricing')}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-accent-primary px-4 py-2 text-sm font-semibold text-white hover:brightness-110">
-          <IkonAksi size={15} /> {aksiUtama.teks}
+          className="inline-flex items-center gap-1.5 rounded-lg bg-accent-primary px-3.5 py-1.5 min-h-[28px] text-sm font-semibold text-white hover:brightness-110">
+          <IkonAksi size={14} /> {aksiUtama.teks}
         </button>
       </div>
     </section>
