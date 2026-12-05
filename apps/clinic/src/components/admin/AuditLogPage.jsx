@@ -3,6 +3,32 @@ import Memuat from '../ui/Memuat';
 import { supabase } from '../../services/supabase';
 import { Shield, Clock, User, AlertTriangle, Info, AlertOctagon, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
 
+// ─── Pemetaan Label Modul & Aksi ──────────────────────────────────────────────
+export const LABEL_MODUL_AUDIT = {
+  akses_rekam_medis: 'Akses Rekam Medis',
+};
+
+export const LABEL_AKSI_AKSES_RM = {
+  lihat: 'Membuka rekam medis',
+  cetak: 'Mencetak rekam medis',
+  ekspor: 'Mengekspor rekam medis',
+  unduh: 'Mengunduh rekam medis',
+};
+
+export function formatModulAudit(moduleName) {
+  if (!moduleName) return '—';
+  return LABEL_MODUL_AUDIT[moduleName] || moduleName;
+}
+
+export function formatAksiAudit(moduleName, action) {
+  if (!action) return '—';
+  if (moduleName === 'akses_rekam_medis') {
+    const key = String(action).toLowerCase();
+    if (LABEL_AKSI_AKSES_RM[key]) return LABEL_AKSI_AKSES_RM[key];
+  }
+  return action;
+}
+
 // ─── Risk Level Badge ─────────────────────────────────────────────────────────
 const RiskBadge = ({ level }) => {
   const cfg = {
@@ -196,11 +222,14 @@ const AuditLogPage = () => {
                     </td>
                     <td className="px-4 py-3">
                       <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-accent-primary/10 text-accent-primary text-xs font-medium border border-accent-primary/20">
-                        {log.module}
+                        {formatModulAudit(log.module)}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-text-primary max-w-[200px] truncate" title={log.action}>
-                      {log.action}
+                    <td
+                      className="px-4 py-3 text-text-primary max-w-[200px] truncate"
+                      title={formatAksiAudit(log.module, log.action)}
+                    >
+                      {formatAksiAudit(log.module, log.action)}
                     </td>
                     <td className="px-4 py-3 text-text-muted text-xs">
                       {log.patient ? (

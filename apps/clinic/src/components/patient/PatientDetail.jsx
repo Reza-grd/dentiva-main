@@ -13,6 +13,7 @@ import DentalLabOrderModal from '../lab/DentalLabOrderModal';
 import { satusehatService } from '../../services/satusehatService';
 import { pdpService } from '../../services/pdpService';
 import { generatePDPAccessPDF } from '../../utils/pdpExportPdfGenerator';
+import { catatAksesRekamMedis, useCatatLihatRekamMedis } from '../../lib/catatAksesRekamMedis';
 import { User, Edit, Save, X, Calendar, FileText, AlertCircle, AlertTriangle, ChevronLeft, Shield, Loader, Download, Clock, Lock, Layers, FlaskConical, FileSignature, Printer } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useClinicSettingsOptional } from '../../contexts/ClinicSettingsContext';
@@ -85,6 +86,8 @@ const PatientDetail = () => {
     };
     fetchDoctors();
   }, []);
+
+  useCatatLihatRekamMedis(patientId);
 
   useEffect(() => {
     let active = true;
@@ -181,6 +184,7 @@ const PatientDetail = () => {
 
         if (pdpForm.requestType === 'access') {
           generatePDPAccessPDF(patient, visits, { nama_klinik: userProfile?.clinic_name });
+          catatAksesRekamMedis(patient?.id || patientId, 'ekspor');
         }
       } else {
         toast.error('Gagal mencatat permintaan: ' + res.error);
@@ -194,6 +198,7 @@ const PatientDetail = () => {
 
   const handleExportPDPPdf = () => {
     generatePDPAccessPDF(patient, visits, { nama_klinik: userProfile?.clinic_name });
+    catatAksesRekamMedis(patient?.id || patientId, 'ekspor');
     toast.success('Berkas Hak Akses Subjek Data PDF berhasil diunduh!');
   };
 
@@ -561,7 +566,7 @@ const PatientDetail = () => {
                 {generalConsent && (
                   <button
                     type="button"
-                    onClick={() => generateGeneralConsentPdf(generalConsent, patient, clinicInfo)}
+                    onClick={() => { catatAksesRekamMedis(patient?.id || patientId, 'cetak'); generateGeneralConsentPdf(generalConsent, patient, clinicInfo); }}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
                   >
                     <Printer size={13} />

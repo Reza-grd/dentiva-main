@@ -4,6 +4,7 @@ import { patientService } from '../../services/patientService';
 import { useToast } from '../common/ToastNotification';
 import { formatDoctorName } from '../../utils/dateUtils';
 import { useClinicSettingsOptional } from '../../contexts/ClinicSettingsContext';
+import { catatAksesRekamMedis } from '../../lib/catatAksesRekamMedis';
 
 /** Ambil info klinik dari ClinicSettingsContext tanpa alamat/kota statis palsu. */
 export function buildReferralClinicInfo(settings = {}) {
@@ -98,6 +99,7 @@ const ReferralLetterModal = ({ isOpen, onClose, patient, userProfile, visitId = 
     }
 
     // 4. Trigger Print
+    catatAksesRekamMedis(patient?.id, 'cetak');
     toast.success('Surat rujukan berhasil disimpan. Menyiapkan cetak...');
     setTimeout(() => {
       window.print();

@@ -3,12 +3,13 @@ import { FileText, ShieldCheck, CheckCircle2, AlertTriangle } from 'lucide-react
 import { consentService } from '../../services/consentService';
 import { generateConsentPdf } from '../../utils/consentPdfGenerator';
 import { useToast } from '../common/ToastNotification';
+import { catatAksesRekamMedis } from '../../lib/catatAksesRekamMedis';
 
 /**
  * Daftar chip Informed Consent pada kunjungan + tombol "Periksa keaslian" untuk v2.
  * Consent v2 bersifat final sehingga tidak memiliki tombol hapus.
  */
-export default function ConsentListItems({ consents = [], clinicSettings }) {
+export default function ConsentListItems({ consents = [], clinicSettings, patientId }) {
   const toast = useToast();
   const [verifyingId, setVerifyingId] = useState(null);
   const [verifyMap, setVerifyMap] = useState({});
@@ -54,13 +55,14 @@ export default function ConsentListItems({ consents = [], clinicSettings }) {
             >
               <button
                 type="button"
-                onClick={() =>
+                onClick={() => {
+                  catatAksesRekamMedis(patientId || c.patient_id, 'cetak');
                   generateConsentPdf(c, {
                     name: clinicSettings?.clinic_name || 'Klinik Gigi',
                     address: clinicSettings?.clinic_address || '',
                     city: clinicSettings?.clinic_phone ? `Telp. ${clinicSettings.clinic_phone}` : '',
-                  })
-                }
+                  });
+                }}
                 className="inline-flex items-center gap-1.5 hover:text-teal-600 dark:hover:text-teal-400 font-medium text-gray-800 dark:text-gray-100"
                 title="Unduh PDF Informed Consent"
               >

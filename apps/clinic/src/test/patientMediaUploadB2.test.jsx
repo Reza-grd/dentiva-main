@@ -10,6 +10,10 @@ const mocks = vi.hoisted(() => ({
   toastSuccess: vi.fn(),
 }));
 
+vi.mock('../services/supabase', () => ({
+  supabase: { rpc: vi.fn().mockResolvedValue({ data: null, error: null }) },
+}));
+
 vi.mock('../services/mediaService', () => ({
   mediaService: {
     fetchPatientMedia: mocks.fetchPatientMedia,

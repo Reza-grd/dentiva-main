@@ -62,6 +62,7 @@ import {
   getJamSekarangWIB,
   getTanggalHariIniWIB,
 } from '../../utils/pemeriksaanHelper';
+import { catatAksesRekamMedis, useCatatLihatRekamMedis } from '../../lib/catatAksesRekamMedis';
 
 /** Pasien anonim untuk latihan (tur pengenalan dokter). Tidak ada identitas & tidak ada baris di database. */
 export const ID_SIMULASI = 'simulasi';
@@ -270,6 +271,8 @@ const MedicalRecordForm = () => {
   const [draftToRestore, setDraftToRestore] = useState(null);
 
   const initRef = useRef(null);
+
+  useCatatLihatRekamMedis(patientId, !simulasi && Boolean(canAccess));
 
   useEffect(() => {
     if (!canAccess) {
@@ -2318,12 +2321,15 @@ const MedicalRecordForm = () => {
                             {!visit._isNew && visit.prescriptions && visit.prescriptions.length > 0 && (
                               <button
                                 type="button"
-                                onClick={() => generatePrescriptionPdf(visit, patient, userProfile, {
-                                  name: clinicSettings?.clinic_name || 'Klinik Gigi',
-                                  address: clinicSettings?.clinic_address || '',
-                                  phone: clinicSettings?.clinic_phone || '',
-                                  city: clinicSettings?.clinic_city || clinicSettings?.kota || clinicSettings?.kabupaten || '',
-                                })}
+                                onClick={() => {
+                                  if (!simulasi) catatAksesRekamMedis(patientId, 'cetak');
+                                  generatePrescriptionPdf(visit, patient, userProfile, {
+                                    name: clinicSettings?.clinic_name || 'Klinik Gigi',
+                                    address: clinicSettings?.clinic_address || '',
+                                    phone: clinicSettings?.clinic_phone || '',
+                                    city: clinicSettings?.clinic_city || clinicSettings?.kota || clinicSettings?.kabupaten || '',
+                                  });
+                                }}
                                 className="px-2.5 py-1 text-xs font-semibold text-[var(--color-accent)] hover:bg-[var(--color-accent)]/10 dark:text-[var(--color-accent)] dark:hover:bg-[var(--color-accent)]/20 rounded-lg transition-colors flex items-center gap-1"
                               >
                                 <Printer size={14} /> Cetak Resep
@@ -2525,6 +2531,7 @@ const MedicalRecordForm = () => {
                         <ConsentListItems
                           consents={consents.filter((c) => c.visit_id === visit.id)}
                           clinicSettings={clinicSettings}
+                          patientId={simulasi ? null : patientId}
                         />
 
                         {/* Prescription Entry Component */}
@@ -2552,7 +2559,7 @@ const MedicalRecordForm = () => {
         
         <div className="flex flex-col md:flex-row gap-3 w-full md:w-auto">
           <button onClick={handleReset} className="w-full md:w-auto px-5 py-2.5 rounded-lg border border-border bg-card text-text-primary hover:bg-background font-semibold flex items-center justify-center gap-2 transition-colors">Batal (Reset)</button>
-          <button onClick={() => window.print()} className="w-full md:w-auto px-5 py-2.5 rounded-lg border border-border bg-card text-text-primary hover:bg-background font-semibold flex items-center justify-center gap-2 transition-colors">
+          <button onClick={() => { if (!simulasi) catatAksesRekamMedis(patientId, 'cetak'); window.print(); }} className="w-full md:w-auto px-5 py-2.5 rounded-lg border border-border bg-card text-text-primary hover:bg-background font-semibold flex items-center justify-center gap-2 transition-colors">
             <Printer size={18} /> Cetak (PDF)
           </button>
           <button onClick={handleSaveAll} className="w-full md:w-auto px-6 py-2.5 bg-accent-primary hover:brightness-110 text-white font-semibold rounded-lg flex items-center justify-center gap-2 transition-colors" disabled={saving}>

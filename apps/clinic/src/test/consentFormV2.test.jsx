@@ -12,6 +12,10 @@ const mocks = vi.hoisted(() => ({
   toastError: vi.fn(),
 }));
 
+vi.mock('../services/supabase', () => ({
+  supabase: { rpc: vi.fn().mockResolvedValue({ data: null, error: null }) },
+}));
+
 vi.mock('../services/consentService', () => ({
   consentService: {
     getTemplates: mocks.getTemplates,

@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Upload, X, Image as ImageIcon, FileText, Loader2, Camera, Info, ZoomIn, Columns2 } from 'lucide-react';
+import { Upload, X, Image as ImageIcon, FileText, Loader2, Camera, Info, ZoomIn, Columns2, Download } from 'lucide-react';
 import { mediaService } from '../../services/mediaService';
 import { useToast } from '../common/ToastNotification';
 import ConfirmDialog from '../common/ConfirmDialog';
 import ImageViewer from '../common/ImageViewer';
 import BeforeAfterComparator from './BeforeAfterComparator';
 import { formatLocalISO } from '../../utils/dateUtils';
+import { catatAksesRekamMedis } from '../../lib/catatAksesRekamMedis';
 
 export const CLINICAL_PHASES = [
   { id: '', label: 'Tanpa fase' },
@@ -177,6 +178,17 @@ const PatientMediaUpload = ({ patientId, visitId }) => {
     if (!success) toast.error('Gagal menyimpan caption');
   };
 
+  const handleDownloadMedia = (item) => {
+    if (!item?.file_url) return;
+    catatAksesRekamMedis(patientId, 'unduh');
+    const a = document.createElement('a');
+    a.href = item.file_url;
+    a.download = item.filename || 'media-pasien';
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.click();
+  };
+
   const openLightbox = (image, allImagesInCategory) => {
     const index = allImagesInCategory.findIndex(img => img.id === image.id);
     setLightboxData({
@@ -240,6 +252,20 @@ const PatientMediaUpload = ({ patientId, visitId }) => {
             <div className={`grid gap-3 ${config.multiple ? 'grid-cols-2' : 'grid-cols-1'}`}>
               {categoryMedia.map(item => (
                 <div key={item.id} className="relative group bg-white p-2 rounded-lg border border-gray-200 shadow-sm flex flex-col">
+                  {/* Download Button - Hidden in Print */}
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleDownloadMedia(item);
+                    }}
+                    aria-label={`Unduh ${item.filename || 'media'}`}
+                    title="Unduh media"
+                    className="print:hidden absolute -top-2 right-6 bg-blue-100 text-blue-600 rounded-full p-1.5 shadow-md opacity-0 group-hover:opacity-100 transition-opacity z-10 hover:bg-blue-500 hover:text-white"
+                  >
+                    <Download size={14} />
+                  </button>
+
                   {/* Delete Button - Hidden in Print */}
                   <button 
                     onClick={() => handleDelete(item)}

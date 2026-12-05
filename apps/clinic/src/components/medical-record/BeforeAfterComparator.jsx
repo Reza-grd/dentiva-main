@@ -3,6 +3,7 @@ import { Columns2, SlidersHorizontal, Download, ZoomIn, ZoomOut, Lock, X, Calend
 import { consentService } from '../../services/consentService';
 import { useClinicSettings } from '../../contexts/ClinicSettingsContext';
 import { useToast } from '../common/ToastNotification';
+import { catatAksesRekamMedis } from '../../lib/catatAksesRekamMedis';
 
 const PHASE_LABEL = {
   before: 'Sebelum',
@@ -229,6 +230,7 @@ export default function BeforeAfterComparator({ patientId, media = [], onClose }
       a.href = url;
       a.download = `kolase-before-after-${new Date().toISOString().slice(0, 10)}.png`;
       a.click();
+      catatAksesRekamMedis(patientId, 'unduh');
       toast.success('Kolase before–after berhasil diunduh (tanpa identitas pasien).');
     } catch (e) {
       toast.error(e.message || 'Gagal mengekspor kolase.');
