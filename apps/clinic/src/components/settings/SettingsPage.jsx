@@ -19,6 +19,28 @@ import SopRecallSettings from './SopRecallSettings';
 import KodeKlinikWa from './KodeKlinikWa';
 import Turnstile from '../auth/Turnstile';
 
+/**
+ * P-5: Hitung rasio Condition:Encounter dan Composition:Encounter.
+ * Penyebut `encounterCount` berasal dari jumlah visits dengan `satusehat_encounter_id`
+ * terisi (bukan outbox). Bila tidak terbaca (`null`/`undefined`), tampilkan "—".
+ */
+export function hitungRasioOutbox(ssOutbox = [], encounterCount = null) {
+  if (encounterCount === null || encounterCount === undefined || Number.isNaN(Number(encounterCount))) {
+    return { conditionRatio: '—', compositionRatio: '—' };
+  }
+  const enc = Number(encounterCount);
+  if (enc <= 0) {
+    return { conditionRatio: '0.00', compositionRatio: '0.00' };
+  }
+  const list = Array.isArray(ssOutbox) ? ssOutbox : [];
+  const cond = list.filter((i) => i.resource_type === 'Condition' && i.status === 'success').length;
+  const comp = list.filter((i) => i.resource_type === 'Composition' && i.status === 'success').length;
+  return {
+    conditionRatio: (cond / enc).toFixed(2),
+    compositionRatio: (comp / enc).toFixed(2),
+  };
+}
+
 const SettingsPage = () => {
   const { user, userProfile } = useAuth();
   const toast = useToast();
@@ -48,6 +70,7 @@ const SettingsPage = () => {
   const [ssOrg, setSsOrg] = useState(null);
   const [ssLocations, setSsLocations] = useState([]);
   const [ssOutbox, setSsOutbox] = useState([]);
+  const [ssEncounterCount, setSsEncounterCount] = useState(null);
   const [loadingSS, setLoadingSS] = useState(false);
   const [syncingSS, setSyncingSS] = useState({});
   const [processingOutbox, setProcessingOutbox] = useState(false);
@@ -91,6 +114,23 @@ const SettingsPage = () => {
       const outboxRes = await satusehatService.getOutboxLogs(userProfile.clinic_id);
       if (outboxRes.success) {
         setSsOutbox(outboxRes.data || []);
+      }
+
+      // P-5: Penyebut Encounter dihitung dari visits.satusehat_encounter_id (bukan outbox).
+      // Bila kolom tidak dapat dibaca (mis. RLS/error), simpan null agar tampil "—", bukan 0.00.
+      try {
+        const { count: encCount, error: encErr } = await supabase
+          .from('visits')
+          .select('id', { count: 'exact', head: true })
+          .eq('clinic_id', userProfile.clinic_id)
+          .not('satusehat_encounter_id', 'is', null);
+        if (encErr || typeof encCount !== 'number') {
+          setSsEncounterCount(null);
+        } else {
+          setSsEncounterCount(encCount);
+        }
+      } catch {
+        setSsEncounterCount(null);
       }
     } catch (e) {
       toast.error('Gagal memuat data SatuSehat: ' + e.message);
@@ -1083,15 +1123,14 @@ const SettingsPage = () => {
                       </div>
 
                       {/* Clinical Audit Ratios */}
+                      {(() => {
+                        const { conditionRatio, compositionRatio } = hitungRasioOutbox(ssOutbox, ssEncounterCount);
+                        return (
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                         <div className="p-4 bg-blue-50/50 dark:bg-blue-500/5 rounded-xl border border-blue-100 dark:border-blue-500/10">
                           <div className="text-xs text-blue-600 dark:text-blue-400 font-semibold">Condition : Encounter</div>
                           <div className="text-2xl font-semibold text-blue-700 dark:text-blue-300 mt-1">
-                            {(() => {
-                              const enc = ssOutbox.filter(i => i.resource_type === 'Encounter' && i.status === 'success').length;
-                              const cond = ssOutbox.filter(i => i.resource_type === 'Condition' && i.status === 'success').length;
-                              return enc > 0 ? (cond / enc).toFixed(2) : '0.00';
-                            })()}
+                            {conditionRatio}
                           </div>
                           <div className="text-xs text-gray-500 mt-0.5">Target ideal ≈ 1.00</div>
                         </div>
@@ -1099,11 +1138,7 @@ const SettingsPage = () => {
                         <div className="p-4 bg-[var(--color-accent)]/5 rounded-xl border border-[var(--color-accent)]/20">
                           <div className="text-xs text-[var(--color-accent)] font-semibold">Composition : Encounter</div>
                           <div className="text-2xl font-semibold text-[var(--color-accent)] mt-1">
-                            {(() => {
-                              const enc = ssOutbox.filter(i => i.resource_type === 'Encounter' && i.status === 'success').length;
-                              const comp = ssOutbox.filter(i => i.resource_type === 'Composition' && i.status === 'success').length;
-                              return enc > 0 ? (comp / enc).toFixed(2) : '0.00';
-                            })()}
+                            {compositionRatio}
                           </div>
                           <div className="text-xs text-gray-500 mt-0.5">Target ideal ≈ 1.00</div>
                         </div>
@@ -1124,6 +1159,8 @@ const SettingsPage = () => {
                           <div className="text-xs text-gray-500 mt-0.5">Butuh intervensi manual</div>
                         </div>
                       </div>
+                        );
+                      })()}
 
                       {/* Outbox Log Table */}
                       <div>

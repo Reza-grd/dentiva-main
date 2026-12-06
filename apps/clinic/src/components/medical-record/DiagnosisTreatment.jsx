@@ -3,7 +3,7 @@ import { Search, Plus, Trash2, Tag, Stethoscope, AlertCircle } from 'lucide-reac
 import { DIAGNOSIS_OPTIONS } from '../../data/clinicalOptions';
 import { treatmentService } from '../../services/treatmentService';
 
-const DiagnosisTreatment = ({ clinicalData, setClinicalData, isLocked }) => {
+const DiagnosisTreatment = ({ clinicalData, setClinicalData, isLocked, onDiagnosisListChange }) => {
   const [diagSearch, setDiagSearch] = useState('');
   const [treatSearch, setTreatSearch] = useState('');
   const [allTreatments, setAllTreatments] = useState([]);
@@ -42,18 +42,28 @@ const DiagnosisTreatment = ({ clinicalData, setClinicalData, isLocked }) => {
   // Handlers
   const addDiagnosis = (diag) => {
     if (diagnoses.find(d => d.code === diag.code)) return; // Prevent duplicates
-    setClinicalData(prev => ({
-      ...prev,
-      diagnosis_list: [...(prev.diagnosis_list || []), diag]
-    }));
+    const nextList = [...diagnoses, diag];
+    if (typeof onDiagnosisListChange === 'function') {
+      onDiagnosisListChange(nextList);
+    } else {
+      setClinicalData(prev => ({
+        ...prev,
+        diagnosis_list: nextList
+      }));
+    }
     setDiagSearch(''); // Reset search
   };
 
   const removeDiagnosis = (code) => {
-    setClinicalData(prev => ({
-      ...prev,
-      diagnosis_list: (prev.diagnosis_list || []).filter(d => d.code !== code)
-    }));
+    const nextList = diagnoses.filter(d => d.code !== code);
+    if (typeof onDiagnosisListChange === 'function') {
+      onDiagnosisListChange(nextList);
+    } else {
+      setClinicalData(prev => ({
+        ...prev,
+        diagnosis_list: nextList
+      }));
+    }
   };
 
   const addTreatment = (treat) => {

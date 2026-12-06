@@ -505,3 +505,165 @@ export function ekstrakJamWIB(isoString) {
   const mm = String(wib.getUTCMinutes()).padStart(2, '0');
   return `${hh}:${mm}`;
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// L15 · Sinkronisasi Keluhan Utama ⇄ S, Diagnosis ICD-10, & Jam Kunjungan WIB
+// ─────────────────────────────────────────────────────────────────────────────
+
+export const PREFIX_KELUHAN_TAMBAHAN = 'Keluhan tambahan: ';
+
+/**
+ * Ubah HTML dari RichTextEditor (ReactQuill) menjadi teks polos bersih tanpa tag ganda.
+ */
+export function htmlKeTeksPolos(raw) {
+  if (raw === null || raw === undefined) return '';
+  let teks = String(raw);
+  if (!teks.trim()) return '';
+  teks = teks
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|div|li|h[1-6]|blockquote)>/gi, '\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'");
+  return teks
+    .split('\n')
+    .map((line) => line.replace(/[ \t]+$/g, ''))
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+/**
+ * Gabungkan Keluhan Utama dan Keluhan Tambahan ke satu string polos untuk `visits.keluhan`.
+ */
+export function gabungKeluhan(chiefComplaint = '', additionalComplaint = '') {
+  const utama = htmlKeTeksPolos(chiefComplaint);
+  const tambahan = htmlKeTeksPolos(additionalComplaint);
+  if (utama && tambahan) {
+    return `${utama}\n${PREFIX_KELUHAN_TAMBAHAN}${tambahan}`;
+  }
+  if (utama) return utama;
+  if (tambahan) return `${PREFIX_KELUHAN_TAMBAHAN}${tambahan}`;
+  return '';
+}
+
+/**
+ * Pisahkan teks `visits.keluhan` kembali ke `{ chief_complaint, additional_complaint }`
+ * berdasarkan awalan tetap `Keluhan tambahan: `.
+ */
+export function pisahKeluhan(keluhanTeks = '') {
+  const polos = htmlKeTeksPolos(keluhanTeks);
+  if (!polos) return { chief_complaint: '', additional_complaint: '' };
+
+  const markerRe = /(?:^|\n)Keluhan tambahan:[ \t]*/;
+  const match = markerRe.exec(polos);
+  if (!match) {
+    return { chief_complaint: polos, additional_complaint: '' };
+  }
+  const chief = polos.slice(0, match.index).trim();
+  const additional = polos.slice(match.index + match[0].length).trim();
+  return { chief_complaint: chief, additional_complaint: additional };
+}
+
+/**
+ * Temukan "kunjungan aktif":
+ * 1) Kunjungan `_isNew` terakhir.
+ * 2) Bila tidak ada, kunjungan tersimpan terbaru yang `!is_locked`.
+ */
+export function cariKunjunganAktif(visits = []) {
+  if (!Array.isArray(visits) || visits.length === 0) return null;
+  for (let i = visits.length - 1; i >= 0; i -= 1) {
+    if (visits[i]?._isNew) return visits[i];
+  }
+  const savedUnlocked = visits.filter((v) => v && !v._isNew && !v.is_locked);
+  if (savedUnlocked.length === 0) return null;
+  return [...savedUnlocked].sort((a, b) =>
+    String(b.tanggal_kunjungan || '').localeCompare(String(a.tanggal_kunjungan || ''))
+  )[0];
+}
+
+/**
+ * Format daftar diagnosis ICD-10 kunjungan ke ringkasan Diagnosa (A),
+ * mis. "K02.1 Karies dentin; K04.0 Pulpitis".
+ */
+export function formatDiagnosaDariDaftar(daftarDiagnosa = []) {
+  if (!Array.isArray(daftarDiagnosa) || daftarDiagnosa.length === 0) return '';
+  return daftarDiagnosa
+    .map((d) => {
+      const kode = String(d?.kode_icd10 || '').trim().toUpperCase();
+      const ket = String(d?.keterangan || '').trim();
+      if (kode && ket) return `${kode} ${ket}`;
+      return kode || ket;
+    })
+    .filter(Boolean)
+    .join('; ');
+}
+
+/**
+ * Konversi `clinicalData.diagnosis_list` ([{ code, name }]) menjadi `daftar_diagnosa` kunjungan:
+ * elemen pertama = 'primer', sisanya = 'sekunder'.
+ */
+export function diagnosisListKeDaftarDiagnosa(diagnosisList = []) {
+  if (!Array.isArray(diagnosisList) || diagnosisList.length === 0) return [];
+  const seen = new Set();
+  const result = [];
+  for (const d of diagnosisList) {
+    const kode = String(d?.code || d?.kode_icd10 || '').trim().toUpperCase();
+    if (!kode || seen.has(kode)) continue;
+    seen.add(kode);
+    result.push({
+      jenis: result.length === 0 ? 'primer' : 'sekunder',
+      kode_icd10: kode,
+      keterangan: String(d?.name || d?.keterangan || '').trim(),
+    });
+  }
+  return result;
+}
+
+/**
+ * Konversi `daftar_diagnosa` kunjungan kembali ke `clinicalData.diagnosis_list` ([{ code, name }]).
+ */
+export function daftarDiagnosaKeDiagnosisList(daftarDiagnosa = []) {
+  if (!Array.isArray(daftarDiagnosa) || daftarDiagnosa.length === 0) return [];
+  const seen = new Set();
+  const result = [];
+  for (const d of daftarDiagnosa) {
+    const kode = String(d?.kode_icd10 || '').trim().toUpperCase();
+    if (!kode || seen.has(kode)) continue;
+    seen.add(kode);
+    result.push({
+      code: kode,
+      name: String(d?.keterangan || '').trim() || kode,
+    });
+  }
+  return result;
+}
+
+/**
+ * Kembalikan jam saat ini dalam zona Asia/Jakarta (WIB) berformat `HH:MM`.
+ */
+export function getJamSekarangWIB(date = new Date()) {
+  const d = date instanceof Date ? date : new Date(date);
+  if (Number.isNaN(d.getTime())) return '08:00';
+  try {
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Jakarta',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).formatToParts(d);
+    const hh = parts.find((p) => p.type === 'hour')?.value;
+    const mm = parts.find((p) => p.type === 'minute')?.value;
+    if (hh && mm) return `${hh === '24' ? '00' : hh}:${mm}`;
+  } catch {
+    // Fallback offset UTC+7
+  }
+  const wib = new Date(d.getTime() + 7 * 60 * 60 * 1000);
+  const hh = String(wib.getUTCHours()).padStart(2, '0');
+  const mm = String(wib.getUTCMinutes()).padStart(2, '0');
+  return `${hh}:${mm}`;
+}

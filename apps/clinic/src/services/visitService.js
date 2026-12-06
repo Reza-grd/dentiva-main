@@ -475,15 +475,19 @@ export const visitService = {
     }
   },
 
-  // Delete visit
+  // Delete visit (P-1: periksa jumlah baris terhapus agar tidak melaporkan sukses palsu saat ditolak RLS)
   async deleteVisit(visitId) {
     try {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('visits')
         .delete()
-        .eq('id', visitId);
+        .eq('id', visitId)
+        .select('id');
 
       if (error) throw error;
+      if (!Array.isArray(data) || data.length === 0) {
+        return { success: false, error: 'TIDAK_DIIZINKAN' };
+      }
       return { success: true };
     } catch (error) {
       console.error('Error deleting visit:', error);
