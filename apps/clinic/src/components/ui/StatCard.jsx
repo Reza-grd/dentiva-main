@@ -31,7 +31,7 @@ export default function StatCard({ label, value, hint, tone = 'netral', trend, t
       ) : (
         <>
           <span className="text-xs font-medium text-text-muted">{label}</span>
-          <span className={`mt-1 truncate text-[1.571rem] font-semibold leading-tight tabular-nums ${NADA[tone] || NADA.netral}`}>{value}</span>
+          <span className={`mt-1 truncate text-[22px] font-semibold leading-tight tabular-nums ${NADA[tone] || NADA.netral}`}>{value}</span>
           {trend !== undefined && trend !== null && (
             <span className={`mt-1.5 inline-flex items-center gap-1 text-xs font-medium ${trend >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-700 dark:text-red-400'}`}>
               {trend >= 0 ? <ArrowUpRight size={13} /> : <ArrowDownRight size={13} />}

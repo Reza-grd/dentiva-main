@@ -645,7 +645,7 @@ export default function LabaRugiKpiTab({ initialStartDate, initialEndDate } = {}
                       </div>
                       <p className="text-xs text-text-muted leading-relaxed">{item.penjelasan}</p>
                     </div>
-                    <p className="text-[max(0.786rem,10.5px)] text-text-muted pt-2 border-t border-border/60 italic">
+                    <p className="text-[11px] text-text-muted pt-2 border-t border-border/60 italic">
                       {item.catatan_acuan}
                     </p>
                   </div>

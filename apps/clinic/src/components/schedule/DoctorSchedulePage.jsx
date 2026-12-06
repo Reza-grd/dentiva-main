@@ -237,7 +237,7 @@ const DoctorSchedulePage = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-[1.571rem] md:text-[1.857rem] font-medium leading-tight text-text-primary">Jadwal Praktek Dokter</h1>
+          <h1 className="text-[22px] md:text-[26px] font-medium leading-tight text-text-primary">Jadwal Praktek Dokter</h1>
           <p className="text-sm text-gray-500 mt-1">Kelola hari & jam praktek setiap dokter</p>
         </div>
         <div className="flex gap-2">
@@ -320,7 +320,7 @@ const DoctorSchedulePage = () => {
                           {schedule.jam_mulai?.substring(0, 5)} – {schedule.jam_selesai?.substring(0, 5)}
                         </span>
                         {schedule.keterangan && (
-                          <span className="ml-2 text-xs text-gray-400 italic truncate max-w-[11.429rem]">
+                          <span className="ml-2 text-xs text-gray-400 italic truncate max-w-[160px]">
                             ({schedule.keterangan})
                           </span>
                         )}

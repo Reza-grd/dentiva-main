@@ -156,7 +156,7 @@ export default function AdminLabCostsTable() {
                     <td className="py-2.5 px-3 text-text-primary">{row.lab_name || '-'}</td>
                     <td className="py-2.5 px-3 text-text-muted">{labelProtesa(row.prosthesis_type)}</td>
                     <td className="py-2.5 px-3">
-                      <span className="px-2 py-0.5 rounded-full text-[max(0.786rem,10.5px)] font-semibold bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300">
+                      <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300">
                         {LAB_STATUS_LABELS[row.status] || row.status}
                       </span>
                     </td>
@@ -165,7 +165,7 @@ export default function AdminLabCostsTable() {
                     </td>
                     <td className="py-2.5 pl-3 text-right whitespace-nowrap">
                       {alreadyRecorded ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-semibold text-[max(0.786rem,10.5px)]">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-semibold text-[11px]">
                           <CheckCircle2 size={12} /> Tercatat
                         </span>
                       ) : (
@@ -173,7 +173,7 @@ export default function AdminLabCostsTable() {
                           type="button"
                           disabled={disabled}
                           onClick={() => handleRecordExpense(row)}
-                          className="px-2.5 py-1.5 rounded-lg bg-[var(--color-accent)] hover:bg-[var(--color-accent-secondary)] text-white font-semibold text-[max(0.786rem,10.5px)] inline-flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed"
+                          className="px-2.5 py-1.5 rounded-lg bg-[var(--color-accent)] hover:bg-[var(--color-accent-secondary)] text-white font-semibold text-[11px] inline-flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed"
                         >
                           <Receipt size={12} />
                           {recordingId === row.id ? 'Mencatat...' : 'Catat sebagai Pengeluaran'}

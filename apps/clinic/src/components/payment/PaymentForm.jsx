@@ -787,7 +787,7 @@ const PaymentForm = () => {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-full min-h-[28.571rem]">
+      <div className="flex items-center justify-center h-full min-h-[400px]">
         <LoadingSpinner />
       </div>
     );
@@ -795,7 +795,7 @@ const PaymentForm = () => {
 
   if (!visit) {
     return (
-      <div className="flex items-center justify-center h-full min-h-[28.571rem]">
+      <div className="flex items-center justify-center h-full min-h-[400px]">
         <div className="text-center p-8">
           <AlertCircle size={48} className="text-red-500 mx-auto mb-4" />
           <h2 className="text-xl font-semibold text-gray-800 dark:text-gray-200 mb-2">Kunjungan Tidak Ditemukan</h2>
@@ -825,7 +825,7 @@ const PaymentForm = () => {
               <ChevronLeft className="w-5 h-5 text-gray-700 dark:text-gray-300" />
             </button>
             <div>
-              <h1 className="text-[1.571rem] md:text-[1.857rem] font-medium leading-tight text-text-primary">Detail Transaksi</h1>
+              <h1 className="text-[22px] md:text-[26px] font-medium leading-tight text-text-primary">Detail Transaksi</h1>
               <p className="text-sm text-gray-500 dark:text-gray-400">Mode Baca-Saja (Admin)</p>
             </div>
           </div>
@@ -993,7 +993,7 @@ const PaymentForm = () => {
           </button>
           <div className="flex items-center gap-3">
             <div>
-              <h1 className="text-[1.571rem] md:text-[1.857rem] font-medium leading-tight text-text-primary">Form Pembayaran</h1>
+              <h1 className="text-[22px] md:text-[26px] font-medium leading-tight text-text-primary">Form Pembayaran</h1>
               <p className="text-sm text-gray-500 dark:text-gray-400">
                 {existingPayment ? `Invoice #${existingPayment.invoice_number}` : 'Buat transaksi baru'}
               </p>

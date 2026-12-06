@@ -132,10 +132,10 @@ export default function PayrollStaffWidget() {
                   <Wallet size={18} className="text-[var(--color-accent)]" />
                   Estimasi Fee Bulan Ini
                 </h3>
-                <Badge variant="warning" className="text-[max(0.786rem,10.5px)]">
+                <Badge variant="warning" className="text-[11px]">
                   Perkiraan, belum final
                 </Badge>
-                <Badge variant="outline" className="text-[max(0.786rem,10.5px)]">
+                <Badge variant="outline" className="text-[11px]">
                   {getFeeBasisLabel(estimate)}
                 </Badge>
               </div>
@@ -157,21 +157,21 @@ export default function PayrollStaffWidget() {
             <>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div className="p-3 rounded-lg bg-blue-50/70 dark:bg-blue-950/30 border border-blue-100 dark:border-blue-900/50">
-                  <div className="text-[max(0.786rem,10.5px)] text-blue-700 dark:text-blue-300">
+                  <div className="text-[11px] text-blue-700 dark:text-blue-300">
                     Estimasi Fee (Perkiraan)
                   </div>
                   <div className="text-lg font-bold text-blue-800 dark:text-blue-200 mt-0.5">
                     {formatRupiahPayroll(estimate.estimated_fee_idr)}
                   </div>
                   {Number(estimate.estimated_bonus_idr) > 0 && (
-                    <div className="text-[max(0.786rem,10.5px)] text-emerald-700 dark:text-emerald-400 mt-0.5">
+                    <div className="text-[11px] text-emerald-700 dark:text-emerald-400 mt-0.5">
                       + Est. Bonus {formatRupiahPayroll(estimate.estimated_bonus_idr)}
                     </div>
                   )}
                 </div>
 
                 <div className="p-3 rounded-lg bg-gray-50 dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700">
-                  <div className="text-[max(0.786rem,10.5px)] text-gray-500 dark:text-gray-400">
+                  <div className="text-[11px] text-gray-500 dark:text-gray-400">
                     Gaji &amp; Tunjangan
                   </div>
                   <div className="text-base font-bold text-gray-900 dark:text-white mt-0.5">
@@ -180,7 +180,7 @@ export default function PayrollStaffWidget() {
                 </div>
 
                 <div className="p-3 rounded-lg bg-gray-50 dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700">
-                  <div className="text-[max(0.786rem,10.5px)] text-gray-500 dark:text-gray-400">
+                  <div className="text-[11px] text-gray-500 dark:text-gray-400">
                     Pasien / Tindakan Lunas
                   </div>
                   <div className="text-base font-bold text-gray-900 dark:text-white mt-0.5">
@@ -189,7 +189,7 @@ export default function PayrollStaffWidget() {
                 </div>
 
                 <div className="p-3 rounded-lg bg-gray-50 dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700">
-                  <div className="text-[max(0.786rem,10.5px)] text-gray-500 dark:text-gray-400">Omzet Net</div>
+                  <div className="text-[11px] text-gray-500 dark:text-gray-400">Omzet Net</div>
                   <div className="text-base font-bold text-gray-900 dark:text-white mt-0.5">
                     {formatRupiahPayroll(estimate.gross_revenue_idr)}
                   </div>
@@ -210,7 +210,7 @@ export default function PayrollStaffWidget() {
                 </div>
               )}
 
-              <p className="text-[max(0.786rem,10.5px)] text-gray-500 dark:text-gray-400">
+              <p className="text-[11px] text-gray-500 dark:text-gray-400">
                 Angka di atas bersifat <strong>perkiraan, belum final</strong> dari pembayaran lunas
                 bulan berjalan. Angka resmi ditetapkan setelah admin menyetujui periode penggajian.
               </p>

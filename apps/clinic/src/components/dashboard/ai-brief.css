@@ -10,27 +10,27 @@
   pointer-events: none;
 }
 .ai-brief__eyebrow {
-  font-size: max(0.857rem, 10.5px); font-weight: 500;
+  font-size: 12px; font-weight: 500;
   color: var(--color-accent);
 }
 .ai-brief__greeting {
-  font-family: var(--font-display); font-size: clamp(1.15rem, 1rem + 0.6vw, 1.35rem); font-weight: 500; letter-spacing: -0.015em; line-height: 1.2;
+  font-family: var(--font-display); font-size: clamp(1.35rem, 1.1rem + 0.9vw, 1.6rem); font-weight: 500; letter-spacing: -0.015em; line-height: 1.2;
 }
-.ai-brief__lead { font-size: 0.929rem; line-height: 1.5; max-width: 68ch; opacity: 0.85; }
+.ai-brief__lead { font-size: 0.975rem; line-height: 1.7; max-width: 68ch; opacity: 0.85; }
 .ai-brief__point {
-  border-radius: 0.75rem; padding: 0.65rem 0.85rem;
+  border-radius: 0.9rem; padding: 0.9rem 1rem;
   background: color-mix(in srgb, var(--color-card, #ffffff) 70%, transparent);
   border: 1px solid color-mix(in srgb, var(--color-accent) 10%, rgb(148 163 184 / 0.25));
   backdrop-filter: blur(6px);
 }
 .dark .ai-brief__point { background: rgb(255 255 255 / 0.03); border-color: rgb(255 255 255 / 0.08); }
 .ai-brief__advice {
-  display: flex; gap: 0.5rem; font-size: 0.875rem; line-height: 1.45; padding: 0.6rem 0.85rem; border-radius: 0.75rem;
+  display: flex; gap: 0.6rem; font-size: 0.925rem; line-height: 1.6; padding: 0.85rem 1rem; border-radius: 0.9rem;
   background: color-mix(in srgb, var(--color-accent) 8%, transparent);
   border-left: 3px solid var(--color-accent);
 }
 .ai-brief__ask {
-  display: flex; align-items: center; gap: 0.5rem; padding: 0.25rem 0.35rem 0.25rem 0.8rem; border-radius: 9999px;
+  display: flex; align-items: center; gap: 0.6rem; padding: 0.35rem 0.4rem 0.35rem 0.9rem; border-radius: 9999px;
   background: color-mix(in srgb, var(--color-card, #ffffff) 85%, transparent);
   border: 1px solid color-mix(in srgb, var(--color-accent) 16%, rgb(148 163 184 / 0.3));
   transition: border-color .2s, box-shadow .2s;
@@ -41,18 +41,18 @@
 }
 .dark .ai-brief__ask { background: rgb(255 255 255 / 0.04); border-color: rgb(255 255 255 / 0.1); }
 .ai-brief__send {
-  display: grid; place-items: center; min-width: 28px; min-height: 28px; width: 2rem; height: 2rem; border-radius: 9999px; color: #fff;
+  display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border-radius: 9999px; color: #fff;
   background: var(--color-accent); transition: opacity .2s, transform .2s;
 }
 .ai-brief__send:disabled { opacity: 0.35; }
 .ai-brief__send:not(:disabled):hover { transform: translateX(2px); }
 .ai-brief__icon-btn {
-  display: grid; place-items: center; min-width: 28px; min-height: 28px; width: 2rem; height: 2rem; border-radius: 9999px; opacity: 0.6;
+  display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border-radius: 9999px; opacity: 0.6;
   border: 1px solid color-mix(in srgb, var(--color-accent) 18%, transparent); transition: opacity .2s;
 }
 .ai-brief__icon-btn:hover { opacity: 1; }
 .ai-brief__link {
-  display: inline-flex; align-items: center; gap: 0.35rem; min-height: 28px; font-size: 0.875rem; font-weight: 600; color: var(--color-accent);
+  display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.875rem; font-weight: 600; color: var(--color-accent);
 }
 .ai-brief__shimmer {
   border-radius: 9999px;
@@ -74,16 +74,11 @@
 /* Desain v3: tanpa cahaya dekoratif */
 .ai-brief__glow { display: none; }
 
-/* Layar pendek / laptop: maskot ±64–72px agar kartu ringkas di 1280×720 */
-@media (max-height: 820px), (max-width: 1440px) {
-  .ai-brief__denti svg { width: 58px; height: auto; }
-}
-
 /* Ponsel: maskot lebih kecil agar kartu tidak memenuhi layar */
 .ai-brief__toggle { display: none; }
 @media (max-width: 639px) {
   .ai-brief__toggle { display: inline-flex; }
   .ai-brief__ask[data-ringkas="true"] { display: none; }
   .ai-brief__denti svg { width: 46px !important; height: auto !important; }
-  .ai-brief__greeting { font-size: 1.2rem; }
+  .ai-brief__greeting { font-size: 1.3rem; }
 }

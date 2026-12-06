@@ -60,7 +60,7 @@ export default function KnowledgePanel({ onClose, refreshKey }) {
           </p>
         )}
 
-        <ul className="divide-y divide-gray-100 dark:divide-gray-800 max-h-[30rem] overflow-y-auto">
+        <ul className="divide-y divide-gray-100 dark:divide-gray-800 max-h-[420px] overflow-y-auto">
           {visible.map((r) => (
             <li key={r.id} className="py-3">
               <div className="flex items-start gap-3">

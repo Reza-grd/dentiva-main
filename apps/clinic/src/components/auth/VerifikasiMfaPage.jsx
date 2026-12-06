@@ -23,7 +23,7 @@ export default function VerifikasiMfaPage() {
     <div className="min-h-screen grid place-items-center bg-background p-4">
       <section className="w-full max-w-sm rounded-2xl border border-border bg-card p-7" aria-labelledby="judul-mfa">
         <ShieldCheck size={28} className="text-accent-primary" />
-        <h1 id="judul-mfa" className="mt-3 font-display text-[1.714rem] font-medium leading-tight text-text-primary">Verifikasi dua langkah</h1>
+        <h1 id="judul-mfa" className="mt-3 font-display text-[24px] font-medium leading-tight text-text-primary">Verifikasi dua langkah</h1>
         <p className="mt-1.5 text-sm text-text-muted">
           Masukkan kode 6 digit dari aplikasi authenticator di HP Anda{user?.email ? <> untuk <span className="font-medium text-text-primary">{user.email}</span></> : null}.
         </p>

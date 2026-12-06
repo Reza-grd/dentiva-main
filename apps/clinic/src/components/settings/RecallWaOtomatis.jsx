@@ -62,7 +62,7 @@ export default function RecallWaOtomatis() {
         </button>
       </div>
       <div className="rounded-lg bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 px-3 py-2 text-sm text-gray-800 dark:text-gray-100">
-        <p className="text-[max(0.786rem,10.5px)] text-gray-500 mb-1">Contoh pesan</p>
+        <p className="text-[11px] text-gray-500 mb-1">Contoh pesan</p>
         <p className="font-medium">KODE · RM-000123 · Budi S.</p>
         <p className="whitespace-pre-line mt-1">{CONTOH_PESAN_RECALL.join('\n')}</p>
       </div>

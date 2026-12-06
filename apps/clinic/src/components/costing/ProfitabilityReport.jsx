@@ -281,7 +281,7 @@ const ProfitabilityReport = ({ initialStartDate, initialEndDate } = {}) => {
                           borderColor: isDarkMode ? '#374151' : '#e5e7eb',
                           color: isDarkMode ? '#f3f4f6' : '#111827',
                           borderRadius: '8px',
-                          fontSize: 'max(0.857rem, 10.5px)',
+                          fontSize: '12px',
                         }}
                       />
                       <Bar dataKey="margin" radius={[0, 4, 4, 0]}>

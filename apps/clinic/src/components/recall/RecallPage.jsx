@@ -118,7 +118,7 @@ export default function RecallPage() {
     <div className="space-y-5 max-w-6xl mx-auto">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
-          <h1 className="text-[1.571rem] md:text-[1.857rem] font-medium leading-tight text-text-primary">Recall Pasien</h1>
+          <h1 className="text-[22px] md:text-[26px] font-medium leading-tight text-text-primary">Recall Pasien</h1>
           <p className="text-sm text-gray-500">Kontrol ulang sesuai rencana dokter & SOP perawatan klinik.</p>
         </div>
         {role === 'admin' ? (
@@ -197,7 +197,7 @@ export default function RecallPage() {
                           <td className="px-4 py-3">
                             <div className="font-medium text-gray-900 dark:text-white flex items-center gap-1.5">
                               {r.nama_lengkap || 'Nama tidak dapat dibuka'}
-                              {r.wajib && <span className="inline-flex items-center gap-0.5 rounded-full bg-red-100 dark:bg-red-900/40 text-red-800 dark:text-red-200 px-1.5 text-[max(0.786rem,10.5px)] font-semibold"><AlertTriangle size={11} /> WAJIB</span>}
+                              {r.wajib && <span className="inline-flex items-center gap-0.5 rounded-full bg-red-100 dark:bg-red-900/40 text-red-800 dark:text-red-200 px-1.5 text-[11px] font-semibold"><AlertTriangle size={11} /> WAJIB</span>}
                             </div>
                             <div className="text-xs text-gray-500">{r.no_rm}{r.dokter_nama ? ` · ${r.dokter_nama}` : ''}</div>
                           </td>
@@ -214,7 +214,7 @@ export default function RecallPage() {
                           {tab !== 'belum' && (
                             <td className="px-4 py-3">
                               {st && <span className={`text-xs rounded-full px-2 py-0.5 font-medium whitespace-nowrap ${st.warna}`}>{st.label}</span>}
-                              {r.catatan && <div className="text-xs text-gray-500 mt-1 max-w-[15.714rem]">{r.catatan}</div>}
+                              {r.catatan && <div className="text-xs text-gray-500 mt-1 max-w-[220px]">{r.catatan}</div>}
                             </td>
                           )}
                           <td className="px-4 py-3 text-right">

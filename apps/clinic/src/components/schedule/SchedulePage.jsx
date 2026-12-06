@@ -327,7 +327,7 @@ const SchedulePage = () => {
       {/* ── Header ──────────────────────────────────────────────────────────── */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-[1.571rem] md:text-[1.857rem] font-medium leading-tight text-text-primary">Jadwal Kunjungan</h1>
+          <h1 className="text-[22px] md:text-[26px] font-medium leading-tight text-text-primary">Jadwal Kunjungan</h1>
           <p className="text-sm text-gray-500 mt-1">
             {getHariLabel(dayOfWeek(selectedDate))},{' '}
             {new Date(selectedDate + 'T00:00:00').toLocaleDateString('id-ID', {
@@ -367,7 +367,7 @@ const SchedulePage = () => {
               key={dateStr}
               type="button"
               onClick={() => setSelectedDate(dateStr)}
-              className={`p-2.5 rounded-2xl border transition-all text-left flex flex-col justify-between h-full min-h-[7.857rem] ${
+              className={`p-2.5 rounded-2xl border transition-all text-left flex flex-col justify-between h-full min-h-[110px] ${
                 isSelected
                   ? 'bg-[var(--color-accent)] border-[var(--color-accent)] text-white shadow-lg'
                   : 'glass-panel hover:bg-gray-50/50 dark:hover:bg-gray-850/50'
@@ -413,7 +413,7 @@ const SchedulePage = () => {
                             : 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border-slate-200 dark:border-slate-700'
                         } border`}
                       >
-                        <span className="font-semibold truncate max-w-[1.714rem]" title={s.dokter?.full_name}>{nameShort}</span>
+                        <span className="font-semibold truncate max-w-[24px]" title={s.dokter?.full_name}>{nameShort}</span>
                         <span>{avail}/{slots.length}</span>
                       </div>
                     );

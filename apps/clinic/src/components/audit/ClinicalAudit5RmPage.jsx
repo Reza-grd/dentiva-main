@@ -191,7 +191,7 @@ export default function ClinicalAudit5RmPage({
       <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-[1.571rem] md:text-[1.857rem] font-medium leading-tight text-text-primary flex items-center gap-2">
+            <h1 className="text-[22px] md:text-[26px] font-medium leading-tight text-text-primary flex items-center gap-2">
               <ClipboardCheck size={22} className="text-accent-primary" />
               Ringkasan Audit Klinis (5 RM Acak)
             </h1>
@@ -337,7 +337,7 @@ export default function ClinicalAudit5RmPage({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 flex-wrap">
-            <h1 className="text-[1.571rem] md:text-[1.857rem] font-medium leading-tight text-text-primary flex items-center gap-2">
+            <h1 className="text-[22px] md:text-[26px] font-medium leading-tight text-text-primary flex items-center gap-2">
               <ClipboardCheck size={22} className="text-accent-primary" />
               Audit Acak 5 Rekam Medis
             </h1>

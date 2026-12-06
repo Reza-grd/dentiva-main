@@ -26,7 +26,7 @@ import KartuLangganan from '../billing/KartuLangganan';
 const CustomTooltip = ({ active, payload, label, isCurrency }) => {
   if (!active || !payload?.length) return null;
   return (
-    <div className="glass-panel p-3 text-sm min-w-[10rem] z-50 relative">
+    <div className="glass-panel p-3 text-sm min-w-[140px] z-50 relative">
       <p className="font-semibold text-gray-900 dark:text-gray-100 mb-2 border-b border-gray-100 dark:border-gray-800 pb-1">{label}</p>
       {payload.map((p) => (
         <div key={p.dataKey} className="flex justify-between items-center gap-3 py-0.5">
@@ -173,21 +173,21 @@ const AdminDashboard = () => {
   return (
     <Routes>
       <Route index element={
-        <div className="space-y-4">
+        <div className="space-y-6">
 
           {/* ── Hero Section ─────────────────────────────────────── */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
-              <h1 className="text-[1.571rem] md:text-[1.857rem] font-medium leading-tight text-text-primary">
+              <h1 className="text-[22px] md:text-[26px] font-medium leading-tight text-text-primary">
                 {getGreeting()}{namaPanggilan(userProfile?.full_name) ? `, ${namaPanggilan(userProfile?.full_name)}` : ''}
               </h1>
-              <p className="text-gray-500 text-sm mt-0.5">
+              <p className="text-gray-500 text-sm mt-1">
                 {formatDateFull(new Date())} · Ringkasan klinik hari ini
               </p>
             </div>
             <button
               onClick={loadAll}
-              className="flex items-center gap-2 px-3 py-1.5 min-h-[28px] rounded-lg border border-border bg-card text-sm text-text-primary hover:bg-background transition-colors self-start sm:self-auto"
+              className="flex items-center gap-2 px-3.5 py-2 rounded-lg border border-border bg-card text-sm text-text-primary hover:bg-background transition-colors self-start sm:self-auto"
             >
               <RefreshCw size={14} />
               Muat ulang

@@ -288,7 +288,7 @@ export default function ConsentTemplatesSettings() {
                   <div className="flex items-center gap-2 flex-wrap">
                     <h3 className="font-semibold text-gray-900 dark:text-white text-sm">{tpl.title}</h3>
                     <span
-                      className={`px-2 py-0.5 text-[max(0.786rem,10.5px)] font-semibold rounded-full ${
+                      className={`px-2 py-0.5 text-[11px] font-semibold rounded-full ${
                         isBuiltin
                           ? 'bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300'
                           : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
@@ -297,13 +297,13 @@ export default function ConsentTemplatesSettings() {
                       {isBuiltin ? 'Bawaan Dentiva' : 'Klinik'}
                     </span>
                     {!tpl.is_active && (
-                      <span className="px-2 py-0.5 text-[max(0.786rem,10.5px)] font-semibold rounded-full bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400">
+                      <span className="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400">
                         Nonaktif
                       </span>
                     )}
                   </div>
                   <p className="text-xs text-gray-500 dark:text-gray-400 line-clamp-2">{tpl.body_markdown}</p>
-                  <p className="text-[max(0.786rem,10.5px)] text-gray-400">
+                  <p className="text-[11px] text-gray-400">
                     {(tpl.risks || []).length} risiko · {(tpl.alternatives || []).length} alternatif
                   </p>
                 </div>

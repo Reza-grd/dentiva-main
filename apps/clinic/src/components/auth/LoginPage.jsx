@@ -150,8 +150,8 @@ const LoginPage = () => {
         </div>
 
         {/* Hero text */}
-        <div className="relative max-w-[40rem] z-10">
-          <h1 className="text-[3rem] [@media(max-height:760px)]:text-[2.429rem] font-normal text-white leading-[1.12] mb-5">
+        <div className="relative max-w-[560px] z-10">
+          <h1 className="text-[42px] [@media(max-height:760px)]:text-[34px] font-normal text-white leading-[1.12] mb-5">
             Dental Klinik yang tertata,{' '}
             <em className="text-[#D9B36B]">dari pasien datang hingga laporan bulanan.</em>
           </h1>
@@ -191,10 +191,10 @@ const LoginPage = () => {
         </div>
 
         {/* Form card */}
-        <Card className="w-full max-w-[28.571rem] bg-card border-border">
+        <Card className="w-full max-w-[400px] bg-card border-border">
           <CardContent className="px-6 py-9 sm:px-8">
             <div className="mb-8">
-              <h2 className="font-display text-[2rem] font-medium leading-tight text-text-primary mb-1.5">
+              <h2 className="font-display text-[28px] font-medium leading-tight text-text-primary mb-1.5">
                 Masuk ke Dentiva
               </h2>
               <p className="text-sm text-text-muted">
@@ -277,7 +277,7 @@ const LoginPage = () => {
               <div className="pt-2">
                 <Button
                   type="submit"
-                  className="w-full h-11 text-[1.071rem] font-semibold bg-accent-primary hover:opacity-90 text-white border-0"
+                  className="w-full h-11 text-[15px] font-semibold bg-accent-primary hover:opacity-90 text-white border-0"
                   isLoading={isSubmitting}
                 >
                   {isSubmitting ? 'Memeriksa…' : 'Masuk'}

@@ -177,7 +177,7 @@ export default function TreatmentPlanTimeline({ paket }) {
                 >
                   <div>
                     <p className="font-semibold text-gray-900 dark:text-white">{inst.label}</p>
-                    <p className="text-[max(0.786rem,10.5px)] text-gray-500 dark:text-gray-400">
+                    <p className="text-[11px] text-gray-500 dark:text-gray-400">
                       Jatuh tempo: {formatTanggal(inst.due_date)}
                     </p>
                   </div>
@@ -185,7 +185,7 @@ export default function TreatmentPlanTimeline({ paket }) {
                     <p className="font-semibold text-gray-900 dark:text-white">
                       {formatRupiah(inst.amount_paid_idr)} / {formatRupiah(inst.amount_due_idr)}
                     </p>
-                    <span className="text-[max(0.714rem,10.5px)] font-semibold px-1.5 py-0.5 rounded bg-gray-200/80 dark:bg-gray-700 text-gray-700 dark:text-gray-200">
+                    <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-gray-200/80 dark:bg-gray-700 text-gray-700 dark:text-gray-200">
                       {INSTALLMENT_STATUS_LABELS[inst.status] || inst.status}
                     </span>
                   </div>
@@ -226,7 +226,7 @@ export default function TreatmentPlanTimeline({ paket }) {
                           {stage.title}
                         </h5>
                       </div>
-                      <span className={`text-[max(0.786rem,10.5px)] font-semibold px-2.5 py-0.5 rounded-full border ${st.badge}`}>
+                      <span className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${st.badge}`}>
                         {STAGE_STATUS_LABELS[stage.status] || stage.status}
                       </span>
                     </div>
@@ -258,7 +258,7 @@ export default function TreatmentPlanTimeline({ paket }) {
                       <button
                         type="button"
                         onClick={() => setLabModalStage(stage)}
-                        className="text-[max(0.786rem,10.5px)] font-semibold text-teal-700 dark:text-teal-300 hover:underline inline-flex items-center gap-1"
+                        className="text-[11px] font-semibold text-teal-700 dark:text-teal-300 hover:underline inline-flex items-center gap-1"
                       >
                         <FlaskConical size={12} /> Buat Order Lab untuk Tahap Ini
                       </button>
@@ -314,7 +314,7 @@ export default function TreatmentPlanTimeline({ paket }) {
                     className="w-full h-full object-cover"
                   />
                 </div>
-                <div className="p-2 text-[max(0.786rem,10.5px)] space-y-0.5">
+                <div className="p-2 text-[11px] space-y-0.5">
                   <div className="flex items-center justify-between gap-1">
                     <span className="font-semibold text-teal-700 dark:text-teal-300">
                       {PHASE_LABEL[photo.clinical_phase] || 'Foto'}

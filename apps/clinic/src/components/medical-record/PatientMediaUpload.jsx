@@ -206,7 +206,7 @@ const PatientMediaUpload = ({ patientId, visitId }) => {
           {(!categoryMedia.length || config.multiple) && (
             <div 
               onClick={() => !isUploading && fileInputRefs.current[config.id]?.click()}
-              className={`print:hidden border-2 border-dashed rounded-xl p-4 flex flex-col items-center justify-center text-center transition-all min-h-[7.143rem]
+              className={`print:hidden border-2 border-dashed rounded-xl p-4 flex flex-col items-center justify-center text-center transition-all min-h-[100px]
                 ${isUploading ? 'border-gray-300 bg-gray-100 cursor-not-allowed' : 'border-blue-200 bg-blue-50/50 hover:bg-blue-50 hover:border-blue-400 cursor-pointer'}`}
             >
               <input 
@@ -276,17 +276,17 @@ const PatientMediaUpload = ({ patientId, visitId }) => {
                   {(item.clinical_phase || item.clinical_angle || item.case_label) && (
                     <div className="mt-1.5 flex flex-wrap gap-1">
                       {item.clinical_phase && (
-                        <span className="px-1.5 py-0.5 text-[max(0.714rem,10.5px)] font-semibold rounded bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300">
+                        <span className="px-1.5 py-0.5 text-[10px] font-semibold rounded bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300">
                           {PHASE_LABEL[item.clinical_phase] || item.clinical_phase}
                         </span>
                       )}
                       {item.clinical_angle && (
-                        <span className="px-1.5 py-0.5 text-[max(0.714rem,10.5px)] font-medium rounded bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300">
+                        <span className="px-1.5 py-0.5 text-[10px] font-medium rounded bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300">
                           {ANGLE_LABEL[item.clinical_angle] || item.clinical_angle}
                         </span>
                       )}
                       {item.case_label && (
-                        <span className="px-1.5 py-0.5 text-[max(0.714rem,10.5px)] rounded bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 truncate max-w-full">
+                        <span className="px-1.5 py-0.5 text-[10px] rounded bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 truncate max-w-full">
                           {item.case_label}
                         </span>
                       )}
@@ -351,7 +351,7 @@ const PatientMediaUpload = ({ patientId, visitId }) => {
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <div>
-                  <label htmlFor="media-phase" className="block text-[max(0.786rem,10.5px)] font-medium text-gray-500 dark:text-gray-400 mb-1">
+                  <label htmlFor="media-phase" className="block text-[11px] font-medium text-gray-500 dark:text-gray-400 mb-1">
                     Fase Klinis
                   </label>
                   <select
@@ -364,7 +364,7 @@ const PatientMediaUpload = ({ patientId, visitId }) => {
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="media-angle" className="block text-[max(0.786rem,10.5px)] font-medium text-gray-500 dark:text-gray-400 mb-1">
+                  <label htmlFor="media-angle" className="block text-[11px] font-medium text-gray-500 dark:text-gray-400 mb-1">
                     Sudut Foto
                   </label>
                   <select
@@ -377,7 +377,7 @@ const PatientMediaUpload = ({ patientId, visitId }) => {
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="media-case" className="block text-[max(0.786rem,10.5px)] font-medium text-gray-500 dark:text-gray-400 mb-1">
+                  <label htmlFor="media-case" className="block text-[11px] font-medium text-gray-500 dark:text-gray-400 mb-1">
                     Label Kasus (opsional)
                   </label>
                   <input
@@ -391,7 +391,7 @@ const PatientMediaUpload = ({ patientId, visitId }) => {
                   />
                 </div>
                 <div>
-                  <label htmlFor="media-taken" className="block text-[max(0.786rem,10.5px)] font-medium text-gray-500 dark:text-gray-400 mb-1">
+                  <label htmlFor="media-taken" className="block text-[11px] font-medium text-gray-500 dark:text-gray-400 mb-1">
                     Tanggal Ambil
                   </label>
                   <input

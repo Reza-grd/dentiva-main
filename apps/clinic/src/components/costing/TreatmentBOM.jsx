@@ -131,7 +131,7 @@ const TreatmentBOM = () => {
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 h-[calc(100vh-250px)] min-h-[35.714rem]">
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 h-[calc(100vh-250px)] min-h-[500px]">
         {/* Panel Kiri: Daftar Treatment */}
         <div className="lg:col-span-1 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm flex flex-col h-full overflow-hidden">
           <div className="p-4 border-b border-gray-200 dark:border-gray-700">

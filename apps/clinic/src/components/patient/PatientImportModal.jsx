@@ -107,7 +107,7 @@ export default function PatientImportModal({ onClose, onImported }) {
                           <td className="px-3 py-1.5">{r.data.tanggal_lahir || '-'}</td>
                           <td className="px-3 py-1.5">{r.data.jenis_kelamin || '-'}</td>
                           <td className="px-3 py-1.5">{r.data.no_wa || '-'}</td>
-                          <td className="px-3 py-1.5 max-w-[15.714rem] truncate">{r.data.alamat || '-'}</td>
+                          <td className="px-3 py-1.5 max-w-[220px] truncate">{r.data.alamat || '-'}</td>
                         </tr>
                       ))}
                     </tbody>

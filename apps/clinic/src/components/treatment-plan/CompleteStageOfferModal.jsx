@@ -113,7 +113,7 @@ export default function CompleteStageOfferModal({
                             Tandai tahap {stage.stage_order} selesai di kunjungan ini: {stage.title}
                           </span>
                           {stage.target_date && (
-                            <span className="block text-[max(0.786rem,10.5px)] text-gray-500 dark:text-gray-400">
+                            <span className="block text-[11px] text-gray-500 dark:text-gray-400">
                               Target: {stage.target_date}
                             </span>
                           )}

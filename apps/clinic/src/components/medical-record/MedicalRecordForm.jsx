@@ -1033,7 +1033,7 @@ const MedicalRecordForm = () => {
         <div className="flex items-center gap-4">
           <button onClick={() => navigate(simulasi ? '/dokter/rekam-medis' : '/pasien')} aria-label="Kembali" className="p-2 bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-xl transition-colors"><ArrowLeft size={20} /></button>
           <div>
-            <h1 className="text-[1.571rem] md:text-[1.857rem] font-medium leading-tight text-text-primary">Rekam Medis Pasien</h1>
+            <h1 className="text-[22px] md:text-[26px] font-medium leading-tight text-text-primary">Rekam Medis Pasien</h1>
             <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Kelola data medis dan odontogram</p>
           </div>
         </div>
@@ -1948,7 +1948,7 @@ const MedicalRecordForm = () => {
                   {isListening ? <MicOff size={20}/> : <Mic size={20}/>}
                   {isListening ? 'Stop Rekam' : 'Mulai Bicara'}
                 </button>
-                <div className="flex-1 glass-input rounded-xl p-4 min-h-[5.714rem] w-full">
+                <div className="flex-1 glass-input rounded-xl p-4 min-h-[80px] w-full">
                   <p className={`text-xs font-semibold mb-2 ${isListening ? 'text-rose-500' : 'text-gray-400'}`}>{voiceStatus}</p>
                   <p className="text-sm text-gray-800 dark:text-gray-200 leading-relaxed">{transcript || <span className="text-gray-400 dark:text-gray-500 italic">Teks hasil suara akan muncul di sini...</span>}</p>
                 </div>

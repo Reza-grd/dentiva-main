@@ -598,7 +598,7 @@ export default function TreatmentPlanCaseBuilder({
               <button
                 type="button"
                 onClick={syncEstimateFromStages}
-                className="text-[max(0.786rem,10.5px)] font-semibold text-[var(--color-accent)] hover:underline"
+                className="text-[11px] font-semibold text-[var(--color-accent)] hover:underline"
               >
                 Samakan total tahap
               </button>
@@ -741,7 +741,7 @@ export default function TreatmentPlanCaseBuilder({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                   <div className="sm:col-span-2">
-                    <label className="block text-[max(0.786rem,10.5px)] font-semibold text-gray-600 dark:text-gray-400 mb-1">
+                    <label className="block text-[11px] font-semibold text-gray-600 dark:text-gray-400 mb-1">
                       Judul Tahap *
                     </label>
                     <input
@@ -755,7 +755,7 @@ export default function TreatmentPlanCaseBuilder({
                   </div>
 
                   <div>
-                    <label className="block text-[max(0.786rem,10.5px)] font-semibold text-gray-600 dark:text-gray-400 mb-1">
+                    <label className="block text-[11px] font-semibold text-gray-600 dark:text-gray-400 mb-1">
                       Tindakan Katalog
                     </label>
                     <select
@@ -773,7 +773,7 @@ export default function TreatmentPlanCaseBuilder({
                   </div>
 
                   <div>
-                    <label className="block text-[max(0.786rem,10.5px)] font-semibold text-gray-600 dark:text-gray-400 mb-1">
+                    <label className="block text-[11px] font-semibold text-gray-600 dark:text-gray-400 mb-1">
                       Estimasi Biaya (Rp)
                     </label>
                     <input
@@ -787,7 +787,7 @@ export default function TreatmentPlanCaseBuilder({
                   </div>
 
                   <div>
-                    <label className="block text-[max(0.786rem,10.5px)] font-semibold text-gray-600 dark:text-gray-400 mb-1">
+                    <label className="block text-[11px] font-semibold text-gray-600 dark:text-gray-400 mb-1">
                       Tanggal Target
                     </label>
                     <input
@@ -799,7 +799,7 @@ export default function TreatmentPlanCaseBuilder({
                   </div>
 
                   <div>
-                    <label className="block text-[max(0.786rem,10.5px)] font-semibold text-gray-600 dark:text-gray-400 mb-1">
+                    <label className="block text-[11px] font-semibold text-gray-600 dark:text-gray-400 mb-1">
                       Status Tahap
                     </label>
                     <select
@@ -814,7 +814,7 @@ export default function TreatmentPlanCaseBuilder({
                   </div>
 
                   <div className="sm:col-span-2">
-                    <label className="block text-[max(0.786rem,10.5px)] font-semibold text-gray-600 dark:text-gray-400 mb-1">
+                    <label className="block text-[11px] font-semibold text-gray-600 dark:text-gray-400 mb-1">
                       Gigi Terkait (FDI)
                     </label>
                     <div className="flex items-center gap-2">
@@ -831,7 +831,7 @@ export default function TreatmentPlanCaseBuilder({
                         <button
                           type="button"
                           onClick={() => updateStageField(idx, 'tooth_numbers', [])}
-                          className="text-[max(0.786rem,10.5px)] text-gray-400 hover:text-rose-500"
+                          className="text-[11px] text-gray-400 hover:text-rose-500"
                         >
                           Bersihkan
                         </button>
@@ -842,7 +842,7 @@ export default function TreatmentPlanCaseBuilder({
 
                 {openToothPickerIdx === idx && (
                   <div className="p-3 rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 space-y-2">
-                    <p className="text-[max(0.786rem,10.5px)] font-semibold text-gray-500 dark:text-gray-400">
+                    <p className="text-[11px] font-semibold text-gray-500 dark:text-gray-400">
                       Klik nomor gigi FDI untuk memilih / melepas:
                     </p>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
@@ -855,7 +855,7 @@ export default function TreatmentPlanCaseBuilder({
                                 key={tooth}
                                 type="button"
                                 onClick={() => toggleToothOnStage(idx, tooth)}
-                                className={`w-8 h-7 rounded text-[max(0.786rem,10.5px)] font-semibold transition-colors ${
+                                className={`w-8 h-7 rounded text-[11px] font-semibold transition-colors ${
                                   selected
                                     ? 'bg-teal-600 text-white'
                                     : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-teal-50 dark:hover:bg-teal-500/20'
@@ -909,7 +909,7 @@ export default function TreatmentPlanCaseBuilder({
         {/* Generator Bagi Rata */}
         <div className="p-3.5 rounded-xl bg-blue-50/60 dark:bg-blue-500/10 border border-blue-200/80 dark:border-blue-800/50 flex flex-wrap items-end gap-3">
           <div>
-            <label className="block text-[max(0.786rem,10.5px)] font-semibold text-blue-900 dark:text-blue-200 mb-1">
+            <label className="block text-[11px] font-semibold text-blue-900 dark:text-blue-200 mb-1">
               Jumlah Termin
             </label>
             <input
@@ -922,7 +922,7 @@ export default function TreatmentPlanCaseBuilder({
             />
           </div>
           <div>
-            <label className="block text-[max(0.786rem,10.5px)] font-semibold text-blue-900 dark:text-blue-200 mb-1">
+            <label className="block text-[11px] font-semibold text-blue-900 dark:text-blue-200 mb-1">
               Interval (Bulan)
             </label>
             <input
@@ -935,7 +935,7 @@ export default function TreatmentPlanCaseBuilder({
             />
           </div>
           <div>
-            <label className="block text-[max(0.786rem,10.5px)] font-semibold text-blue-900 dark:text-blue-200 mb-1">
+            <label className="block text-[11px] font-semibold text-blue-900 dark:text-blue-200 mb-1">
               Mulai Tanggal
             </label>
             <input
@@ -1016,7 +1016,7 @@ export default function TreatmentPlanCaseBuilder({
                     />
                   </div>
                   <div className="sm:col-span-2 flex items-center justify-between sm:justify-end gap-2">
-                    <span className="text-[max(0.786rem,10.5px)] font-semibold px-2 py-0.5 rounded bg-gray-200/80 dark:bg-gray-700 text-gray-700 dark:text-gray-200">
+                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-gray-200/80 dark:bg-gray-700 text-gray-700 dark:text-gray-200">
                       {INSTALLMENT_STATUS_LABELS[inst.status] || inst.status}
                     </span>
                     {!isPaidLocked && (

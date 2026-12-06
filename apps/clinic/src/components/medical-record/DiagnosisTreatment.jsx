@@ -142,7 +142,7 @@ const DiagnosisTreatment = ({ clinicalData, setClinicalData, isLocked }) => {
               </div>
 
               {/* List of Added Diagnoses */}
-              <div className="flex-1 min-h-[10.714rem]">
+              <div className="flex-1 min-h-[150px]">
                 {diagnoses.length === 0 ? (
                   <div className="h-full flex flex-col items-center justify-center text-gray-400 border-2 border-dashed border-gray-200 rounded-lg py-8">
                     <span className="text-sm">Belum ada diagnosis terpilih</span>
@@ -237,7 +237,7 @@ const DiagnosisTreatment = ({ clinicalData, setClinicalData, isLocked }) => {
               )}
 
               {/* List of Added Treatments */}
-              <div className="flex-1 min-h-[10.714rem]">
+              <div className="flex-1 min-h-[150px]">
                 {treatments.length === 0 ? (
                   <div className="h-full flex flex-col items-center justify-center text-gray-400 border-2 border-dashed border-gray-200 rounded-lg py-8">
                     <span className="text-sm">Belum ada tindakan terpilih</span>

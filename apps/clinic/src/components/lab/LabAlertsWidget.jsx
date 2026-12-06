@@ -81,17 +81,17 @@ export default function LabAlertsWidget() {
                     {a.order_number}
                   </span>
                   {a.kritis && (
-                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[max(0.714rem,10.5px)] font-bold bg-rose-600 text-white">
+                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-600 text-white">
                       <AlertTriangle size={10} /> Kritis
                     </span>
                   )}
                 </div>
-                <p className="text-[max(0.786rem,10.5px)] text-gray-600 dark:text-gray-300 truncate">
+                <p className="text-[11px] text-gray-600 dark:text-gray-300 truncate">
                   {a.lab_name || 'Lab'} • {LAB_STATUS_LABELS[a.status] || a.status} • Siap: {formatTanggal(a.estimated_ready_date)}
                 </p>
               </div>
               {a.next_visit_date && (
-                <span className="text-[max(0.786rem,10.5px)] font-semibold text-gray-700 dark:text-gray-200 shrink-0">
+                <span className="text-[11px] font-semibold text-gray-700 dark:text-gray-200 shrink-0">
                   Kontrol {formatTanggal(a.next_visit_date)}
                 </span>
               )}

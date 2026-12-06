@@ -105,7 +105,7 @@ const PatientList = () => {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-full min-h-[28.571rem]">
+      <div className="flex items-center justify-center h-full min-h-[400px]">
         <LoadingSpinner />
       </div>
     );
@@ -117,7 +117,7 @@ const PatientList = () => {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="flex items-center gap-3">
           <div>
-            <h1 className="text-[1.571rem] md:text-[1.857rem] font-medium leading-tight text-text-primary">Daftar Pasien</h1>
+            <h1 className="text-[22px] md:text-[26px] font-medium leading-tight text-text-primary">Daftar Pasien</h1>
             <p className="text-sm text-text-muted mt-1">
               Kelola data seluruh pasien terdaftar di klinik
             </p>
@@ -253,7 +253,7 @@ const PatientList = () => {
                       <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-300">
                         {patient.no_rm}
                       </span>
-                      {patient.no_rm_lama && <span className="block mt-1 text-[max(0.786rem,10.5px)] text-gray-500 dark:text-gray-400 font-mono" title="Nomor RM dari sistem lama">lama: {patient.no_rm_lama}</span>}
+                      {patient.no_rm_lama && <span className="block mt-1 text-[11px] text-gray-500 dark:text-gray-400 font-mono" title="Nomor RM dari sistem lama">lama: {patient.no_rm_lama}</span>}
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-3">
@@ -281,7 +281,7 @@ const PatientList = () => {
                         </div>
                         <div className="flex items-start gap-1.5 text-gray-500 dark:text-gray-400 text-xs">
                           <MapPin className="w-3.5 h-3.5 text-gray-400 flex-shrink-0 mt-0.5" />
-                          <span className="line-clamp-1 max-w-[14.286rem]" title={patient.alamat_detail || patient.alamat}>
+                          <span className="line-clamp-1 max-w-[200px]" title={patient.alamat_detail || patient.alamat}>
                             {patient.alamat_detail || patient.alamat || '-'}
                           </span>
                         </div>

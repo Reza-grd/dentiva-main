@@ -13,7 +13,7 @@ export default function PageHeader({ title, description, actions, eyebrow, back,
         {back}
         <div className="min-w-0">
           {eyebrow && <p className="mb-1 text-xs font-medium text-gold">{eyebrow}</p>}
-          <h1 className="text-[1.857rem] font-medium leading-tight text-text-primary md:text-[2.143rem]">{title}</h1>
+          <h1 className="text-[26px] font-medium leading-tight text-text-primary md:text-[30px]">{title}</h1>
           {description && <p className="mt-1 text-sm text-text-muted">{description}</p>}
         </div>
       </div>

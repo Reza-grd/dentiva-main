@@ -296,7 +296,7 @@ export default function DentalLabsSettings() {
                 <div className="flex items-center gap-2">
                   <span className="text-sm font-semibold text-gray-900 dark:text-white">{lab.name}</span>
                   <span
-                    className={`px-2 py-0.5 rounded-full text-[max(0.714rem,10.5px)] font-semibold ${
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
                       lab.is_active
                         ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
                         : 'bg-gray-200 text-gray-600 dark:bg-gray-800 dark:text-gray-400'

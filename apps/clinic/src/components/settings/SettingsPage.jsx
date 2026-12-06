@@ -444,7 +444,7 @@ const SettingsPage = () => {
       {/* Header */}
       <div className="flex items-center gap-3 glass-panel p-6">
         <div>
-          <h1 className="text-[1.571rem] md:text-[1.857rem] font-medium leading-tight text-text-primary">Pengaturan Sistem</h1>
+          <h1 className="text-[22px] md:text-[26px] font-medium leading-tight text-text-primary">Pengaturan Sistem</h1>
           <p className="text-sm text-text-muted mt-1">
             Kelola profil klinik, preferensi tampilan, dan integrasi SATUSEHAT
           </p>

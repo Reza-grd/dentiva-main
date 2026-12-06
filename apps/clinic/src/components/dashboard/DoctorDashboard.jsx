@@ -130,15 +130,15 @@ const DoctorDashboard = () => {
     <Routes>
       <Route index element={
         <PageTransition>
-        <div className="max-w-5xl mx-auto space-y-4">
+        <div className="max-w-5xl mx-auto space-y-6">
 
           {/* ── Header ───────────────────────────────────────────── */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
-              <h1 className="text-[1.571rem] md:text-[1.857rem] font-medium leading-tight text-text-primary">
+              <h1 className="text-[22px] md:text-[26px] font-medium leading-tight text-text-primary">
                 {getGreeting()}, {formatDoctorName(userProfile) || 'Dokter'}
               </h1>
-              <p className="text-gray-500 dark:text-gray-400 text-sm mt-0.5">
+              <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">
                 {formatDateFull(new Date())}
                 {userProfile?.role === 'dokter' && (
                   <span className="ml-2 px-2 py-0.5 bg-primary-50 dark:bg-blue-500/10 text-primary-700 dark:text-blue-400 text-xs rounded-full border border-primary-100 dark:border-blue-500/20 font-medium">
@@ -149,7 +149,7 @@ const DoctorDashboard = () => {
             </div>
             <button
               onClick={loadTodayVisits}
-              className="flex items-center gap-2 px-3 py-1.5 min-h-[28px] rounded-lg border border-border bg-card text-sm text-text-primary hover:bg-background transition-colors self-start sm:self-auto"
+              className="flex items-center gap-2 px-3.5 py-2 rounded-lg border border-border bg-card text-sm text-text-primary hover:bg-background transition-colors self-start sm:self-auto"
             >
               <RefreshCw size={14} />
               Muat ulang
@@ -295,9 +295,9 @@ const DoctorDashboard = () => {
               <p className="text-4xl font-semibold text-[var(--color-accent)] mb-1">{loading ? '—' : total7Hari}</p>
               <p className="text-xs text-gray-400 dark:text-gray-500 mb-3">7 hari terakhir · kunjungan aktual</p>
               {loading ? (
-                <div className="h-[4.286rem] rounded-lg bg-gray-100 dark:bg-gray-800 animate-pulse" />
+                <div className="h-[60px] rounded-lg bg-gray-100 dark:bg-gray-800 animate-pulse" />
               ) : total7Hari === 0 ? (
-                <div className="h-[4.286rem] flex items-center justify-center rounded-lg border border-dashed border-gray-200 dark:border-gray-700 text-xs text-gray-400 dark:text-gray-500">
+                <div className="h-[60px] flex items-center justify-center rounded-lg border border-dashed border-gray-200 dark:border-gray-700 text-xs text-gray-400 dark:text-gray-500">
                   Belum ada kunjungan dalam 7 hari terakhir
                 </div>
               ) : (

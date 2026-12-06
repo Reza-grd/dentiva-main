@@ -566,7 +566,7 @@ export default function StaffCompensationSettings() {
                             {row.displayName}
                           </span>
                           {row.user?.is_medical_director && (
-                            <Badge variant="info" className="text-[max(0.786rem,10.5px)]">
+                            <Badge variant="info" className="text-[11px]">
                               PJ Medis
                             </Badge>
                           )}
@@ -584,7 +584,7 @@ export default function StaffCompensationSettings() {
                             <span className="font-medium text-gray-800 dark:text-gray-200">
                               {getCompensationSchemeLabel(p.compensation_scheme)}
                             </span>
-                            <div className="text-[max(0.786rem,10.5px)] text-gray-500 dark:text-gray-400">
+                            <div className="text-[11px] text-gray-500 dark:text-gray-400">
                               {getFeeBasisLabel(p)}
                             </div>
                           </div>

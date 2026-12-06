@@ -92,7 +92,7 @@ function SkemaEditor({ judul, badge, skema, onChange, prefix }) {
       <CardContent className="p-5 space-y-3.5">
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-sm font-semibold text-text-primary">{judul}</h3>
-          <Badge variant="outline" className="text-[max(0.786rem,10.5px)]">
+          <Badge variant="outline" className="text-[11px]">
             {badge}
           </Badge>
         </div>
@@ -252,7 +252,7 @@ export default function FinancialSimulatorPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 flex-wrap">
-            <h1 className="text-[1.571rem] md:text-[1.857rem] font-medium leading-tight text-text-primary flex items-center gap-2">
+            <h1 className="text-[22px] md:text-[26px] font-medium leading-tight text-text-primary flex items-center gap-2">
               <Sliders size={22} className="text-accent-primary" />
               Simulator Keuangan &amp; Skema Gaji
             </h1>

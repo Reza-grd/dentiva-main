@@ -151,9 +151,9 @@ const UnifiedCodePopup = ({
         title={sym.nama}
       >
         {sym.swatch ? (
-          <div className="w-4 h-4 rounded shadow-sm flex items-center justify-center font-semibold text-[max(0.571rem,10.5px)] flex-shrink-0" style={{ backgroundColor: sym.warna, color: '#000' }}>{sym.swatch}</div>
+          <div className="w-4 h-4 rounded shadow-sm flex items-center justify-center font-semibold text-[8px] flex-shrink-0" style={{ backgroundColor: sym.warna, color: '#000' }}>{sym.swatch}</div>
         ) : (
-          <div className="w-4 h-4 rounded shadow-sm flex items-center justify-center font-semibold text-[max(0.571rem,10.5px)] bg-white dark:bg-gray-950 border flex-shrink-0" style={{ borderColor: sym.border || sym.warna, color: sym.warna }}>{sym.text}</div>
+          <div className="w-4 h-4 rounded shadow-sm flex items-center justify-center font-semibold text-[8px] bg-white dark:bg-gray-950 border flex-shrink-0" style={{ borderColor: sym.border || sym.warna, color: sym.warna }}>{sym.text}</div>
         )}
         <span>{sym.code}</span>
       </button>
@@ -380,7 +380,7 @@ const Odontogram = ({
       </div>
 
       <div className="p-6 overflow-x-auto pb-8">
-        <div className="min-w-[58.571rem] max-w-4xl mx-auto flex flex-col gap-2">
+        <div className="min-w-[820px] max-w-4xl mx-auto flex flex-col gap-2">
           <div className="flex justify-between px-8 text-xs font-semibold text-gray-400 dark:text-gray-500">
             <span>Kanan Atas (Q1)</span>
             <span>Kiri Atas (Q2)</span>
