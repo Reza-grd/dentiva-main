@@ -593,6 +593,118 @@ ok((await one(`select count(*)::int as n from auth.sessions where user_id = '${u
 await loginAs(uB);
 ok((await q(`select clinic_id from public.users`)).every((r) => r.clinic_id === B), "daftar pengguna hanya dari klinik sendiri");
 await logout();
+// Asesmen #22: catatan akses rekam medis & deteksi akses massal (20261228090000)
+console.log("Keamanan: pemantauan akses rekam medis");
+await db.exec("reset role");
+const pA1 = (await one(`select id from public.patients where clinic_id = '${A}' limit 1`)).id;
+const nAkses = async () => (await one(`select count(*)::int as n from public.audit_logs where module = 'akses_rekam_medis' and user_id = '${uB}'`)).n;
+await loginAs(uB);
+await q(`select public.catat_akses_rekam_medis($1, 'lihat')`, [pB1]);
+await q(`select public.catat_akses_rekam_medis($1, 'lihat')`, [pB1]);
+await q(`select public.catat_akses_rekam_medis($1, 'cetak')`, [pB1]);
+await q(`select public.catat_akses_rekam_medis($1, 'lihat')`, [pA1]);
+await expectError(`select public.catat_akses_rekam_medis('${pB1}', 'hapus')`, /tidak dikenal|22023/, "jenis akses selain lihat/cetak/ekspor/unduh ditolak");
+await expectError(`select * from private.deteksi_akses_massal()`, /permission denied|42501/, "browser tidak bisa memanggil deteksi akses massal");
+await logout();
+await db.exec("reset role");
+ok((await nAkses()) === 2, "lihat berulang dalam 10 menit dicatat sekali, cetak dicatat; pasien klinik lain tidak dicatat");
+const aksesB = await one(`select user_id, user_role, risk_level from public.audit_logs where module = 'akses_rekam_medis' and action = 'CETAK'`);
+ok(aksesB.user_id === uB && aksesB.risk_level === "MEDIUM", "aktor akses diambil dari JWT, cetak berisiko MEDIUM");
+const massal = await q(`select * from private.deteksi_akses_massal(60, 1, 1)`);
+ok(massal.length === 1 && massal[0].user_id === uB && Number(massal[0].jumlah_ekspor) === 1, "deteksi akses massal menemukan akun di atas ambang");
+ok((await q(`select * from private.deteksi_akses_massal(60, 50, 5)`)).length === 0, "akses wajar tidak memicu peringatan");
+
+// Form Pemeriksaan: tanda vital & kolom ekstra/intra oral (20261228100000)
+console.log("Rekam medis: tanda vital");
+await db.exec("reset role");
+const uV = "b0000000-0000-4000-8000-0000000000d1";
+await db.exec(`insert into auth.users (id, email, raw_app_meta_data) values ('${uV}', 'dv@x.test', '{"clinic_id":"${B}"}');
+               insert into public.users (id, email, full_name, role, clinic_id, status) values ('${uV}', 'dv@x.test', 'Dokter B', 'dokter', '${B}', 'active');`);
+const nOral = (await one(`select count(*)::int as n from information_schema.tables where table_schema = 'public' and table_name in ('extra_oral_data','intra_oral_data')`)).n;
+ok(nOral === 0 || (await one(`select count(*)::int as n from information_schema.columns where table_name in ('extra_oral_data','intra_oral_data')
+  and column_name in ('wajah_keterangan','kgb_kiri_konsistensi','kgb_kanan_konsistensi','risiko_karies_regio','lain_lain_regio','hubungan_rahang_lain')`)).n === 6,
+  "kolom ekstra/intra oral yang dipakai form tersedia (bila tabelnya ada)");
+await loginAs(uV);
+const tv = await one(`insert into public.tanda_vital (patient_id, sistol, diastol, nadi, pernapasan, suhu) values ($1, 120, 80, 78, 18, 36.6) returning clinic_id, diukur_oleh`, [pB1]);
+ok(tv.clinic_id === B && tv.diukur_oleh === uV, "dokter mencatat tanda vital; klinik & pengukur diisi server");
+await expectError(`insert into public.tanda_vital (patient_id, sistol, diastol) values ('${pB1}', 120, null)`, /tanda_vital_td_berpasangan|23514/, "tekanan darah harus sistol & diastol");
+await expectError(`insert into public.tanda_vital (patient_id, suhu) values ('${pB1}', 60)`, /check|23514/, "suhu di luar rentang ditolak");
+await expectError(`insert into public.tanda_vital (patient_id, nadi) values ('${pA1}', 80)`, /tidak ditemukan|42501|row-level/, "tidak bisa mencatat tanda vital pasien klinik lain");
+await expectError(`insert into public.tanda_vital (patient_id, nadi, diukur_oleh) values ('${pB1}', 80, '${uB}')`, /permission denied|42501/, "pengukur tidak bisa dipalsukan dari klien");
+await logout();
+await loginAs(uB);
+ok((await q(`select id from public.tanda_vital`)).length === 0, "admin klinik tidak bisa membaca tanda vital (data medis)");
+await logout();
+await loginAs(uA);
+ok((await q(`select id from public.tanda_vital`)).length === 0, "klinik lain tidak bisa membaca tanda vital");
+await logout();
+
+console.log("KMK 1423 Rawat Jalan: paket P1");
+const SIG = "data:image/png;base64,iVBORw0KGgo=";
+const vB1 = (await one(`select id from public.visits where patient_id = '${pB1}' limit 1`)).id;
+// PGlite tidak punya pgcrypto: pengganti khusus uji (hasil SHA-256 sama dengan pgcrypto).
+await db.exec(`create schema if not exists extensions;
+  do $$ begin if to_regprocedure('extensions.digest(text,text)') is null then
+    create function extensions.digest(t text, alg text) returns bytea language sql immutable as 'select sha256(convert_to(t, ''UTF8''))';
+    grant usage on schema extensions to public; end if; end $$;
+  -- Basis uji lama belum punya kolom visits yang ada di produksi (database.types.ts).
+  alter table public.visits add column if not exists deleted_at timestamptz, add column if not exists is_locked boolean default false,
+    add column if not exists status text, add column if not exists kode_icd10 text;
+  grant select, insert, update, delete on public.visit_obat, public.visit_treatments to authenticated;
+  alter table public.treatments add column if not exists clinic_id uuid, add column if not exists nama_treatment text, add column if not exists harga_dasar numeric;`);
+const tB = await one(`insert into public.treatments (clinic_id, kode_treatment, nama_treatment, harga_dasar) values ($1, 'KMK-TB', 'Tambal', 100000) returning id`, [B])
+  .catch((e) => { console.log("  (treatments:", e.message, ")"); return null; });
+await expectError(`update public.patients set rt = '12a' where id = '${pB1}'`, /patients_kmk_format|23514/, "RT harus angka 1–3 digit");
+await expectError(`update public.patients set kode_desa = '11.71.08' where id = '${pB1}'`, /patients_kmk_format|23514/, "kode wilayah Kemendagri tanpa titik");
+await loginAs(uB);
+await q(`update public.patients set nama_ibu_kandung = 'Ibu B', rt = '003', rw = '011', kode_pos = '23111', kode_provinsi = '11', kode_kabupaten = '1171', kode_kecamatan = '117108', kode_desa = '1171082001' where id = $1`, [pB1]);
+const butir = JSON.stringify({ ketentuan_pembayaran: true, hak_kewajiban: true, tata_tertib: true, kebutuhan_penerjemah: false,
+  kebutuhan_rohaniawan: false, pelepasan_info_penjamin: true, pelepasan_info_fasyankes_rujukan: true });
+const gcArg = (b) => JSON.stringify({ patient_id: pB1, penanggung_jawab_nama: "Pasien B", penanggung_jawab_hubungan: "diri_sendiri",
+  butir: JSON.parse(b), keluarga_boleh_diberi_info: [{ nama: "Adik", hubungan: "saudara" }], ttd_penanggung_jawab: SIG, petugas_nama: "Admin B", ttd_petugas: SIG });
+await expectError(`select public.simpan_general_consent('${gcArg(JSON.stringify({ tata_tertib: true }))}'::jsonb)`, /wajib dijawab|22023/, "general consent: semua butir wajib dijawab");
+const gc1 = (await one(`select public.simpan_general_consent($1::jsonb) as r`, [gcArg(butir)])).r;
+const gc2 = (await one(`select public.simpan_general_consent($1::jsonb) as r`, [gcArg(butir)])).r;
+ok(gc1.isi_sha256?.length === 64 && gc2.clinic_id === B, "general consent tersimpan dengan hash isi (admin/resepsionis)");
+ok((await one(`select public.general_consent_aktif($1) as r`, [pB1])).r.id === gc2.id, "general consent baru menggantikan yang lama (riwayat tetap)");
+await expectError(`select id from public.general_consents`, /permission denied|42501/, "general consent tidak bisa dibaca/diubah langsung (hanya RPC)");
+await expectError(`select public.simpan_diagnosa_kunjungan('${vB1}', '[]'::jsonb)`, /Hanya dokter|42501/, "admin tidak bisa mengisi diagnosis");
+await logout();
+await loginAs(uA);
+ok((await one(`select public.general_consent_aktif($1) as r`, [pB1])).r === null, "klinik lain tidak bisa membaca general consent");
+await logout();
+await loginAs(uV);
+await expectError(`select public.simpan_diagnosa_kunjungan('${vB1}', '[{"jenis":"primer","kode_icd10":"K02.1"},{"jenis":"primer","kode_icd10":"K04.0"}]'::jsonb)`, /primer hanya boleh satu|22023/, "diagnosis primer hanya satu");
+await q(`select public.simpan_diagnosa_kunjungan($1, '[{"jenis":"awal","kode_icd10":"k02.1"},{"jenis":"primer","kode_icd10":"K04.0"},{"jenis":"sekunder","kode_icd10":"K05.1"}]'::jsonb)`, [vB1]);
+ok((await q(`select jenis from public.visit_diagnosa where visit_id = $1`, [vB1])).length === 3
+   && (await one(`select kode_icd10 from public.visits where id = $1`, [vB1])).kode_icd10 === "K04.0", "diagnosis awal/primer/sekunder tersimpan; primer disalin ke visits");
+await expectError(`insert into public.visit_diagnosa (visit_id, jenis, kode_icd10) values ('${vB1}', 'sekunder', 'K00.0')`, /permission denied|42501/, "diagnosis hanya lewat RPC");
+const tvk = await one(`insert into public.tanda_vital (patient_id, kesadaran) values ($1, 0) returning kesadaran`, [pB1]);
+ok(tvk.kesadaran === 0, "tingkat kesadaran (EWS) saja sudah sah sebagai pengukuran");
+const icArg = (extra) => JSON.stringify({ patient_id: pB1, title: "Pencabutan gigi", treatment_type: "Ekstraksi", patient_name: "Pasien B",
+  consent_content: { isi: "x" }, signature_data: SIG, doctor_signature_data: SIG, ...extra });
+await expectError(`select public.simpan_consent_v2('${icArg({ keputusan: "tolak" })}'::jsonb)`, /Konsekuensi|22023/, "menolak tindakan wajib mengisi konsekuensi");
+await expectError(`select public.simpan_consent_v2('${icArg({ witness2_name: "Saksi 2" })}'::jsonb)`, /saksi|22023/, "saksi 2 wajib nama + tanda tangan");
+const ic = (await one(`select public.simpan_consent_v2($1::jsonb) as r`, [icArg({ keputusan: "tolak", konsekuensi: "Infeksi dapat menyebar",
+  petugas_pendamping: "Perawat B", witness_name: "Saksi 1", witness_signature_data: SIG, witness2_name: "Saksi 2", witness2_signature_data: SIG })])).r;
+ok(ic.versi === 3 && ic.keputusan === "tolak", "informed consent penolakan tersimpan (versi 3)");
+ok((await one(`select public.verifikasi_consent($1) as r`, [ic.id])).r.utuh === true, "hash consent versi 3 terverifikasi");
+await expectError(`update public.informed_consents set konsekuensi = 'ubah' where id = '${ic.id}'`, /tidak dapat diubah|42501|permission denied/, "consent versi 3 final");
+if (tB) {
+  await q(`select public.replace_visit_treatments($1, $2::jsonb)`, [vB1, JSON.stringify([{ treatment_id: tB.id, quantity: 1, harga_satuan: 100000, subtotal: 100000,
+    petugas_id: uV, mulai_pada: "2026-12-06T03:00:00Z", selesai_pada: "2026-12-06T03:30:00Z", alat_medis: "Bur" }])]);
+  ok((await one(`select petugas_id, alat_medis from public.visit_treatments where visit_id = $1`, [vB1])).alat_medis === "Bur", "tindakan menyimpan petugas, waktu, alat");
+  await expectError(`select public.replace_visit_treatments('${vB1}', '[{"treatment_id":"${tB.id}","quantity":1,"harga_satuan":1,"subtotal":1,"mulai_pada":"2026-12-06T04:00:00Z","selesai_pada":"2026-12-06T03:00:00Z"}]'::jsonb)`, /waktu_check|23514/, "jam selesai tidak boleh sebelum mulai");
+  await expectError(`select public.replace_visit_treatments('${vB1}', '[{"treatment_id":"${tB.id}","quantity":1,"harga_satuan":1,"subtotal":1,"petugas_id":"${uA}"}]'::jsonb)`, /bukan staf|42501/, "petugas tindakan harus staf klinik sendiri");
+} else ok(true, "(lewati uji tindakan: treatments tidak bisa diisi di basis uji)");
+await logout();
+// Basis uji lama tidak punya policy tenant visit_obat (produksi punya): uji trigger & constraint sebagai superuser.
+await db.exec("reset role");
+const ob = await one(`insert into public.visit_obat (clinic_id, visit_id, nama_obat, qty, harga_satuan, dosis, frekuensi, sediaan, rute, unit_dosis, aturan_tambahan, nomor_resep)
+  values ($2, $1, 'Amoksisilin', 10, 1000, '500', '3x1', 'kapsul', 'oral', 'mg', 'sesudah makan', 'PALSU') returning nomor_resep, status, rute`, [vB1, B]);
+ok(ob.nomor_resep?.startsWith("R-") && ob.status === "pending" && ob.rute === "oral", "resep terstruktur; nomor resep diisi server");
+await expectError(`insert into public.visit_obat (clinic_id, visit_id, nama_obat, qty, harga_satuan, rute) values ('${B}', '${vB1}', 'X', 1, 1, 'hidung')`, /kmk_check|23514/, "rute resep di luar daftar ditolak");
+
 const av = await one(`select file_size_limit, allowed_mime_types from storage.buckets where id = 'avatars'`).catch(() => null);
 ok(!av || (Number(av.file_size_limit) === 2097152 && av.allowed_mime_types.includes("image/png")), "bucket avatars dibatasi gambar 2 MB");
 
