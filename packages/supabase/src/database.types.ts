@@ -2414,17 +2414,100 @@ export type Database = {
           },
         ]
       }
+      general_consents: {
+        Row: {
+          butir: Json
+          clinic_id: string
+          created_at: string
+          created_by: string | null
+          dicabut_pada: string | null
+          disetujui_pada: string
+          id: string
+          isi_sha256: string | null
+          keluarga_boleh_diberi_info: Json
+          patient_id: string
+          penanggung_jawab_hubungan: string
+          penanggung_jawab_nama: string
+          petugas_nama: string
+          ttd_penanggung_jawab: string
+          ttd_petugas: string
+        }
+        Insert: {
+          butir: Json
+          clinic_id: string
+          created_at?: string
+          created_by?: string | null
+          dicabut_pada?: string | null
+          disetujui_pada?: string
+          id?: string
+          isi_sha256?: string | null
+          keluarga_boleh_diberi_info?: Json
+          patient_id: string
+          penanggung_jawab_hubungan: string
+          penanggung_jawab_nama: string
+          petugas_nama: string
+          ttd_penanggung_jawab: string
+          ttd_petugas: string
+        }
+        Update: {
+          butir?: Json
+          clinic_id?: string
+          created_at?: string
+          created_by?: string | null
+          dicabut_pada?: string | null
+          disetujui_pada?: string
+          id?: string
+          isi_sha256?: string | null
+          keluarga_boleh_diberi_info?: Json
+          patient_id?: string
+          penanggung_jawab_hubungan?: string
+          penanggung_jawab_nama?: string
+          petugas_nama?: string
+          ttd_penanggung_jawab?: string
+          ttd_petugas?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "general_consents_clinic_id_fkey"
+            columns: ["clinic_id"]
+            referencedRelation: "clinics"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "general_consents_patient_id_fkey"
+            columns: ["patient_id"]
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "general_consents_patient_id_fkey"
+            columns: ["patient_id"]
+            referencedRelation: "v_patient_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "general_consents_petugas_id_fkey"
+            columns: ["petugas_id"]
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       informed_consents: {
         Row: {
           clinic_id: string
           consent_content: Json | null
           content_sha256: string | null
           created_at: string
+          dijelaskan_pada: string | null
           doctor_name: string
           doctor_signature_data: string | null
           id: string
+          keputusan: string
+          konsekuensi: string | null
           patient_id: string
           patient_name: string
+          petugas_pendamping: string | null
           photo_publication_consent: boolean
           signature_data: string
           signed_at: string | null
@@ -2439,17 +2522,23 @@ export type Database = {
           visit_id: string | null
           witness_name: string | null
           witness_signature_data: string | null
+          witness2_name: string | null
+          witness2_signature_data: string | null
         }
         Insert: {
           clinic_id: string
           consent_content?: Json | null
           content_sha256?: string | null
           created_at?: string
+          dijelaskan_pada?: string | null
           doctor_name: string
           doctor_signature_data?: string | null
           id?: string
+          keputusan?: string
+          konsekuensi?: string | null
           patient_id: string
           patient_name: string
+          petugas_pendamping?: string | null
           photo_publication_consent?: boolean
           signature_data: string
           signed_at?: string | null
@@ -2464,17 +2553,23 @@ export type Database = {
           visit_id?: string | null
           witness_name?: string | null
           witness_signature_data?: string | null
+          witness2_name?: string | null
+          witness2_signature_data?: string | null
         }
         Update: {
           clinic_id?: string
           consent_content?: Json | null
           content_sha256?: string | null
           created_at?: string
+          dijelaskan_pada?: string | null
           doctor_name?: string
           doctor_signature_data?: string | null
           id?: string
+          keputusan?: string
+          konsekuensi?: string | null
           patient_id?: string
           patient_name?: string
+          petugas_pendamping?: string | null
           photo_publication_consent?: boolean
           signature_data?: string
           signed_at?: string | null
@@ -2489,6 +2584,8 @@ export type Database = {
           visit_id?: string | null
           witness_name?: string | null
           witness_signature_data?: string | null
+          witness2_name?: string | null
+          witness2_signature_data?: string | null
         }
         Relationships: [
           {
@@ -3723,9 +3820,16 @@ export type Database = {
           kabupaten: string | null
           kecamatan: string | null
           keluhan_awal: string | null
+          kode_desa: string | null
+          kode_kabupaten: string | null
+          kode_kecamatan: string | null
+          kode_pos: string | null
+          kode_provinsi: string | null
           migrasi_id: string | null
+          nama_ibu_kandung: string | null
           nama_kk: string | null
           nama_lengkap: string
+          negara: string | null
           nik: string | null
           nik_ibu: string | null
           no_rm: string
@@ -3736,7 +3840,9 @@ export type Database = {
           pendidikan_terakhir: string | null
           provinsi: string | null
           registered_by: string | null
+          rt: string | null
           rujukan_dari: string | null
+          rw: string | null
           satusehat_last_synced_at: string | null
           satusehat_patient_id: string | null
           status: string | null
@@ -3769,9 +3875,16 @@ export type Database = {
           kabupaten?: string | null
           kecamatan?: string | null
           keluhan_awal?: string | null
+          kode_desa?: string | null
+          kode_kabupaten?: string | null
+          kode_kecamatan?: string | null
+          kode_pos?: string | null
+          kode_provinsi?: string | null
           migrasi_id?: string | null
+          nama_ibu_kandung?: string | null
           nama_kk?: string | null
           nama_lengkap: string
+          negara?: string | null
           nik?: string | null
           nik_ibu?: string | null
           no_rm: string
@@ -3782,7 +3895,9 @@ export type Database = {
           pendidikan_terakhir?: string | null
           provinsi?: string | null
           registered_by?: string | null
+          rt?: string | null
           rujukan_dari?: string | null
+          rw?: string | null
           satusehat_last_synced_at?: string | null
           satusehat_patient_id?: string | null
           status?: string | null
@@ -3815,9 +3930,16 @@ export type Database = {
           kabupaten?: string | null
           kecamatan?: string | null
           keluhan_awal?: string | null
+          kode_desa?: string | null
+          kode_kabupaten?: string | null
+          kode_kecamatan?: string | null
+          kode_pos?: string | null
+          kode_provinsi?: string | null
           migrasi_id?: string | null
+          nama_ibu_kandung?: string | null
           nama_kk?: string | null
           nama_lengkap?: string
+          negara?: string | null
           nik?: string | null
           nik_ibu?: string | null
           no_rm?: string
@@ -3828,7 +3950,9 @@ export type Database = {
           pendidikan_terakhir?: string | null
           provinsi?: string | null
           registered_by?: string | null
+          rt?: string | null
           rujukan_dari?: string | null
+          rw?: string | null
           satusehat_last_synced_at?: string | null
           satusehat_patient_id?: string | null
           status?: string | null
@@ -5543,6 +5667,79 @@ export type Database = {
         }
         Relationships: []
       }
+      tanda_vital: {
+        Row: {
+          clinic_id: string
+          created_at: string
+          diastol: number | null
+          diukur_oleh: string | null
+          diukur_pada: string
+          id: string
+          kesadaran: string | null
+          nadi: number | null
+          patient_id: string
+          pernapasan: number | null
+          sistol: number | null
+          suhu: number | null
+          visit_id: string | null
+        }
+        Insert: {
+          clinic_id: string
+          created_at?: string
+          diastol?: number | null
+          diukur_oleh?: string | null
+          diukur_pada?: string
+          id?: string
+          kesadaran?: string | null
+          nadi?: number | null
+          patient_id: string
+          pernapasan?: number | null
+          sistol?: number | null
+          suhu?: number | null
+          visit_id?: string | null
+        }
+        Update: {
+          clinic_id?: string
+          created_at?: string
+          diastol?: number | null
+          diukur_oleh?: string | null
+          diukur_pada?: string
+          id?: string
+          kesadaran?: string | null
+          nadi?: number | null
+          patient_id?: string
+          pernapasan?: number | null
+          sistol?: number | null
+          suhu?: number | null
+          visit_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tanda_vital_clinic_id_fkey"
+            columns: ["clinic_id"]
+            referencedRelation: "clinics"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tanda_vital_diukur_oleh_fkey"
+            columns: ["diukur_oleh"]
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tanda_vital_patient_id_fkey"
+            columns: ["patient_id"]
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tanda_vital_visit_id_fkey"
+            columns: ["visit_id"]
+            referencedRelation: "visits"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tier_weights: {
         Row: {
           bobot: number
@@ -6466,47 +6663,114 @@ export type Database = {
           },
         ]
       }
-      visit_obat: {
+      visit_diagnosa: {
         Row: {
           clinic_id: string
+          created_at: string
+          id: string
+          jenis: string
+          keterangan: string | null
+          kode_icd10: string
+          urutan: number
+          visit_id: string
+        }
+        Insert: {
+          clinic_id: string
+          created_at?: string
+          id?: string
+          jenis: string
+          keterangan?: string | null
+          kode_icd10: string
+          urutan?: number
+          visit_id: string
+        }
+        Update: {
+          clinic_id?: string
+          created_at?: string
+          id?: string
+          jenis?: string
+          keterangan?: string | null
+          kode_icd10?: string
+          urutan?: number
+          visit_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "visit_diagnosa_clinic_id_fkey"
+            columns: ["clinic_id"]
+            referencedRelation: "clinics"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "visit_diagnosa_visit_id_fkey"
+            columns: ["visit_id"]
+            referencedRelation: "visits"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      visit_obat: {
+        Row: {
+          aturan_tambahan: string | null
+          clinic_id: string
           created_at: string | null
+          diresepkan_pada: string | null
           dosis: string | null
           frekuensi: string | null
           harga_satuan: number
           id: string
           master_bahan_id: string | null
           nama_obat: string
+          nomor_resep: string | null
           obat_id: string | null
           qty: number
+          rute: string | null
+          sediaan: string | null
+          status: string | null
           subtotal: number | null
+          unit_dosis: string | null
           visit_id: string
         }
         Insert: {
+          aturan_tambahan?: string | null
           clinic_id: string
           created_at?: string | null
+          diresepkan_pada?: string | null
           dosis?: string | null
           frekuensi?: string | null
           harga_satuan: number
           id?: string
           master_bahan_id?: string | null
           nama_obat: string
+          nomor_resep?: string | null
           obat_id?: string | null
           qty?: number
+          rute?: string | null
+          sediaan?: string | null
+          status?: string | null
           subtotal?: number | null
+          unit_dosis?: string | null
           visit_id: string
         }
         Update: {
+          aturan_tambahan?: string | null
           clinic_id?: string
           created_at?: string | null
+          diresepkan_pada?: string | null
           dosis?: string | null
           frekuensi?: string | null
           harga_satuan?: number
           id?: string
           master_bahan_id?: string | null
           nama_obat?: string
+          nomor_resep?: string | null
           obat_id?: string | null
           qty?: number
+          rute?: string | null
+          sediaan?: string | null
+          status?: string | null
           subtotal?: number | null
+          unit_dosis?: string | null
           visit_id?: string
         }
         Relationships: [
@@ -6590,36 +6854,48 @@ export type Database = {
       }
       visit_treatments: {
         Row: {
+          alat_medis: string | null
           clinic_id: string
           created_at: string | null
           harga_satuan: number
           id: string
+          mulai_pada: string | null
           notes: string | null
+          petugas_id: string | null
           quantity: number | null
+          selesai_pada: string | null
           subtotal: number
           tooth_number: number | null
           treatment_id: string | null
           visit_id: string | null
         }
         Insert: {
+          alat_medis?: string | null
           clinic_id: string
           created_at?: string | null
           harga_satuan: number
           id?: string
+          mulai_pada?: string | null
           notes?: string | null
+          petugas_id?: string | null
           quantity?: number | null
+          selesai_pada?: string | null
           subtotal: number
           tooth_number?: number | null
           treatment_id?: string | null
           visit_id?: string | null
         }
         Update: {
+          alat_medis?: string | null
           clinic_id?: string
           created_at?: string | null
           harga_satuan?: number
           id?: string
+          mulai_pada?: string | null
           notes?: string | null
+          petugas_id?: string | null
           quantity?: number | null
+          selesai_pada?: string | null
           subtotal?: number
           tooth_number?: number | null
           treatment_id?: string | null
@@ -7638,6 +7914,10 @@ export type Database = {
         Args: { p_visit_treatment_id: string }
         Returns: undefined
       }
+      general_consent_aktif: {
+        Args: { p_patient_id: string }
+        Returns: Json | null
+      }
       get_active_announcements: {
         Args: never
         Returns: {
@@ -8096,6 +8376,7 @@ export type Database = {
         Args: { p_patient_id: string }
         Returns: {
           id: string
+          keputusan: string
           photo_publication_consent: boolean
           signed_at: string
           title: string
@@ -8139,6 +8420,11 @@ export type Database = {
         Returns: Json
       }
       simpan_consent_v2: { Args: { p: Json }; Returns: Json }
+      simpan_diagnosa_kunjungan: {
+        Args: { p_daftar: Json; p_visit_id: string }
+        Returns: undefined
+      }
+      simpan_general_consent: { Args: { p: Json }; Returns: Json }
       simpan_hasil_audit_klinis: {
         Args: {
           p_audit_id: string
