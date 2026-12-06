@@ -926,7 +926,8 @@ const MedicalRecordForm = () => {
     const errors = {};
     const activeVisit = cariKunjunganAktif(visits);
     const chiefPlain = htmlKeTeksPolos(clinicalData.chief_complaint);
-    if (!chiefPlain) {
+    // L15c: Wajibkan Keluhan Utama hanya bila ada kunjungan aktif yang akan disimpan
+    if (activeVisit && !chiefPlain) {
       errors.chief_complaint = 'Keluhan Utama wajib diisi';
     }
     const visitErrors = {};
@@ -1425,6 +1426,63 @@ const MedicalRecordForm = () => {
                 <h3 className="font-semibold text-lg text-gray-900 dark:text-white">Keluhan Utama (Chief Complaint)</h3>
               </div>
               <div className="p-6 space-y-6">
+                {/* L15c: Kartu ringkasan baca-saja kunjungan terakhir saat belum ada kunjungan aktif */}
+                {(() => {
+                  const aktifSekarang = cariKunjunganAktif(visits);
+                  if (aktifSekarang) return null;
+                  const tersimpan = (visits || []).filter((v) => v && !v._isNew);
+                  if (tersimpan.length === 0) return null;
+                  const terakhir = [...tersimpan].sort((a, b) =>
+                    String(b.tanggal_kunjungan || '').localeCompare(String(a.tanggal_kunjungan || ''))
+                  )[0];
+                  const keluhanTerakhir = pisahKeluhan(terakhir.keluhan || '');
+                  const diagRingkas = formatDiagnosaDariDaftar(terakhir.daftar_diagnosa || []);
+                  const tglLabel = terakhir.tanggal_kunjungan
+                    ? new Date(`${String(terakhir.tanggal_kunjungan).slice(0, 10)}T00:00:00`).toLocaleDateString('id-ID', {
+                        day: 'numeric',
+                        month: 'short',
+                        year: 'numeric',
+                      })
+                    : '-';
+                  return (
+                    <div
+                      data-testid="ringkasan-kunjungan-terakhir"
+                      className="rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/80 dark:bg-gray-800/40 px-4 py-3.5 text-sm space-y-1.5"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-gray-700 dark:text-gray-200">
+                          Kunjungan terakhir · {tglLabel}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const el = document.getElementById(`visit-card-${terakhir.id}`);
+                            if (el && typeof el.scrollIntoView === 'function') {
+                              el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                            }
+                          }}
+                          className="text-xs font-semibold text-[var(--color-accent)] hover:underline"
+                        >
+                          Lihat di riwayat
+                        </button>
+                      </div>
+                      <p className="text-xs text-gray-700 dark:text-gray-300">
+                        <span className="font-semibold">Keluhan:</span> {keluhanTerakhir.chief_complaint || '—'}
+                      </p>
+                      {keluhanTerakhir.additional_complaint && (
+                        <p className="text-xs text-gray-600 dark:text-gray-400">
+                          <span className="font-semibold">Keluhan tambahan:</span> {keluhanTerakhir.additional_complaint}
+                        </p>
+                      )}
+                      <p className="text-xs text-gray-700 dark:text-gray-300">
+                        <span className="font-semibold">Diagnosis:</span> {diagRingkas || '— belum ada ICD-10'}
+                      </p>
+                      <p className="text-[11px] text-gray-500 dark:text-gray-400 pt-1">
+                        Ketik keluhan baru di bawah untuk memulai kunjungan hari ini.
+                      </p>
+                    </div>
+                  );
+                })()}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
                     <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1.5">
@@ -2221,7 +2279,7 @@ const MedicalRecordForm = () => {
                 ) : (
                   <div className="space-y-6 border-l-2 border-[var(--color-accent)]/30 pl-6 ml-2 relative">
                     {visits.map((visit, index) => (
-                      <div key={visit.id} className="relative p-6 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-xl hover:border-[var(--color-accent)]/30 transition-colors shadow-sm">
+                      <div key={visit.id} id={`visit-card-${visit.id}`} className="relative p-6 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-xl hover:border-[var(--color-accent)]/30 transition-colors shadow-sm">
                         <div className="absolute w-4 h-4 rounded-full bg-[var(--color-accent)] border-4 border-white dark:border-gray-900 -left-[33px] top-7 shadow-sm"></div>
                         <div className="flex justify-between items-center mb-5 border-b border-gray-100 dark:border-gray-800 pb-3">
                           <span className="font-semibold text-[var(--color-accent)] bg-[var(--color-accent)]/10 px-3 py-1 rounded-md text-xs">Kunjungan #{index + 1}</span>

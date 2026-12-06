@@ -559,4 +559,81 @@ describe('L15 · Sinkronisasi Rekam Medis, Hapus Kunjungan Jujur, ICD-10 Primer,
     expect(icdInputs).toHaveLength(1);
     expect(icdInputs[0].value).toBe('K04.0');
   });
+
+  // ── L15c (1): Pasien dengan kunjungan kemarin tanpa kunjungan aktif -> ringkasan tampil, simpan odontogram berhasil tanpa galat keluhan ──
+  it('L15c-1: pasien dengan kunjungan kemarin tanpa kunjungan aktif menampilkan kartu ringkasan baca-saja dan simpan odontogram berhasil tanpa galat keluhan', async () => {
+    patientServiceMock.getPatientWithDetails.mockResolvedValue(
+      makePatientPayload([
+        {
+          id: 'visit-kemarin-ringkas',
+          tanggal_kunjungan: '2026-12-05',
+          status: 'completed',
+          keluhan: 'Gigi geraham ngilu\nKeluhan tambahan: Gusi bengkak ringan',
+          diagnosa: 'K02.1 Karies dentin',
+          terapi: 'Tambal komposit',
+          kode_icd10: 'K02.1',
+          is_locked: false,
+        },
+      ])
+    );
+
+    renderWithToast(<MedicalRecordForm />);
+
+    const card = await screen.findByTestId('ringkasan-kunjungan-terakhir');
+    expect(card.textContent).toMatch(/Kunjungan terakhir ·/i);
+    expect(card.textContent).toMatch(/Keluhan:\s*Gigi geraham ngilu/i);
+    expect(card.textContent).toMatch(/Keluhan tambahan:\s*Gusi bengkak ringan/i);
+    expect(card.textContent).toMatch(/Diagnosis:\s*K02\.1/i);
+    expect(card.textContent).toMatch(/Lihat di riwayat/i);
+    expect(card.textContent).toMatch(/Ketik keluhan baru di bawah untuk memulai kunjungan hari ini\./i);
+
+    // Simpan odontogram / riwayat penyakit tanpa mengisi Keluhan Utama -> harus berhasil tanpa galat keluhan
+    fireEvent.click(screen.getByRole('button', { name: /Simpan Rekam Medis/i }));
+
+    await waitFor(() => {
+      expect(patientServiceMock.saveToothConditions).toHaveBeenCalledTimes(1);
+    });
+    expect(screen.queryByText(/Keluhan Utama wajib diisi/i)).toBeNull();
+  });
+
+  // ── L15c (2): Setelah mengetik Keluhan Utama -> ringkasan hilang, draf kunjungan baru dibuat, dan validasi keluhan aktif ──
+  it('L15c-2: setelah mengetik Keluhan Utama, kartu ringkasan hilang, draf kunjungan baru dibuat, dan validasi keluhan menjadi aktif', async () => {
+    patientServiceMock.getPatientWithDetails.mockResolvedValue(
+      makePatientPayload([
+        {
+          id: 'visit-kemarin-no-icd',
+          tanggal_kunjungan: '2026-12-05',
+          status: 'completed',
+          keluhan: 'Kontrol rutin kemarin',
+          diagnosa: 'Sehat',
+          terapi: 'Edukasi',
+          kode_icd10: '',
+          is_locked: false,
+        },
+      ])
+    );
+
+    renderWithToast(<MedicalRecordForm />);
+
+    const card = await screen.findByTestId('ringkasan-kunjungan-terakhir');
+    expect(card.textContent).toMatch(/— belum ada ICD-10/i);
+
+    // Ketik Keluhan Utama -> ringkasan hilang & draf kunjungan baru terbentuk
+    const chiefInput = screen.getByPlaceholderText('Keluhan utama pasien saat ini...');
+    fireEvent.change(chiefInput, { target: { value: 'Sakit gigi baru hari ini' } });
+
+    await waitFor(() => {
+      expect(screen.queryByTestId('ringkasan-kunjungan-terakhir')).toBeNull();
+      expect(screen.getAllByDisplayValue('Sakit gigi baru hari ini')).toHaveLength(2);
+    });
+
+    // Kosongkan lagi Keluhan Utama sementara draf kunjungan aktif masih ada -> validasi keluhan wajib aktif!
+    fireEvent.change(chiefInput, { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: /Simpan Rekam Medis/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Keluhan Utama wajib diisi/i)).toBeTruthy();
+    });
+    expect(visitServiceMock.createVisit).not.toHaveBeenCalled();
+  });
 });
