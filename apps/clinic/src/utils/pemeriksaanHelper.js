@@ -570,20 +570,50 @@ export function pisahKeluhan(keluhanTeks = '') {
 }
 
 /**
- * Temukan "kunjungan aktif":
- * 1) Kunjungan `_isNew` terakhir.
- * 2) Bila tidak ada, kunjungan tersimpan terbaru yang `!is_locked`.
+ * Kembalikan tanggal hari ini dalam zona Asia/Jakarta (WIB) berformat `YYYY-MM-DD`.
  */
-export function cariKunjunganAktif(visits = []) {
+export function getTanggalHariIniWIB(date = new Date()) {
+  const d = date instanceof Date ? date : new Date(date);
+  if (Number.isNaN(d.getTime())) return new Date().toISOString().slice(0, 10);
+  try {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Jakarta',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(d);
+    const y = parts.find((p) => p.type === 'year')?.value;
+    const m = parts.find((p) => p.type === 'month')?.value;
+    const day = parts.find((p) => p.type === 'day')?.value;
+    if (y && m && day) return `${y}-${m}-${day}`;
+  } catch {
+    // Fallback offset UTC+7
+  }
+  const wib = new Date(d.getTime() + 7 * 60 * 60 * 1000);
+  return wib.toISOString().slice(0, 10);
+}
+
+/**
+ * Temukan "kunjungan aktif" (K-3):
+ * 1) Kunjungan `_isNew` terakhir.
+ * 2) Bila tidak ada, kunjungan tersimpan hari ini (WIB) yang `status !== 'completed'` dan `!is_locked`.
+ * 3) Selain itu `null` (agar catatan kunjungan lama tidak tertimpa).
+ */
+export function cariKunjunganAktif(visits = [], hariIniWib = getTanggalHariIniWIB()) {
   if (!Array.isArray(visits) || visits.length === 0) return null;
   for (let i = visits.length - 1; i >= 0; i -= 1) {
     if (visits[i]?._isNew) return visits[i];
   }
-  const savedUnlocked = visits.filter((v) => v && !v._isNew && !v.is_locked);
-  if (savedUnlocked.length === 0) return null;
-  return [...savedUnlocked].sort((a, b) =>
-    String(b.tanggal_kunjungan || '').localeCompare(String(a.tanggal_kunjungan || ''))
-  )[0];
+  const todayOpen = visits.filter(
+    (v) =>
+      v &&
+      !v._isNew &&
+      !v.is_locked &&
+      v.status !== 'completed' &&
+      String(v.tanggal_kunjungan || '').slice(0, 10) === hariIniWib
+  );
+  if (todayOpen.length === 0) return null;
+  return todayOpen[0];
 }
 
 /**

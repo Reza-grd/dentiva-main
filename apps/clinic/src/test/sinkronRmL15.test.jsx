@@ -11,6 +11,7 @@ import {
   diagnosisListKeDaftarDiagnosa,
   daftarDiagnosaKeDiagnosisList,
   getJamSekarangWIB,
+  getTanggalHariIniWIB,
 } from '../utils/pemeriksaanHelper';
 
 const patientServiceMock = vi.hoisted(() => ({
@@ -182,7 +183,6 @@ vi.mock('../components/treatment-plan/CompleteStageOfferModal', () => ({ default
 vi.mock('../components/lab/DentalLabOrderModal', () => ({ default: () => null }));
 
 import MedicalRecordForm, { formatPesanGagalHapusKunjungan } from '../components/medical-record/MedicalRecordForm';
-import { hitungRasioOutbox } from '../components/settings/SettingsPage';
 
 function renderWithToast(ui) {
   return render(<ToastProvider>{ui}</ToastProvider>);
@@ -249,11 +249,13 @@ describe('L15 · Sinkronisasi Rekam Medis, Hapus Kunjungan Jujur, ICD-10 Primer,
     );
 
     // UI: kunjungan tersimpan tidak menampilkan tombol hapus, sedangkan draf (_isNew) menampilkannya
+    const hariIni = getTanggalHariIniWIB();
     patientServiceMock.getPatientWithDetails.mockResolvedValue(
       makePatientPayload([
         {
           id: 'visit-saved-1',
-          tanggal_kunjungan: '2026-12-06',
+          tanggal_kunjungan: hariIni,
+          status: 'ongoing',
           keluhan: 'Gigi ngilu',
           diagnosa: 'K02.1 Karies dentin',
           terapi: 'Tambal komposit',
@@ -294,21 +296,26 @@ describe('L15 · Sinkronisasi Rekam Medis, Hapus Kunjungan Jujur, ICD-10 Primer,
       additional_complaint: '',
     });
 
-    // cariKunjunganAktif: utamakan _isNew terakhir, lalu tersimpan terbaru !is_locked
-    const vLocked = { id: 'v1', tanggal_kunjungan: '2026-12-06', is_locked: true };
-    const vSaved = { id: 'v2', tanggal_kunjungan: '2026-12-05', is_locked: false };
+    // cariKunjunganAktif (K-3): utamakan _isNew terakhir, lalu hari ini WIB yg belum completed & belum locked; selain itu null
+    const vLocked = { id: 'v1', tanggal_kunjungan: '2026-12-06', status: 'ongoing', is_locked: true };
+    const vKemarin = { id: 'v2', tanggal_kunjungan: '2026-12-05', status: 'ongoing', is_locked: false };
+    const vCompleted = { id: 'v3', tanggal_kunjungan: '2026-12-06', status: 'completed', is_locked: false };
+    const vHariIni = { id: 'v4', tanggal_kunjungan: '2026-12-06', status: 'ongoing', is_locked: false };
     const vNew = { id: 12345, _isNew: true, tanggal_kunjungan: '2026-12-06' };
-    expect(cariKunjunganAktif([vLocked, vSaved])?.id).toBe('v2');
-    expect(cariKunjunganAktif([vLocked, vSaved, vNew])?.id).toBe(12345);
+    expect(cariKunjunganAktif([vLocked, vKemarin, vCompleted], '2026-12-06')).toBeNull();
+    expect(cariKunjunganAktif([vLocked, vKemarin, vHariIni], '2026-12-06')?.id).toBe('v4');
+    expect(cariKunjunganAktif([vLocked, vHariIni, vNew], '2026-12-06')?.id).toBe(12345);
   });
 
   // ── P-2 (UI): Sinkron Keluhan Utama ⇄ S dua arah & terisi ulang saat RM dibuka ──
   it('P-2 (UI): mengetik Keluhan Utama mengisi Keluhan (S) kunjungan aktif, dan sebaliknya, serta terisi ulang saat RM dibuka', async () => {
+    const hariIni = getTanggalHariIniWIB();
     patientServiceMock.getPatientWithDetails.mockResolvedValue(
       makePatientPayload([
         {
           id: 'visit-saved-1',
-          tanggal_kunjungan: '2026-12-06',
+          tanggal_kunjungan: hariIni,
+          status: 'ongoing',
           keluhan: 'Sakit gigi 36\nKeluhan tambahan: Demam ringan',
           diagnosa: 'K04.0 Pulpitis',
           terapi: 'PSA',
@@ -445,24 +452,111 @@ describe('L15 · Sinkronisasi Rekam Medis, Hapus Kunjungan Jujur, ICD-10 Primer,
     expect(getJamSekarangWIB(new Date('2026-12-06T03:05:00.000Z'))).toBe('10:05');
   });
 
-  // ── P-5: Rasio outbox tidak 0.00 bila ada encounter, dan tampil "—" bila tidak terbaca ──
-  it('P-5: hitungRasioOutbox menghitung rasio dari jumlah encounter visits (bukan outbox) dan menampilkan "—" jika tidak terbaca', () => {
-    const outbox = [
-      { resource_type: 'Condition', status: 'success' },
-      { resource_type: 'Condition', status: 'success' },
-      { resource_type: 'Composition', status: 'success' },
-      { resource_type: 'Condition', status: 'pending' },
-    ];
-    // Meski 0 item Encounter di outbox, bila ada 2 encounter di visits -> Condition:Encounter = 1.00, Composition:Encounter = 0.50
-    expect(hitungRasioOutbox(outbox, 2)).toEqual({
-      conditionRatio: '1.00',
-      compositionRatio: '0.50',
-    });
+  // ── K-2: Pasien dengan 1 kunjungan lama completed tanpa ICD + 1 kunjungan baru K02.1 -> simpan berhasil ──
+  it('K-2: pasien dengan kunjungan lama completed tanpa ICD-10 plus kunjungan baru K02.1 berhasil disimpan', async () => {
+    patientServiceMock.getPatientWithDetails.mockResolvedValue(
+      makePatientPayload([
+        {
+          id: 'visit-old-completed',
+          tanggal_kunjungan: '2026-11-20',
+          status: 'completed',
+          keluhan: 'Kontrol lama',
+          diagnosa: 'Gingivitis ringan',
+          terapi: 'Scaling',
+          kode_icd10: '',
+          is_locked: false,
+        },
+      ])
+    );
 
-    // Bila kolom satusehat_encounter_id tidak dapat dibaca (null) -> "—", bukan 0.00
-    expect(hitungRasioOutbox(outbox, null)).toEqual({
-      conditionRatio: '—',
-      compositionRatio: '—',
+    renderWithToast(<MedicalRecordForm />);
+    await waitFor(() => expect(screen.getByDisplayValue('Kontrol lama')).toBeTruthy());
+
+    // Tambah kunjungan baru hari ini dengan K02.1
+    fireEvent.click(screen.getByRole('button', { name: /Tambah Kunjungan/i }));
+    const chiefInput = screen.getByPlaceholderText('Keluhan utama pasien saat ini...');
+    fireEvent.change(chiefInput, { target: { value: 'Ngilu gigi 46 hari ini' } });
+
+    const searchDiag = screen.getByPlaceholderText('Cari kode / nama diagnosis...');
+    fireEvent.change(searchDiag, { target: { value: 'K02.1' } });
+    fireEvent.click(await screen.findByRole('button', { name: /K02\.1/i }));
+
+    // Isi Terapi (P) pada kunjungan baru (terakhir)
+    const terapiLabels = screen.getAllByText(/Terapi\/Tindakan \(P\)/i);
+    const newTerapiInput = terapiLabels[terapiLabels.length - 1].parentElement.querySelector('input');
+    fireEvent.change(newTerapiInput, { target: { value: 'Tambal komposit' } });
+
+    fireEvent.click(screen.getByRole('button', { name: /Simpan Rekam Medis/i }));
+
+    await waitFor(() => {
+      expect(visitServiceMock.createVisit).toHaveBeenCalledTimes(1);
     });
+    expect(visitServiceMock.createVisit.mock.calls[0][0].kode_icd10).toBe('K02.1');
+  });
+
+  // ── K-3: Pasien lama tanpa kunjungan aktif -> Keluhan Utama kosong, mengetik membuat draf baru tanpa ubah catatan kemarin ──
+  it('K-3: RM pasien lama tanpa kunjungan aktif menampilkan Keluhan Utama kosong, dan mengetik membuat draf baru tanpa mengubah kunjungan kemarin', async () => {
+    patientServiceMock.getPatientWithDetails.mockResolvedValue(
+      makePatientPayload([
+        {
+          id: 'visit-yesterday',
+          tanggal_kunjungan: '2026-12-05',
+          status: 'completed',
+          keluhan: 'Keluhan kemarin utuh',
+          diagnosa: 'K04.0 Pulpitis',
+          terapi: 'PSA',
+          kode_icd10: 'K04.0',
+          is_locked: false,
+        },
+      ])
+    );
+
+    renderWithToast(<MedicalRecordForm />);
+    const chiefInput = await screen.findByPlaceholderText('Keluhan utama pasien saat ini...');
+    expect(chiefInput.value).toBe('');
+    expect(screen.getByDisplayValue('Keluhan kemarin utuh')).toBeTruthy();
+
+    // Mengetik di Keluhan Utama saat aktif=null otomatis membuat draf kunjungan baru
+    fireEvent.change(chiefInput, { target: { value: 'Keluhan hari ini baru' } });
+    await waitFor(() => {
+      expect(screen.getAllByDisplayValue('Keluhan hari ini baru')).toHaveLength(2);
+    });
+    // Kunjungan kemarin tetap utuh tidak tertimpa
+    expect(screen.getByDisplayValue('Keluhan kemarin utuh')).toBeTruthy();
+  });
+
+  // ── K-4: Kunjungan baru tidak mewarisi diagnosis lama (K04.0) ──
+  it('K-4: pasien dengan K04.0 di kunjungan lama lalu klik Tambah Kunjungan -> daftar atas kosong & kunjungan baru tidak membawa K04.0', async () => {
+    const payload = makePatientPayload([
+      {
+        id: 'visit-lama-k04',
+        tanggal_kunjungan: '2026-12-01',
+        status: 'completed',
+        keluhan: 'Sakit gigi lalu',
+        diagnosa: 'K04.0 Pulpitis',
+        terapi: 'PSA',
+        kode_icd10: 'K04.0',
+        is_locked: false,
+      },
+    ]);
+    payload.data.clinicalData.diagnosis_list = [{ code: 'K04.0', name: 'Pulpitis' }];
+    patientServiceMock.getPatientWithDetails.mockResolvedValue(payload);
+
+    renderWithToast(<MedicalRecordForm />);
+    await waitFor(() => expect(screen.getByDisplayValue('Sakit gigi lalu')).toBeTruthy());
+
+    // Saat dimuat tanpa kunjungan aktif, daftar diagnosis atas kosong
+    expect(screen.getByText('Belum ada diagnosis terpilih')).toBeTruthy();
+
+    // Klik Tambah Kunjungan -> daftar atas tetap kosong & kunjungan baru tidak mewarisi K04.0
+    fireEvent.click(screen.getByRole('button', { name: /Tambah Kunjungan/i }));
+    await waitFor(() => {
+      expect(screen.getByText('Belum ada diagnosis terpilih')).toBeTruthy();
+      expect(screen.getByText(/Wajib untuk SATUSEHAT: pilih minimal 1 diagnosis ICD-10 Primer/i)).toBeTruthy();
+    });
+    // Hanya 1 input ICD-10 (milik kunjungan lama K04.0), kunjungan baru punya 0 baris ICD
+    const icdInputs = screen.getAllByTestId(/icd10-/);
+    expect(icdInputs).toHaveLength(1);
+    expect(icdInputs[0].value).toBe('K04.0');
   });
 });

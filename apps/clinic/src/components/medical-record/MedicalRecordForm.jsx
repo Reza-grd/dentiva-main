@@ -60,6 +60,7 @@ import {
   diagnosisListKeDaftarDiagnosa,
   daftarDiagnosaKeDiagnosisList,
   getJamSekarangWIB,
+  getTanggalHariIniWIB,
 } from '../../utils/pemeriksaanHelper';
 
 /** Pasien anonim untuk latihan (tur pengenalan dokter). Tidak ada identitas & tidak ada baris di database. */
@@ -385,14 +386,24 @@ const MedicalRecordForm = () => {
       );
       setVisits(visitsWithDetails);
 
-      // P-2: Saat RM dimuat, isi Keluhan Utama & Tambahan dari keluhan kunjungan aktif
+      // P-2 & K-3 & K-4: Saat RM dimuat, sinkronkan Keluhan Utama & Daftar Diagnosis di atas
+      // hanya dengan kunjungan aktif (hari ini & belum selesai). Bila tidak ada, kosongkan agar
+      // kunjungan lama tetap utuh di riwayat.
       const activeLoadedVisit = cariKunjunganAktif(visitsWithDetails);
-      if (activeLoadedVisit?.keluhan) {
-        const parsedKeluhan = pisahKeluhan(activeLoadedVisit.keluhan);
+      if (activeLoadedVisit) {
+        const parsedKeluhan = pisahKeluhan(activeLoadedVisit.keluhan || '');
         setClinicalData((prev) => ({
           ...(prev || {}),
           chief_complaint: parsedKeluhan.chief_complaint,
           additional_complaint: parsedKeluhan.additional_complaint,
+          diagnosis_list: daftarDiagnosaKeDiagnosisList(activeLoadedVisit.daftar_diagnosa || []),
+        }));
+      } else {
+        setClinicalData((prev) => ({
+          ...(prev || {}),
+          chief_complaint: '',
+          additional_complaint: '',
+          diagnosis_list: [],
         }));
       }
 
@@ -629,34 +640,37 @@ const MedicalRecordForm = () => {
     toast.success('Kondisi gigi dihapus');
   };
 
+  // K-3 & K-4: Pembuat draf kunjungan baru yang bersih (tidak mewarisi diagnosis kunjungan lama)
+  const buatDrafKunjunganBaru = (overrides = {}) => ({
+    id: Date.now() + Math.floor(Math.random() * 1000),
+    _isNew: true,
+    tanggal_kunjungan: getTanggalHariIniWIB(),
+    keluhan: '',
+    pemeriksaan_fisik: '',
+    diagnosa: '',
+    _diagnosaEditedManually: false,
+    terapi: '',
+    kode_icd10: '',
+    daftar_diagnosa: [],
+    prescriptions: [],
+    ...overrides,
+  });
+
   const addVisit = () => {
-    const combinedKeluhan = gabungKeluhan(
-      clinicalData?.chief_complaint,
-      clinicalData?.additional_complaint
-    );
-    const initialDaftar = diagnosisListKeDaftarDiagnosa(clinicalData?.diagnosis_list || []);
-    const primerCode = initialDaftar.find((d) => d.jenis === 'primer')?.kode_icd10 || '';
-    const autoDiagnosa = formatDiagnosaDariDaftar(initialDaftar);
-    setVisits((prev) => [
-      ...prev,
-      {
-        id: Date.now(),
-        _isNew: true,
-        tanggal_kunjungan: new Date().toISOString().split('T')[0],
-        keluhan: combinedKeluhan,
-        pemeriksaan_fisik: '',
-        diagnosa: autoDiagnosa,
-        _diagnosaEditedManually: false,
-        terapi: '',
-        kode_icd10: primerCode,
-        daftar_diagnosa: initialDaftar,
-        prescriptions: [],
-      },
-    ]);
+    const drafBaru = buatDrafKunjunganBaru();
+    setVisits((prev) => [...prev, drafBaru]);
+    // K-4: Kunjungan baru menjadi kunjungan aktif -> kosongkan daftar Diagnosis & Keluhan di atas
+    setClinicalData((prev) => ({
+      ...(prev || {}),
+      chief_complaint: '',
+      additional_complaint: '',
+      diagnosis_list: [],
+    }));
     toast.info('Kunjungan ditambahkan');
   };
 
-  // P-2: Sinkron Keluhan Utama & Tambahan -> Keluhan (S) kunjungan aktif
+  // P-2 & K-3: Sinkron Keluhan Utama & Tambahan -> Keluhan (S) kunjungan aktif
+  // (bila belum ada kunjungan aktif dan dokter mulai mengetik, buat otomatis draf kunjungan baru)
   const handleChiefComplaintChange = (value) => {
     const nextPlain = htmlKeTeksPolos(value);
     const prevPlain = htmlKeTeksPolos(clinicalData?.chief_complaint);
@@ -666,7 +680,11 @@ const MedicalRecordForm = () => {
     const combined = gabungKeluhan(value, clinicalData?.additional_complaint);
     setVisits((prev) => {
       const active = cariKunjunganAktif(prev);
-      if (!active || active.keluhan === combined) return prev;
+      if (!active) {
+        if (!combined) return prev;
+        return [...prev, buatDrafKunjunganBaru({ keluhan: combined })];
+      }
+      if (active.keluhan === combined) return prev;
       return prev.map((v) => (v.id === active.id ? { ...v, keluhan: combined } : v));
     });
   };
@@ -680,12 +698,17 @@ const MedicalRecordForm = () => {
     const combined = gabungKeluhan(clinicalData?.chief_complaint, value);
     setVisits((prev) => {
       const active = cariKunjunganAktif(prev);
-      if (!active || active.keluhan === combined) return prev;
+      if (!active) {
+        if (!combined) return prev;
+        return [...prev, buatDrafKunjunganBaru({ keluhan: combined })];
+      }
+      if (active.keluhan === combined) return prev;
       return prev.map((v) => (v.id === active.id ? { ...v, keluhan: combined } : v));
     });
   };
 
-  // P-3: Sinkron Diagnosis (Temuan Masalah) di atas -> daftar_diagnosa & Diagnosa (A) kunjungan aktif
+  // P-3 & K-3: Sinkron Diagnosis (Temuan Masalah) di atas -> daftar_diagnosa & Diagnosa (A) kunjungan aktif
+  // (bila belum ada kunjungan aktif saat dokter memilih ICD, buat otomatis draf kunjungan baru)
   const handleDiagnosisListChange = (nextDiagnosisList) => {
     const safeList = Array.isArray(nextDiagnosisList) ? nextDiagnosisList : [];
     setClinicalData((prev) => ({ ...(prev || {}), diagnosis_list: safeList }));
@@ -694,7 +717,18 @@ const MedicalRecordForm = () => {
     const autoDiagnosa = formatDiagnosaDariDaftar(nextDaftar);
     setVisits((prev) => {
       const active = cariKunjunganAktif(prev);
-      if (!active) return prev;
+      if (!active) {
+        if (nextDaftar.length === 0) return prev;
+        return [
+          ...prev,
+          buatDrafKunjunganBaru({
+            keluhan: gabungKeluhan(clinicalData?.chief_complaint, clinicalData?.additional_complaint),
+            daftar_diagnosa: nextDaftar,
+            kode_icd10: primerCode,
+            diagnosa: autoDiagnosa,
+          }),
+        ];
+      }
       return prev.map((v) => {
         if (v.id !== active.id) return v;
         return {
@@ -864,7 +898,26 @@ const MedicalRecordForm = () => {
       const { success, error } = await visitService.deleteVisit(confirmDialog.data);
       if (!success) return toast.error(formatPesanGagalHapusKunjungan(error));
     }
-    setVisits(visits.filter(x => x.id !== confirmDialog.data));
+    const nextVisits = visits.filter(x => x.id !== confirmDialog.data);
+    setVisits(nextVisits);
+    // K-4: Cerminkan kunjungan aktif yang tersisa (atau kosongkan bila tidak ada)
+    const nextActive = cariKunjunganAktif(nextVisits);
+    if (nextActive) {
+      const parsed = pisahKeluhan(nextActive.keluhan || '');
+      setClinicalData((prev) => ({
+        ...(prev || {}),
+        chief_complaint: parsed.chief_complaint,
+        additional_complaint: parsed.additional_complaint,
+        diagnosis_list: daftarDiagnosaKeDiagnosisList(nextActive.daftar_diagnosa || []),
+      }));
+    } else {
+      setClinicalData((prev) => ({
+        ...(prev || {}),
+        chief_complaint: '',
+        additional_complaint: '',
+        diagnosis_list: [],
+      }));
+    }
     toast.success('Kunjungan dihapus');
   };
 
@@ -882,7 +935,8 @@ const MedicalRecordForm = () => {
     visits.forEach(v => {
       const vErrors = {};
       const isActiveVisit = activeVisit && v.id === activeVisit.id;
-      const willComplete = Boolean(v._isNew || typeof v.id === 'string');
+      // K-2: Wajib ICD-10 Primer hanya untuk kunjungan baru atau yang belum selesai & belum dikunci
+      const willComplete = Boolean(v._isNew || (v.status !== 'completed' && !v.is_locked));
       // P-2: Jangan tampilkan dua pesan wajib untuk hal yang sama pada kunjungan aktif
       if (!v.keluhan?.trim() && !(isActiveVisit && errors.chief_complaint)) {
         vErrors.keluhan = 'Keluhan (S) wajib diisi';
