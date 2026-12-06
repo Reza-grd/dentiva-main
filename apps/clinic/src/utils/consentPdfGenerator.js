@@ -115,18 +115,25 @@ function buildConsentV2(doc, consent, clinic) {
   y += 8;
 
   // Judul dokumen
+  const isTolak = consent.keputusan === 'tolak';
   doc.setFontSize(13);
   doc.setFont('helvetica', 'bold');
-  doc.text((consent.title || 'PERSETUJUAN TINDAKAN MEDIS').toUpperCase(), 105, y, { align: 'center' });
+  const docTitle = isTolak
+    ? 'PENOLAKAN TINDAKAN KEDOKTERAN'
+    : (consent.title || 'PERSETUJUAN TINDAKAN MEDIS').toUpperCase();
+  doc.text(docTitle, 105, y, { align: 'center' });
   y += 8;
 
   // Metadata pasien & tindakan
   doc.setFontSize(10);
   const rows = [
+    ['Keputusan', isTolak ? 'Menolak Tindakan Kedokteran' : 'Menyetujui Tindakan Kedokteran'],
     ['Nama Pasien', consent.patient_name || '-'],
     ['Jenis Tindakan', consent.treatment_type || '-'],
     ...(content.gigi ? [['Nomor Gigi', String(content.gigi)]] : []),
     ['Dokter Penanggung Jawab', consent.doctor_name || '-'],
+    ...(consent.petugas_pendamping ? [['Petugas Pendamping', String(consent.petugas_pendamping)]] : []),
+    ...(consent.dijelaskan_pada ? [['Waktu Penjelasan', formatWib(consent.dijelaskan_pada)]] : []),
     [
       'Penanda Tangan',
       consent.signer_role && consent.signer_role !== 'pasien'
@@ -151,6 +158,26 @@ function buildConsentV2(doc, consent, clinic) {
   }
 
   y += 3;
+
+  // Kotak Konsekuensi Penolakan (wajib untuk keputusan 'tolak')
+  if (isTolak && consent.konsekuensi) {
+    const konsLines = doc.splitTextToSize(String(consent.konsekuensi), 166);
+    const boxHeight = Math.max(konsLines.length * 4.8 + 12, 18);
+    ensureSpace(boxHeight + 6);
+    if (typeof doc.setDrawColor === 'function') doc.setDrawColor(180, 40, 40);
+    if (typeof doc.rect === 'function') {
+      doc.rect(18, y - 2, 174, boxHeight);
+    } else {
+      doc.line(18, y - 2, 192, y - 2);
+      doc.line(18, y - 2 + boxHeight, 192, y - 2 + boxHeight);
+    }
+    if (typeof doc.setDrawColor === 'function') doc.setDrawColor(0);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Konsekuensi Penolakan:', 22, y + 4);
+    doc.setFont('helvetica', 'normal');
+    doc.text(konsLines, 22, y + 9.5);
+    y += boxHeight + 4;
+  }
 
   // Isi penjelasan
   if (content.isi) {
@@ -196,50 +223,63 @@ function buildConsentV2(doc, consent, clinic) {
     y += 3;
   }
 
-  // Pernyataan persetujuan
+  // Pernyataan persetujuan / penolakan
+  const defaultStmt = isTolak
+    ? ['Saya menolak dilakukannya tindakan kedokteran tersebut secara sadar setelah menerima penjelasan lengkap mengenai konsekuensinya.']
+    : ['Saya menyetujui tindakan medis tersebut secara sadar setelah menerima penjelasan lengkap.'];
   const statements = Array.isArray(content.pernyataan) && content.pernyataan.length > 0
     ? content.pernyataan
-    : ['Saya menyetujui tindakan medis tersebut secara sadar setelah menerima penjelasan lengkap.'];
+    : defaultStmt;
   ensureSpace(14);
   doc.setFont('helvetica', 'bold');
-  doc.text('Pernyataan Persetujuan:', 18, y);
+  doc.text(isTolak ? 'Pernyataan Penolakan:' : 'Pernyataan Persetujuan:', 18, y);
   y += 5;
   doc.setFont('helvetica', 'normal');
   const stmtLines = doc.splitTextToSize(statements.join(' '), 174);
   doc.text(stmtLines, 18, y);
   y += stmtLines.length * 4.8 + 6;
 
-  // Kotak tanda tangan (2 atau 3 kolom: Dokter, Pasien/Wali, Saksi bila ada)
-  ensureSpace(50);
-  const hasWitness = Boolean(consent.witness_name && consent.witness_signature_data);
-  const cols = hasWitness
-    ? [
-        { label: 'Dokter Pemeriksa,', name: consent.doctor_name || 'Dokter', sig: consent.doctor_signature_data, x: 18 },
-        {
-          label: consent.signer_role && consent.signer_role !== 'pasien' ? 'Wali / Keluarga,' : 'Pasien,',
-          name: consent.signer_role && consent.signer_role !== 'pasien' ? consent.signer_name : consent.patient_name,
-          sig: consent.signature_data,
-          x: 78,
-        },
-        { label: 'Saksi,', name: consent.witness_name, sig: consent.witness_signature_data, x: 138 },
-      ]
-    : [
-        { label: 'Dokter Pemeriksa,', name: consent.doctor_name || 'Dokter', sig: consent.doctor_signature_data, x: 25 },
-        {
-          label: consent.signer_role && consent.signer_role !== 'pasien' ? 'Wali / Keluarga,' : 'Pasien,',
-          name: consent.signer_role && consent.signer_role !== 'pasien' ? consent.signer_name : consent.patient_name,
-          sig: consent.signature_data,
-          x: 120,
-        },
-      ];
+  // Kotak tanda tangan (2, 3, atau 4 kolom: Dokter, Pasien/Wali, Saksi 1, Saksi 2)
+  const hasWitness1 = Boolean(consent.witness_name && consent.witness_signature_data);
+  const hasWitness2 = Boolean(consent.witness2_name && consent.witness2_signature_data);
+  const signerLabel = consent.signer_role && consent.signer_role !== 'pasien' ? 'Wali / Keluarga,' : 'Pasien,';
+  const signerNameDisplay = consent.signer_role && consent.signer_role !== 'pasien'
+    ? consent.signer_name
+    : consent.patient_name;
 
-  doc.setFontSize(9.5);
-  for (const col of cols) {
-    doc.setFont('helvetica', 'normal');
-    doc.text(col.label, col.x, y);
-    addImageSafe(doc, col.sig, col.x, y + 3, 46, 22);
-    doc.setFont('helvetica', 'bold');
-    doc.text(`(${col.name || '-'})`, col.x, y + 31);
+  const baseCols = [
+    { label: 'Dokter Pemeriksa,', name: consent.doctor_name || 'Dokter', sig: consent.doctor_signature_data },
+    { label: signerLabel, name: signerNameDisplay, sig: consent.signature_data },
+  ];
+  const witnessCols = [
+    ...(hasWitness1
+      ? [{ label: hasWitness2 ? 'Saksi 1,' : 'Saksi,', name: consent.witness_name, sig: consent.witness_signature_data }]
+      : []),
+    ...(hasWitness2
+      ? [{ label: 'Saksi 2,', name: consent.witness2_name, sig: consent.witness2_signature_data }]
+      : []),
+  ];
+
+  const renderSignatureRow = (rowCols) => {
+    ensureSpace(44);
+    const xPositions = rowCols.length === 3 ? [18, 78, 138] : [25, 120];
+    doc.setFontSize(9.5);
+    rowCols.forEach((col, idx) => {
+      const x = xPositions[idx] ?? 25;
+      doc.setFont('helvetica', 'normal');
+      doc.text(col.label, x, y);
+      addImageSafe(doc, col.sig, x, y + 3, 46, 22);
+      doc.setFont('helvetica', 'bold');
+      doc.text(`(${col.name || '-'})`, x, y + 31);
+    });
+    y += 38;
+  };
+
+  if (witnessCols.length === 2) {
+    renderSignatureRow(baseCols);
+    renderSignatureRow(witnessCols);
+  } else {
+    renderSignatureRow([...baseCols, ...witnessCols]);
   }
 
   // Kaki halaman: hash SHA-256 lengkap + instruksi verifikasi
@@ -254,12 +294,12 @@ function buildConsentV2(doc, consent, clinic) {
 }
 
 /**
- * Bangun instance jsPDF untuk Informed Consent (v1 atau v2).
+ * Bangun instance jsPDF untuk Informed Consent (v1, v2, atau v3).
  * Diekspor terpisah agar mudah diuji unit.
  */
 export function buildConsentPdfDocument(consent, clinic) {
   const doc = new jsPDF();
-  if (consent?.versi === 2 || consent?.content_sha256) {
+  if (Number(consent?.versi) >= 2 || consent?.content_sha256) {
     buildConsentV2(doc, consent, clinic);
   } else {
     buildConsentV1(doc, consent, clinic);

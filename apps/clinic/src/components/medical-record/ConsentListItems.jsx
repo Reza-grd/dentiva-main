@@ -25,7 +25,7 @@ export default function ConsentListItems({ consents = [], clinicSettings }) {
     }
     setVerifyMap((prev) => ({ ...prev, [consent.id]: res.data }));
     if (res.data?.utuh === true) {
-      toast.success('Consent v2 terverifikasi utuh (hash SHA-256 cocok).');
+      toast.success(`Consent v${consent.versi || 2} terverifikasi utuh (hash SHA-256 cocok).`);
     } else if (res.data?.utuh === false) {
       toast.error('Peringatan: hash integritas consent tidak cocok!');
     } else {
@@ -40,12 +40,17 @@ export default function ConsentListItems({ consents = [], clinicSettings }) {
       </span>
       <div className="flex flex-wrap gap-2">
         {consents.map((c) => {
-          const isV2 = c.versi === 2;
+          const isV2Plus = Number(c.versi) >= 2;
+          const isTolak = c.keputusan === 'tolak';
           const vRes = verifyMap[c.id];
           return (
             <div
               key={c.id}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-600 rounded-lg"
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs rounded-lg border ${
+                isTolak
+                  ? 'bg-rose-50/60 dark:bg-rose-950/20 border-rose-200 dark:border-rose-800'
+                  : 'bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-600'
+              }`}
             >
               <button
                 type="button"
@@ -59,16 +64,25 @@ export default function ConsentListItems({ consents = [], clinicSettings }) {
                 className="inline-flex items-center gap-1.5 hover:text-teal-600 dark:hover:text-teal-400 font-medium text-gray-800 dark:text-gray-100"
                 title="Unduh PDF Informed Consent"
               >
-                <FileText size={14} className="text-teal-500" />
+                <FileText size={14} className={isTolak ? 'text-rose-500' : 'text-teal-500'} />
                 {c.treatment_type}
-                {isV2 && (
+                <span
+                  className={`px-1.5 py-0.5 text-[10px] rounded font-semibold ${
+                    isTolak
+                      ? 'bg-rose-100 dark:bg-rose-900/50 text-rose-700 dark:text-rose-300'
+                      : 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300'
+                  }`}
+                >
+                  {isTolak ? 'Menolak' : 'Setuju'}
+                </span>
+                {isV2Plus && (
                   <span className="px-1.5 py-0.5 text-[10px] rounded bg-teal-50 dark:bg-teal-900/40 text-teal-700 dark:text-teal-300 font-semibold">
-                    v2
+                    v{c.versi}
                   </span>
                 )}
               </button>
 
-              {isV2 && (
+              {isV2Plus && (
                 <button
                   type="button"
                   onClick={() => handleVerify(c)}

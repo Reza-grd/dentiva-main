@@ -1,30 +1,158 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Search, X, Plus, Trash2, Pill, AlertTriangle } from 'lucide-react';
+import { Search, X, Plus, Trash2, Pill, AlertTriangle, CheckCircle2, Clock, Sparkles, Lock } from 'lucide-react';
 import { prescriptionService } from '../../services/prescriptionService';
+import { useAuth } from '../../contexts/AuthContext';
+
+export const SEDIAAN_OPTIONS = [
+  'tablet',
+  'kapsul',
+  'sirup',
+  'salep',
+  'obat kumur',
+  'gel',
+  'lainnya',
+];
+
+export const RUTE_OPTIONS = [
+  'oral',
+  'topikal',
+  'kumur',
+  'sublingual',
+  'injeksi',
+  'lainnya',
+];
+
+export const UNIT_DOSIS_OPTIONS = [
+  'mg',
+  'ml',
+  'tablet',
+  'tetes',
+  'oles',
+  'lainnya',
+];
+
+export const DENTAL_PRESCRIPTION_PRESETS = [
+  {
+    id: 'amoksisilin-500',
+    label: 'Amoksisilin 500 mg',
+    nama_obat: 'Amoksisilin 500 mg',
+    keywords: ['amoksisilin', 'amoxicillin'],
+    dosis: '500',
+    unit_dosis: 'mg',
+    sediaan: 'tablet',
+    rute: 'oral',
+    frekuensi: '3×1',
+    aturan_tambahan: 'sesudah makan',
+    qty: '10',
+  },
+  {
+    id: 'asam-mefenamat-500',
+    label: 'Asam Mefenamat 500 mg',
+    nama_obat: 'Asam Mefenamat 500 mg',
+    keywords: ['asam mefenamat', 'mefenamat', 'mefenamic'],
+    dosis: '500',
+    unit_dosis: 'mg',
+    sediaan: 'tablet',
+    rute: 'oral',
+    frekuensi: '3×1',
+    aturan_tambahan: 'sesudah makan',
+    qty: '10',
+  },
+  {
+    id: 'ibuprofen-400',
+    label: 'Ibuprofen 400 mg',
+    nama_obat: 'Ibuprofen 400 mg',
+    keywords: ['ibuprofen'],
+    dosis: '400',
+    unit_dosis: 'mg',
+    sediaan: 'tablet',
+    rute: 'oral',
+    frekuensi: '3×1',
+    aturan_tambahan: 'sesudah makan',
+    qty: '10',
+  },
+  {
+    id: 'klorheksidin-02',
+    label: 'Klorheksidin 0,2%',
+    nama_obat: 'Klorheksidin 0,2%',
+    keywords: ['klorheksidin', 'chlorhexidine'],
+    dosis: '0,2%',
+    unit_dosis: 'ml',
+    sediaan: 'obat kumur',
+    rute: 'kumur',
+    frekuensi: '2×1',
+    aturan_tambahan: 'kumur 30 detik sesudah sikat gigi',
+    qty: '1',
+  },
+  {
+    id: 'parasetamol-500',
+    label: 'Parasetamol 500 mg',
+    nama_obat: 'Parasetamol 500 mg',
+    keywords: ['parasetamol', 'paracetamol'],
+    dosis: '500',
+    unit_dosis: 'mg',
+    sediaan: 'tablet',
+    rute: 'oral',
+    frekuensi: '3×1',
+    aturan_tambahan: 'bila nyeri/demam',
+    qty: '10',
+  },
+  {
+    id: 'metronidazol-500',
+    label: 'Metronidazol 500 mg',
+    nama_obat: 'Metronidazol 500 mg',
+    keywords: ['metronidazol', 'metronidazole'],
+    dosis: '500',
+    unit_dosis: 'mg',
+    sediaan: 'tablet',
+    rute: 'oral',
+    frekuensi: '3×1',
+    aturan_tambahan: 'sesudah makan',
+    qty: '10',
+  },
+];
 
 /**
- * PrescriptionEntry component allows adding and managing prescriptions for a visit.
+ * PrescriptionEntry component allows adding and managing structured prescriptions (K-7) for a visit.
  *
  * Props:
- *   prescriptions: Array of prescription objects (obat_id, nama_obat, dosis, frekuensi, qty, harga_satuan)
+ *   prescriptions: Array of prescription objects
  *   onChange: Callback when prescriptions array changes
  *   patientAllergies: String containing patient allergies from medical history
  *   disabled: Boolean to lock inputs
+ *   role: Optional user role override ('dokter' | 'resepsionis' | 'owner' | ...). Defaults to AuthContext userProfile.role.
  */
-const PrescriptionEntry = ({ prescriptions = [], onChange, patientAllergies = '', disabled = false }) => {
+const PrescriptionEntry = ({
+  prescriptions = [],
+  onChange,
+  patientAllergies = '',
+  disabled = false,
+  role: propRole,
+}) => {
+  const auth = useAuth();
+  const effectiveRole = propRole ?? auth?.userProfile?.role ?? 'dokter';
+  const isDokter = effectiveRole === 'dokter';
+  const clinicalLocked = disabled || !isDokter;
+
   const [masterObat, setMasterObat] = useState([]);
   const [loadError, setLoadError] = useState(null);
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
   const [isOpen, setIsOpen] = useState(false);
-  
+
   // Temporary state for the drug being added
   const [selectedDrug, setSelectedDrug] = useState(null);
   const [dosis, setDosis] = useState('');
+  const [unitDosis, setUnitDosis] = useState('mg');
+  const [sediaan, setSediaan] = useState('tablet');
+  const [rute, setRute] = useState('oral');
   const [frekuensi, setFrekuensi] = useState('');
+  const [aturanTambahan, setAturanTambahan] = useState('');
   const [qty, setQty] = useState('');
-  
+
   const [allergyWarning, setAllergyWarning] = useState(null);
+  const [markingIdx, setMarkingIdx] = useState(null);
+  const [statusError, setStatusError] = useState(null);
 
   const containerRef = useRef(null);
   const inputRef = useRef(null);
@@ -47,7 +175,7 @@ const PrescriptionEntry = ({ prescriptions = [], onChange, patientAllergies = ''
   useEffect(() => {
     if (query.trim().length >= 2) {
       const q = query.trim().toLowerCase();
-      setResults(masterObat.filter(obat => obat.nama_obat.toLowerCase().includes(q)).slice(0, 10));
+      setResults(masterObat.filter((obat) => obat.nama_obat.toLowerCase().includes(q)).slice(0, 10));
       setIsOpen(true);
     } else {
       setResults([]);
@@ -73,10 +201,9 @@ const PrescriptionEntry = ({ prescriptions = [], onChange, patientAllergies = ''
     }
     const allergiesList = patientAllergies.toLowerCase().split(/[\s,;]+/);
     const drugTokens = drugName.toLowerCase().split(/[\s-]+/);
-    
-    // Simple intersection check
-    const hasConflict = drugTokens.some(token => 
-      token.length > 3 && allergiesList.some(a => a.includes(token) || token.includes(a))
+
+    const hasConflict = drugTokens.some(
+      (token) => token.length > 3 && allergiesList.some((a) => a.includes(token) || token.includes(a))
     );
 
     if (hasConflict) {
@@ -96,25 +223,60 @@ const PrescriptionEntry = ({ prescriptions = [], onChange, patientAllergies = ''
     checkForAllergy(obat.nama_obat);
   };
 
+  const handleApplyPreset = (preset) => {
+    if (clinicalLocked) return;
+    const matched = masterObat.find((obat) => {
+      const nameLower = (obat.nama_obat || '').toLowerCase();
+      return preset.keywords.some((kw) => nameLower.includes(kw));
+    });
+    const drugObj = matched || {
+      id: null,
+      nama_obat: preset.nama_obat,
+      harga_satuan: 0,
+    };
+    setSelectedDrug(drugObj);
+    setQuery(drugObj.nama_obat);
+    setDosis(preset.dosis);
+    setUnitDosis(preset.unit_dosis);
+    setSediaan(preset.sediaan);
+    setRute(preset.rute);
+    setFrekuensi(preset.frekuensi);
+    setAturanTambahan(preset.aturan_tambahan);
+    setQty(preset.qty);
+    setIsOpen(false);
+    checkForAllergy(drugObj.nama_obat);
+  };
+
   const clearSelection = () => {
     setSelectedDrug(null);
     setQuery('');
     setDosis('');
+    setUnitDosis('mg');
+    setSediaan('tablet');
+    setRute('oral');
     setFrekuensi('');
+    setAturanTambahan('');
     setQty('');
     setAllergyWarning(null);
   };
 
   const handleAdd = () => {
-    if (!selectedDrug || !qty) return;
+    if (clinicalLocked) return;
+    const effectiveName = selectedDrug?.nama_obat || query.trim();
+    if (!effectiveName || !qty) return;
 
     const newPrescription = {
-      obat_id: selectedDrug.id,
-      nama_obat: selectedDrug.nama_obat,
+      obat_id: selectedDrug?.id ?? null,
+      nama_obat: effectiveName,
       dosis,
+      unit_dosis: unitDosis,
+      sediaan,
+      rute,
       frekuensi,
+      aturan_tambahan: aturanTambahan.trim(),
       qty: parseInt(qty, 10),
-      harga_satuan: selectedDrug.harga_satuan
+      harga_satuan: selectedDrug?.harga_satuan || 0,
+      status: 'pending',
     };
 
     onChange([...prescriptions, newPrescription]);
@@ -122,30 +284,89 @@ const PrescriptionEntry = ({ prescriptions = [], onChange, patientAllergies = ''
   };
 
   const handleRemove = (index) => {
+    if (clinicalLocked) return;
     const newArr = [...prescriptions];
     newArr.splice(index, 1);
     onChange(newArr);
   };
 
+  const handleTandaiDiberikan = async (index) => {
+    if (disabled) return;
+    const target = prescriptions[index];
+    if (!target || target.status === 'diberikan') return;
+
+    setStatusError(null);
+    setMarkingIdx(index);
+    try {
+      if (target.id) {
+        const res = await prescriptionService.tandaiObatDiberikan(target.id);
+        if (!res.success) {
+          setStatusError(res.error || 'Gagal memperbarui status pemberian obat.');
+          return;
+        }
+      }
+      const updated = prescriptions.map((item, idx) =>
+        idx === index ? { ...item, status: 'diberikan' } : item
+      );
+      onChange(updated);
+    } finally {
+      setMarkingIdx(null);
+    }
+  };
+
   return (
     <div className="bg-white dark:bg-gray-800/50 rounded-xl border border-gray-200 dark:border-gray-700 p-4 mt-4 space-y-4">
-      <div className="flex items-center gap-2 mb-2">
-        <Pill className="text-[var(--color-accent)]" size={18} />
-        <h4 className="font-semibold text-sm text-gray-800 dark:text-gray-200">E-Prescription (Resep Obat)</h4>
+      <div className="flex items-center justify-between gap-2 mb-2">
+        <div className="flex items-center gap-2">
+          <Pill className="text-[var(--color-accent)]" size={18} />
+          <h4 className="font-semibold text-sm text-gray-800 dark:text-gray-200">E-Prescription (Resep Obat)</h4>
+        </div>
+        {!isDokter && (
+          <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+            <Lock size={12} />
+            Input klinis khusus dokter
+          </span>
+        )}
       </div>
 
-      {/* Input Row */}
+      {/* Input Section */}
       {!disabled && (
         <div className="space-y-3">
-          <div className="flex flex-col md:flex-row gap-3 items-start">
-            <div className="relative flex-1" ref={containerRef}>
-              <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1.5">Pilih Obat</label>
+          {/* Preset Cepat Obat Gigi */}
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-gray-500 dark:text-gray-400">
+              <Sparkles size={13} className="text-[var(--color-accent)]" />
+              Preset Cepat Obat Gigi
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {DENTAL_PRESCRIPTION_PRESETS.map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  disabled={clinicalLocked}
+                  onClick={() => handleApplyPreset(preset)}
+                  className="px-2.5 py-1 text-xs font-medium rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 hover:border-[var(--color-accent)] hover:text-[var(--color-accent)] text-gray-700 dark:text-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Row 1: Obat, Sediaan, Rute */}
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
+            <div className="relative md:col-span-6" ref={containerRef}>
+              <label htmlFor="rx-obat-search" className="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1.5">
+                Pilih Obat
+              </label>
               <div className="relative">
                 <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
                 <input
+                  id="rx-obat-search"
                   ref={inputRef}
                   type="text"
                   value={query}
+                  disabled={clinicalLocked}
                   onChange={(e) => {
                     setQuery(e.target.value);
                     if (selectedDrug && e.target.value !== selectedDrug.nama_obat) {
@@ -155,10 +376,10 @@ const PrescriptionEntry = ({ prescriptions = [], onChange, patientAllergies = ''
                   }}
                   onFocus={() => query.trim().length >= 2 && setIsOpen(true)}
                   placeholder="Cari nama obat..."
-                  className="glass-input w-full pl-8 pr-8 py-2 rounded-lg text-sm"
+                  className="glass-input w-full pl-8 pr-8 py-2 rounded-lg text-sm disabled:opacity-60"
                   autoComplete="off"
                 />
-                {query && (
+                {query && !clinicalLocked && (
                   <button
                     type="button"
                     onClick={clearSelection}
@@ -195,52 +416,139 @@ const PrescriptionEntry = ({ prescriptions = [], onChange, patientAllergies = ''
               )}
             </div>
 
-            <div className="w-full md:w-32">
-              <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1.5">Dosis</label>
+            <div className="md:col-span-3">
+              <label htmlFor="rx-sediaan" className="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1.5">
+                Sediaan
+              </label>
+              <select
+                id="rx-sediaan"
+                value={sediaan}
+                onChange={(e) => setSediaan(e.target.value)}
+                disabled={clinicalLocked}
+                className="glass-input w-full px-3 py-2 rounded-lg text-sm disabled:opacity-60"
+              >
+                {SEDIAAN_OPTIONS.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="md:col-span-3">
+              <label htmlFor="rx-rute" className="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1.5">
+                Rute
+              </label>
+              <select
+                id="rx-rute"
+                value={rute}
+                onChange={(e) => setRute(e.target.value)}
+                disabled={clinicalLocked}
+                className="glass-input w-full px-3 py-2 rounded-lg text-sm disabled:opacity-60"
+              >
+                {RUTE_OPTIONS.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {/* Row 2: Dosis, Unit Dosis, Frekuensi, Aturan Tambahan, Jumlah, Tambah */}
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+            <div className="md:col-span-2">
+              <label htmlFor="rx-dosis" className="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1.5">
+                Dosis
+              </label>
               <input
+                id="rx-dosis"
                 type="text"
                 value={dosis}
                 onChange={(e) => setDosis(e.target.value)}
-                placeholder="cth: 500mg"
-                className="glass-input w-full px-3 py-2 rounded-lg text-sm"
+                disabled={clinicalLocked}
+                placeholder="cth: 500"
+                className="glass-input w-full px-3 py-2 rounded-lg text-sm disabled:opacity-60"
               />
             </div>
-            
-            <div className="w-full md:w-32">
-              <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1.5">Frekuensi</label>
+
+            <div className="md:col-span-2">
+              <label htmlFor="rx-unit-dosis" className="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1.5">
+                Unit Dosis
+              </label>
+              <select
+                id="rx-unit-dosis"
+                value={unitDosis}
+                onChange={(e) => setUnitDosis(e.target.value)}
+                disabled={clinicalLocked}
+                className="glass-input w-full px-3 py-2 rounded-lg text-sm disabled:opacity-60"
+              >
+                {UNIT_DOSIS_OPTIONS.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="md:col-span-2">
+              <label htmlFor="rx-frekuensi" className="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1.5">
+                Frekuensi
+              </label>
               <input
+                id="rx-frekuensi"
                 type="text"
                 value={frekuensi}
                 onChange={(e) => setFrekuensi(e.target.value)}
-                placeholder="cth: 3x1"
-                className="glass-input w-full px-3 py-2 rounded-lg text-sm"
+                disabled={clinicalLocked}
+                placeholder="cth: 3×1"
+                className="glass-input w-full px-3 py-2 rounded-lg text-sm disabled:opacity-60"
               />
             </div>
 
-            <div className="w-full md:w-24">
-              <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1.5">Jumlah</label>
+            <div className="md:col-span-3">
+              <label htmlFor="rx-aturan-tambahan" className="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1.5">
+                Aturan Tambahan
+              </label>
               <input
+                id="rx-aturan-tambahan"
+                type="text"
+                value={aturanTambahan}
+                onChange={(e) => setAturanTambahan(e.target.value)}
+                disabled={clinicalLocked}
+                placeholder="cth: sesudah makan"
+                className="glass-input w-full px-3 py-2 rounded-lg text-sm disabled:opacity-60"
+              />
+            </div>
+
+            <div className="md:col-span-1">
+              <label htmlFor="rx-qty" className="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1.5">
+                Jumlah
+              </label>
+              <input
+                id="rx-qty"
                 type="number"
                 value={qty}
                 onChange={(e) => setQty(e.target.value)}
+                disabled={clinicalLocked}
                 placeholder="Qty"
                 min="1"
-                className="glass-input w-full px-3 py-2 rounded-lg text-sm"
+                className="glass-input w-full px-3 py-2 rounded-lg text-sm disabled:opacity-60"
               />
             </div>
 
-            <div className="w-full md:w-auto self-end">
+            <div className="md:col-span-2">
               <button
                 type="button"
                 onClick={handleAdd}
-                disabled={!selectedDrug || !qty}
-                className="w-full md:w-auto h-[38px] px-4 bg-[var(--color-accent)] hover:bg-[var(--color-accent-hover)] text-white font-semibold rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed mt-[22px]"
+                disabled={clinicalLocked || (!selectedDrug && !query.trim()) || !qty}
+                className="w-full h-[38px] px-4 bg-[var(--color-accent)] hover:bg-[var(--color-accent-hover)] text-white font-semibold rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Plus size={16} /> Tambah
               </button>
             </div>
           </div>
-          
+
           {allergyWarning && (
             <div className="flex items-center gap-2 p-3 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 text-amber-700 dark:text-amber-400 rounded-lg text-xs font-medium">
               <AlertTriangle size={16} className="shrink-0" />
@@ -250,9 +558,15 @@ const PrescriptionEntry = ({ prescriptions = [], onChange, patientAllergies = ''
         </div>
       )}
 
+      {statusError && (
+        <div role="alert" className="text-xs text-rose-600 dark:text-rose-400 font-medium">
+          {statusError}
+        </div>
+      )}
+
       {/* Added Prescriptions List */}
       {prescriptions.length > 0 && (
-        <div className="mt-4 border border-gray-100 dark:border-gray-800 rounded-lg overflow-hidden">
+        <div className="mt-4 border border-gray-100 dark:border-gray-800 rounded-lg overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="bg-gray-50 dark:bg-gray-800/50 text-gray-500 dark:text-gray-400">
               <tr>
@@ -260,29 +574,70 @@ const PrescriptionEntry = ({ prescriptions = [], onChange, patientAllergies = ''
                 <th className="px-3 py-2 font-medium">Dosis</th>
                 <th className="px-3 py-2 font-medium">Aturan Pakai</th>
                 <th className="px-3 py-2 font-medium">Jumlah</th>
-                {!disabled && <th className="px-3 py-2 w-10"></th>}
+                <th className="px-3 py-2 font-medium">Status</th>
+                {!clinicalLocked && <th className="px-3 py-2 w-10"></th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-800 text-gray-800 dark:text-gray-200">
-              {prescriptions.map((p, idx) => (
-                <tr key={idx} className="hover:bg-gray-50 dark:hover:bg-gray-800/20">
-                  <td className="px-3 py-2.5 font-medium">{p.nama_obat}</td>
-                  <td className="px-3 py-2.5">{p.dosis || '-'}</td>
-                  <td className="px-3 py-2.5">{p.frekuensi || '-'}</td>
-                  <td className="px-3 py-2.5">{p.qty}</td>
-                  {!disabled && (
-                    <td className="px-3 py-2.5 text-center">
-                      <button
-                        type="button"
-                        onClick={() => handleRemove(idx)}
-                        className="text-gray-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 p-1.5 rounded-lg transition-colors"
-                      >
-                        <Trash2 size={16} />
-                      </button>
+              {prescriptions.map((p, idx) => {
+                const isDiberikan = p.status === 'diberikan';
+                const dosisDisplay = [p.dosis, p.unit_dosis].filter(Boolean).join(' ') || '-';
+                const aturanDisplay = [p.frekuensi, p.aturan_tambahan].filter(Boolean).join(' · ') || '-';
+                return (
+                  <tr key={p.id || idx} className="hover:bg-gray-50 dark:hover:bg-gray-800/20">
+                    <td className="px-3 py-2.5">
+                      <div className="font-medium">{p.nama_obat}</div>
+                      {(p.sediaan || p.rute) && (
+                        <div className="text-xs text-gray-500 dark:text-gray-400">
+                          {[p.sediaan, p.rute].filter(Boolean).join(' · ')}
+                        </div>
+                      )}
                     </td>
-                  )}
-                </tr>
-              ))}
+                    <td className="px-3 py-2.5">{dosisDisplay}</td>
+                    <td className="px-3 py-2.5">{aturanDisplay}</td>
+                    <td className="px-3 py-2.5">{p.qty}</td>
+                    <td className="px-3 py-2.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {isDiberikan ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold rounded-md bg-emerald-50 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                            <CheckCircle2 size={12} />
+                            Diberikan
+                          </span>
+                        ) : (
+                          <>
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold rounded-md bg-amber-50 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                              <Clock size={12} />
+                              Menunggu
+                            </span>
+                            {!disabled && (
+                              <button
+                                type="button"
+                                onClick={() => handleTandaiDiberikan(idx)}
+                                disabled={markingIdx === idx}
+                                className="px-2 py-0.5 text-xs font-medium rounded-md border border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-900/30 transition-colors disabled:opacity-50"
+                              >
+                                {markingIdx === idx ? 'Menyimpan…' : 'Tandai sudah diberikan'}
+                              </button>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    </td>
+                    {!clinicalLocked && (
+                      <td className="px-3 py-2.5 text-center">
+                        <button
+                          type="button"
+                          onClick={() => handleRemove(idx)}
+                          aria-label={`Hapus ${p.nama_obat}`}
+                          className="text-gray-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 p-1.5 rounded-lg transition-colors"
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </td>
+                    )}
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
