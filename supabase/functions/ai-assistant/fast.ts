@@ -212,7 +212,7 @@ const GUIDES: Guide[] = [
   {
     id: "undang_pengguna",
     match: (q) => has(q, /\b(dokter|resepsionis|pengguna|staf|staff|karyawan|user|akun)\b/) && has(q, /\b(undang|mengundang|tambah|menambah|menambahkan|daftarkan|mendaftarkan|buat|membuat|bikin)\b/),
-    answer: "Cara menambah dokter atau resepsionis:\n1. Buka **Kelola Pengguna**.\n2. Klik undang/tambah pengguna, isi nama, email, dan pilih peran (Dokter atau Resepsionis).\n3. Pengguna menerima email undangan untuk membuat kata sandi.\n4. Untuk dokter, lanjutkan mengatur jam praktik di **Jadwal Dokter**.",
+    answer: "Cara menambah dokter atau resepsionis:\n1. Buka **Pengguna & Akses** → tab **Kelola Pengguna**.\n2. Klik undang/tambah pengguna, isi nama, email, dan pilih peran (Dokter atau Resepsionis).\n3. Pengguna menerima email undangan untuk membuat kata sandi.\n4. Untuk dokter, lanjutkan mengatur jam praktik di **Jadwal Dokter**.",
   },
   {
     id: "jadwal_dokter",
@@ -257,7 +257,7 @@ const GUIDES: Guide[] = [
   {
     id: "recall_cara",
     match: (q) => has(q, /\brecall\b/),
-    answer: "Cara memakai Recall Pasien:\n1. Buka **Recall Pasien**, pilih batas lama tidak datang (mis. 6 bulan).\n2. Klik **Kirim WA** pada pasien — WhatsApp terbuka berisi pesan dari template (hanya untuk pasien yang mengizinkan WA).\n3. Tandai **Sudah ditelepon** bila menghubungi lewat telepon.\n4. Admin dapat mengubah template pesan atau menyusunnya dengan AI.",
+    answer: "Cara memakai Recall Pasien (dokter dan resepsionis):\n1. Buka **Recall Pasien** di menu samping, atur filter atau cari nama/No. RM.\n2. Klik **Kirim WA** pada pasien — WhatsApp terbuka berisi pesan dari template (hanya untuk pasien yang mengizinkan WA).\n3. Tandai **Sudah ditelepon** bila menghubungi lewat telepon.\n4. Aturan recall klinik disusun Manajer Klinik di **Pengaturan → SOP Recall**.",
   },
   {
     id: "aplikasi_desktop",
