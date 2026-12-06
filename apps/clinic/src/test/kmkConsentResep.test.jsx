@@ -567,5 +567,42 @@ describe('L13-7 · Resep Terstruktur (K-7)', () => {
     expect(row[3]).toBe('oral');
     expect(row[5]).toContain('3×1');
     expect(row[5]).toContain('sesudah makan');
+
+    // Lebar kolom No & Jumlah cukup agar header tidak terbungkus 2 baris
+    expect(hoisted.autoTableCalls[0].columnStyles[0].cellWidth).toBeGreaterThanOrEqual(13);
+    expect(hoisted.autoTableCalls[0].columnStyles[4].cellWidth).toBeGreaterThanOrEqual(21);
+  });
+
+  it('prescriptionPdfGenerator menampilkan tanggal saja bila kota kosong dan nomor telepon dokter di baris terpisah bawah nama dokter', () => {
+    generatePrescriptionPdf(
+      {
+        tanggal_kunjungan: '2026-12-06',
+        nomor_resep: 'R-20261206-0099',
+        diresepkan_pada: '2026-12-06T04:41:00Z',
+        prescriptions: [
+          {
+            nama_obat: 'Amoksisilin',
+            sediaan: 'tablet',
+            rute: 'oral',
+            dosis: '500',
+            unit_dosis: 'mg',
+            qty: 10,
+            frekuensi: '3×1',
+          },
+        ],
+      },
+      { nama_lengkap: 'Budi Santoso', umur_tahun: 32 },
+      { full_name: 'drg. Sinta Maharani', no_telepon: '081200000002', noStr: 'STR-01' },
+      { name: 'Klinik Gigi Senyum', address: 'Jl. Uji No. 10', phone: '081234567800', city: '' }
+    );
+
+    const joined = hoisted.pdfTextCalls.join('\n');
+    expect(joined).toContain('Telp: 081200000002');
+    expect(joined).not.toMatch(/Telp\.\s*081234567800,/);
+    expect(joined).not.toContain('Kota, ');
+    // Baris tanggal tidak diawali koma bila city kosong
+    const wibLine = hoisted.pdfTextCalls.find((t) => String(t).includes('WIB'));
+    expect(wibLine).toBeTruthy();
+    expect(String(wibLine).startsWith(',')).toBe(false);
   });
 });

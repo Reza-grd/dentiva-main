@@ -73,18 +73,28 @@ export const buildPrescriptionPdfDocument = (visit, patient, doctor, clinic) => 
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(10);
+  let docY = 50;
+  const doctorPhone = String(doctor?.no_telepon || doctor?.phone || '').trim();
+  if (doctorPhone) {
+    doc.text(`Telp: ${doctorPhone}`, 20, docY);
+    docY += 5;
+  }
   if (doctor?.noStr) {
-    doc.text(`No. STR: ${doctor.noStr}`, 20, 50);
+    doc.text(`No. STR: ${doctor.noStr}`, 20, docY);
+    docY += 5;
   }
   if (doctor?.noSip) {
-    doc.text(`No. SIP: ${doctor.noSip}`, 20, 55);
+    doc.text(`No. SIP: ${doctor.noSip}`, 20, docY);
+    docY += 5;
   }
 
   // --- Location, Date & Time, Nomor Resep (Right aligned) ---
   const today = visit?.tanggal_kunjungan ? parseDateLocal(visit.tanggal_kunjungan) : new Date();
   const dateStr = today.toLocaleDateString('id-ID', { year: 'numeric', month: 'long', day: 'numeric' });
   const dateTimeStr = diresepkanPada ? formatDateTimeWib(diresepkanPada) : dateStr;
-  doc.text(`${clinic?.city || 'Kota'}, ${dateTimeStr}`, pageWidth - 20, 45, { align: 'right' });
+  const cityClean = String(clinic?.city || clinic?.kota || clinic?.kabupaten || '').trim();
+  const dateLine = cityClean ? `${cityClean}, ${dateTimeStr}` : dateTimeStr;
+  doc.text(dateLine, pageWidth - 20, 45, { align: 'right' });
 
   if (nomorResep) {
     doc.setFont('helvetica', 'bold');
@@ -136,11 +146,11 @@ export const buildPrescriptionPdfDocument = (visit, patient, doctor, clinic) => 
         fontStyle: 'bold',
       },
       columnStyles: {
-        0: { cellWidth: 10, halign: 'center' }, // No
+        0: { cellWidth: 13, halign: 'center' }, // No (1 baris pada A4/A5)
         1: { cellWidth: 'auto' }, // Nama Obat & Sediaan
-        2: { cellWidth: 26 }, // Dosis
-        3: { cellWidth: 22 }, // Rute
-        4: { cellWidth: 16, halign: 'center' }, // Jumlah
+        2: { cellWidth: 24 }, // Dosis
+        3: { cellWidth: 19 }, // Rute
+        4: { cellWidth: 21, halign: 'center' }, // Jumlah (1 baris pada A4/A5)
         5: { cellWidth: 42 }, // Aturan Pakai
       },
     });

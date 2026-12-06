@@ -2012,7 +2012,8 @@ const MedicalRecordForm = () => {
                                 onClick={() => generatePrescriptionPdf(visit, patient, userProfile, {
                                   name: clinicSettings?.clinic_name || 'Klinik Gigi',
                                   address: clinicSettings?.clinic_address || '',
-                                  city: clinicSettings?.clinic_phone ? `Telp. ${clinicSettings.clinic_phone}` : '',
+                                  phone: clinicSettings?.clinic_phone || '',
+                                  city: clinicSettings?.clinic_city || clinicSettings?.kota || clinicSettings?.kabupaten || '',
                                 })}
                                 className="px-2.5 py-1 text-xs font-semibold text-[var(--color-accent)] hover:bg-[var(--color-accent)]/10 dark:text-[var(--color-accent)] dark:hover:bg-[var(--color-accent)]/20 rounded-lg transition-colors flex items-center gap-1"
                               >
