@@ -15,6 +15,29 @@ import { useAuth } from '../../contexts/AuthContext';
 
 import { parseDateLocal } from '../../utils/dateUtils';
 import { findICD10ByCode } from '../../data/icd10Dental';
+import { ekstrakJamWIB, normalisasiDaftarDiagnosa } from '../../utils/pemeriksaanHelper';
+
+const JENIS_DIAGNOSA_LABEL = {
+  awal: 'Awal',
+  primer: 'Primer',
+  sekunder: 'Sekunder',
+};
+
+const formatRingkasanDetailTindakan = (t) => {
+  if (!t) return '';
+  const parts = [];
+  const petugasNama = t.petugas?.full_name || t.petugas_nama || '';
+  if (petugasNama) parts.push(`Petugas: ${petugasNama}`);
+  const mulai = ekstrakJamWIB(t.mulai_pada);
+  const selesai = ekstrakJamWIB(t.selesai_pada);
+  if (mulai && selesai) parts.push(`${mulai}–${selesai} WIB`);
+  else if (mulai) parts.push(`Mulai ${mulai} WIB`);
+  else if (selesai) parts.push(`Selesai ${selesai} WIB`);
+  if (t.alat_medis && String(t.alat_medis).trim()) {
+    parts.push(`Alat: ${String(t.alat_medis).trim()}`);
+  }
+  return parts.join(' · ');
+};
 
 const formatDate = (date) => {
   const d = parseDateLocal(date);
@@ -137,13 +160,33 @@ const VisitDetailModal = ({ visitId, onClose, navigate, role }) => {
                   <Field label="Keluhan" value={detail.keluhan} />
                   <Field label="Pemeriksaan Fisik" value={detail.pemeriksaan_fisik} />
                   <Field label="Diagnosa" value={detail.diagnosa} />
-                  {detail.kode_icd10 && (
-                    <Field 
-                      label="Kode ICD-10" 
-                      value={findICD10ByCode(detail.kode_icd10) ? `${detail.kode_icd10} — ${findICD10ByCode(detail.kode_icd10).description}` : detail.kode_icd10} 
-                      mono 
-                    />
-                  )}
+                  {(() => {
+                    const daftarDiag = normalisasiDaftarDiagnosa(detail.diagnosa_list, detail.kode_icd10, '');
+                    if (daftarDiag.length === 0) return null;
+                    return (
+                      <div>
+                        <p className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">Kode ICD-10</p>
+                        <div className="flex flex-wrap gap-2">
+                          {daftarDiag.map((d, idx) => {
+                            const ref = findICD10ByCode(d.kode_icd10);
+                            const desc = d.keterangan || ref?.description || '';
+                            return (
+                              <span
+                                key={`${d.kode_icd10}-${idx}`}
+                                className="inline-flex items-center gap-1.5 text-xs bg-gray-100 dark:bg-gray-800 px-2.5 py-1 rounded-md text-gray-900 dark:text-white"
+                              >
+                                <span className="font-semibold text-[var(--color-accent)]">
+                                  {JENIS_DIAGNOSA_LABEL[d.jenis] || d.jenis}
+                                </span>
+                                <span className="font-mono font-semibold">{d.kode_icd10}</span>
+                                {desc ? <span className="text-gray-600 dark:text-gray-300">— {desc}</span> : null}
+                              </span>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })()}
                   <Field label="Terapi / Rencana" value={detail.terapi} />
                   {detail.catatan_dokter && <Field label="Catatan Dokter" value={detail.catatan_dokter} />}
                 </div>
@@ -153,24 +196,32 @@ const VisitDetailModal = ({ visitId, onClose, navigate, role }) => {
               {detail.treatments && detail.treatments.length > 0 && (
                 <Section title="Tindakan / Treatment" icon={Pill}>
                   <div className="space-y-3">
-                    {detail.treatments.map((t) => (
-                      <div key={t.id} className="flex items-start justify-between gap-3 py-3 border-b border-gray-100 dark:border-gray-800 last:border-0 last:pb-0">
-                        <div className="min-w-0">
-                          <p className="font-medium text-sm text-gray-900 dark:text-white">
-                            {t.treatment?.nama_treatment || '—'}
-                          </p>
-                          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                            {t.treatment?.kategori}
-                            {t.tooth_number ? ` · Gigi #${t.tooth_number}` : ''}
-                            {t.notes ? ` · ${t.notes}` : ''}
-                          </p>
+                    {detail.treatments.map((t) => {
+                      const detailTindakan = formatRingkasanDetailTindakan(t);
+                      return (
+                        <div key={t.id} className="flex items-start justify-between gap-3 py-3 border-b border-gray-100 dark:border-gray-800 last:border-0 last:pb-0">
+                          <div className="min-w-0">
+                            <p className="font-medium text-sm text-gray-900 dark:text-white">
+                              {t.treatment?.nama_treatment || '—'}
+                            </p>
+                            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                              {t.treatment?.kategori}
+                              {t.tooth_number ? ` · Gigi #${t.tooth_number}` : ''}
+                              {t.notes ? ` · ${t.notes}` : ''}
+                            </p>
+                            {detailTindakan && (
+                              <p className="text-xs text-[var(--color-accent)] font-medium mt-1">
+                                {detailTindakan}
+                              </p>
+                            )}
+                          </div>
+                          <div className="text-right shrink-0">
+                            <p className="text-xs text-gray-500 dark:text-gray-400">{t.quantity}× {formatCurrency(t.harga_satuan)}</p>
+                            <p className="font-semibold text-sm text-gray-900 dark:text-white mt-1">{formatCurrency(t.subtotal)}</p>
+                          </div>
                         </div>
-                        <div className="text-right shrink-0">
-                          <p className="text-xs text-gray-500 dark:text-gray-400">{t.quantity}× {formatCurrency(t.harga_satuan)}</p>
-                          <p className="font-semibold text-sm text-gray-900 dark:text-white mt-1">{formatCurrency(t.subtotal)}</p>
-                        </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                     <div className="flex justify-end pt-3 border-t border-gray-100 dark:border-gray-800 mt-2">
                       <p className="font-semibold text-[var(--color-accent)] text-lg">
                         Total: {formatCurrency(detail.treatments.reduce((s, t) => s + (t.subtotal || 0), 0))}
@@ -377,6 +428,24 @@ const TimelineItem = ({ visit, isFirst, isLast, onViewDetail, role }) => {
                   </div>
                 )}
               </div>
+              {Array.isArray(visit.visit_treatments) && visit.visit_treatments.length > 0 && (
+                <div className="pt-2 border-t border-gray-100 dark:border-gray-800">
+                  <p className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">Rincian Tindakan</p>
+                  <ul className="space-y-1">
+                    {visit.visit_treatments.map((t) => {
+                      const detailTindakan = formatRingkasanDetailTindakan(t);
+                      return (
+                        <li key={t.id} className="text-xs text-gray-800 dark:text-gray-200">
+                          <span className="font-semibold">{t.treatment?.nama_treatment || 'Tindakan'}</span>
+                          {detailTindakan ? (
+                            <span className="text-gray-500 dark:text-gray-400"> — {detailTindakan}</span>
+                          ) : null}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              )}
               <div className="flex gap-2 pt-2 border-t border-gray-100 dark:border-gray-800 mt-4">
                 <button
                   onClick={() => onViewDetail(visit.id)}

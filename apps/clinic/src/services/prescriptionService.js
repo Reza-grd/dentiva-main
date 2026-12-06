@@ -76,15 +76,23 @@ export const prescriptionService = {
       }
 
       // Format payload untuk diinsert
-      const payload = prescriptionsArray.map(p => ({
+      const nowIso = new Date().toISOString();
+      const payload = prescriptionsArray.map((p) => ({
         visit_id: visitId,
-        obat_id: p.obat_id, // Tetap isi obat_id (legacy)
-        master_bahan_id: p.obat_id, // Isi kolom baru master_bahan_id dengan id yang sama
+        obat_id: p.obat_id ?? null, // Tetap isi obat_id (legacy)
+        master_bahan_id: p.master_bahan_id ?? p.obat_id ?? null, // Isi kolom baru master_bahan_id
         nama_obat: p.nama_obat,
         dosis: p.dosis || '',
         frekuensi: p.frekuensi || '',
         qty: parseInt(p.qty, 10) || 1,
-        harga_satuan: parseFloat(p.harga_satuan) || 0
+        harga_satuan: parseFloat(p.harga_satuan) || 0,
+        sediaan: p.sediaan || null,
+        rute: p.rute || null,
+        unit_dosis: p.unit_dosis || null,
+        aturan_tambahan: p.aturan_tambahan || null,
+        status: p.status === 'diberikan' ? 'diberikan' : 'pending',
+        diresepkan_pada: p.diresepkan_pada || nowIso,
+        // nomor_resep diisi server oleh trigger — JANGAN pernah dikirim.
         // subtotal = kolom generated di database (qty * harga_satuan); tidak boleh dikirim.
       }));
 
@@ -98,6 +106,29 @@ export const prescriptionService = {
       return { success: true, data };
     } catch (error) {
       console.error('Error replacing visit obat:', error);
+      return { success: false, error: error.message };
+    }
+  },
+
+  /**
+   * Menandai baris resep obat pada kunjungan sudah diberikan kepada pasien.
+   * @param {string} visitObatId - ID baris visit_obat
+   */
+  async tandaiObatDiberikan(visitObatId) {
+    try {
+      if (!visitObatId) throw new Error('Visit obat ID is required');
+
+      const { data, error } = await supabase
+        .from('visit_obat')
+        .update({ status: 'diberikan' })
+        .eq('id', visitObatId)
+        .select()
+        .single();
+
+      if (error) throw error;
+      return { success: true, data };
+    } catch (error) {
+      console.error('Error marking visit obat as diberikan:', error);
       return { success: false, error: error.message };
     }
   }

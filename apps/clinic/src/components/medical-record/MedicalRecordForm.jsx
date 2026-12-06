@@ -37,6 +37,22 @@ import CompleteStageOfferModal from '../treatment-plan/CompleteStageOfferModal';
 import DentalLabOrderModal from '../lab/DentalLabOrderModal';
 import AssistantStaffSelect from '../payroll/AssistantStaffSelect';
 import { treatmentPlanCaseService } from '../../services/treatmentPlanCaseService';
+import {
+  DEFAULT_EKSTRA_ORAL,
+  DEFAULT_INTRA_ORAL,
+  DEFAULT_TANDA_VITAL,
+  KESADARAN_EWS_OPTIONS,
+  JENIS_DIAGNOSA_OPTIONS,
+  migrasiDrafPemeriksaan,
+  validasiTandaVital,
+  apakahTandaVitalBerubah,
+  formatRingkasanTandaVital,
+  normalisasiDaftarDiagnosa,
+  validasiDaftarDiagnosa,
+  validasiWaktuTindakan,
+  gabungTanggalJamWIB,
+  ekstrakJamWIB,
+} from '../../utils/pemeriksaanHelper';
 
 /** Pasien anonim untuk latihan (tur pengenalan dokter). Tidak ada identitas & tidak ada baris di database. */
 export const ID_SIMULASI = 'simulasi';
@@ -102,24 +118,17 @@ const MedicalRecordForm = () => {
     ohiS: '', calculus: '', plakIndeks: '', bop: '', mobility: '',
     furkasi: '', pocketDepth: '', resesiGingiva: '', kondisiGingiva: '', kondisiMukosa: ''
   });
-  const [ekstraOralData, setEkstraOralData] = useState({
-    wajah: '', bibir: '', bibir_keterangan: '', pipi: '',
-    kgb_kanan: 'tidak_teraba', kgb_kanan_sakit: '',
-    kgb_kiri: 'tidak_teraba', kgb_kiri_sakit: '',
-    kelenjar_lainnya: '', temporomandibular: '', ototpengunyahan: '', keterangan: '',
-    riwayat_perawatan: 'belum_dirawat', riwayat_perawatan_keterangan: '',
-    kebiasaan_buruk: '', riwayat_sosial: ''
-  });
-  const [intraOralData, setIntraOralData] = useState({
-    debri: 'tidak_ada', debri_regio: '', plak: 'tidak_ada', plak_regio: '',
-    kalkulus: 'tidak_ada', kalkulus_regio: '', perdarahan_papila: 'tidak_ada', perdarahan_papila_regio: '',
-    risiko_karies: 'tidak_ada', ph_plak: '', ph_plak_tinggi: false, ph_saliva: '', ph_saliva_tinggi: false,
-    gingiva: 'sehat', gingiva_keterangan: '', mukosa: 'sehat', mukosa_keterangan: '',
-    palatum: 'sehat', palatum_keterangan: '', lidah: 'sehat', lidah_keterangan: '',
-    dasar_mulut: 'sehat', dasar_mulut_keterangan: '', hubungan_rahang: 'ortognati',
-    kelainan_gigi_geligi: 'tidak_ada', kelainan_gigi_geligi_keterangan: '', lain_lain: ''
-  });
+  const [ekstraOralData, setEkstraOralData] = useState({ ...DEFAULT_EKSTRA_ORAL });
+  const [intraOralData, setIntraOralData] = useState({ ...DEFAULT_INTRA_ORAL });
+  const [tandaVitalForm, setTandaVitalForm] = useState({ ...DEFAULT_TANDA_VITAL });
+  const [tandaVitalHistory, setTandaVitalHistory] = useState([]);
+  const [showTandaVitalHistory, setShowTandaVitalHistory] = useState(false);
+  const [clinicStaff, setClinicStaff] = useState([]);
   const [visits, setVisits] = useState([]);
+  const activeVisitId = useMemo(
+    () => visits.find((v) => !v._isNew && typeof v.id === 'string')?.id || null,
+    [visits]
+  );
 
   // ── Recall berbasis SOP (dokter/manajer) ──
   const bolehRecall = !simulasi && ['dokter', 'admin'].includes(userProfile?.role);
@@ -282,12 +291,23 @@ const MedicalRecordForm = () => {
       setPatient(PASIEN_SIMULASI);
       setPatientData(PASIEN_SIMULASI);
       setToothConditions({});
-      setVisits([{ id: Date.now(), _isNew: true, tanggal_kunjungan: new Date().toISOString().split('T')[0], keluhan: '', pemeriksaan_fisik: '', diagnosa: '', terapi: '', kode_icd10: '', prescriptions: [] }]);
+      setEkstraOralData({ ...DEFAULT_EKSTRA_ORAL });
+      setIntraOralData({ ...DEFAULT_INTRA_ORAL });
+      setTandaVitalForm({ ...DEFAULT_TANDA_VITAL });
+      setTandaVitalHistory([]);
+      setShowTandaVitalHistory(false);
+      setVisits([{ id: Date.now(), _isNew: true, tanggal_kunjungan: new Date().toISOString().split('T')[0], keluhan: '', pemeriksaan_fisik: '', diagnosa: '', terapi: '', kode_icd10: '', daftar_diagnosa: [], prescriptions: [] }]);
       setConsents([]);
       setIsTreatmentLocked(false);
       setIsDraftChecked(false); // tanpa autosave draf
       setLoading(false);
       return;
+    }
+
+    if (typeof visitService.getClinicStaff === 'function') {
+      visitService.getClinicStaff().then((staffRes) => {
+        if (staffRes?.success) setClinicStaff(staffRes.data || []);
+      });
     }
 
     const { success, data, error } = await patientService.getPatientWithDetails(patientId);
@@ -297,42 +317,63 @@ const MedicalRecordForm = () => {
       setMedicalHistory(data.medicalHistory || {});
       setClinicalData(data.clinicalData || {});
       setPeriodontalData(data.periodontalData || {});
-      setEkstraOralData(data.ekstraOralData || {
-        wajah: '', bibir: '', bibir_keterangan: '', pipi: '',
-        kgb_kanan: 'tidak_teraba', kgb_kanan_sakit: '',
-        kgb_kiri: 'tidak_teraba', kgb_kiri_sakit: '',
-        kelenjar_lainnya: '', temporomandibular: '', ototpengunyahan: '', keterangan: '',
-        riwayat_perawatan: 'belum_dirawat', riwayat_perawatan_keterangan: '',
-        kebiasaan_buruk: '', riwayat_sosial: ''
-      });
-      setIntraOralData(data.intraOralData || {
-        debri: 'tidak_ada', debri_regio: '', plak: 'tidak_ada', plak_regio: '',
-        kalkulus: 'tidak_ada', kalkulus_regio: '', perdarahan_papila: 'tidak_ada', perdarahan_papila_regio: '',
-        risiko_karies: 'tidak_ada', ph_plak: '', ph_plak_tinggi: false, ph_saliva: '', ph_saliva_tinggi: false,
-        gingiva: 'sehat', gingiva_keterangan: '', mukosa: 'sehat', mukosa_keterangan: '',
-        palatum: 'sehat', palatum_keterangan: '', lidah: 'sehat', lidah_keterangan: '',
-        dasar_mulut: 'sehat', dasar_mulut_keterangan: '', hubungan_rahang: 'ortognati',
-        kelainan_gigi_geligi: 'tidak_ada', kelainan_gigi_geligi_keterangan: '', lain_lain: ''
-      });
+      setEkstraOralData({ ...DEFAULT_EKSTRA_ORAL, ...(data.ekstraOralData || {}) });
+      setIntraOralData({ ...DEFAULT_INTRA_ORAL, ...(data.intraOralData || {}) });
       setOdontogramMeta(data.odontogramMeta || { relasi_molar_kanan: '', relasi_molar_kiri: '', catatan_odontogram: '' });
       setToothConditions(data.toothConditions || {});
+
+      // Muat riwayat tanda vital (5 terakhir) — tangani RLS admin tanpa error merah
+      const tvRes = await patientService.getTandaVitalByPatient(data.patient?.id || patientId, 5);
+      if (tvRes.success && !tvRes.restricted) {
+        const tvList = tvRes.data || [];
+        setTandaVitalHistory(tvList);
+        if (tvList.length > 0) {
+          const latestTv = tvList[0];
+          setTandaVitalForm({
+            sistol: latestTv.sistol !== null && latestTv.sistol !== undefined ? String(latestTv.sistol) : '',
+            diastol: latestTv.diastol !== null && latestTv.diastol !== undefined ? String(latestTv.diastol) : '',
+            nadi: latestTv.nadi !== null && latestTv.nadi !== undefined ? String(latestTv.nadi) : '',
+            pernapasan: latestTv.pernapasan !== null && latestTv.pernapasan !== undefined ? String(latestTv.pernapasan) : '',
+            suhu: latestTv.suhu !== null && latestTv.suhu !== undefined ? String(latestTv.suhu) : '',
+            kesadaran: latestTv.kesadaran !== null && latestTv.kesadaran !== undefined ? String(latestTv.kesadaran) : '',
+          });
+        } else {
+          setTandaVitalForm({ ...DEFAULT_TANDA_VITAL });
+        }
+      } else {
+        setTandaVitalHistory([]);
+        setTandaVitalForm({ ...DEFAULT_TANDA_VITAL });
+      }
       
-      // Fetch prescriptions for each visit
+      // Fetch prescriptions & structured diagnoses (K-4) for each visit
       const loadedVisits = data.visits || [];
-      const visitsWithPrescriptions = await Promise.all(
+      const visitsWithDetails = await Promise.all(
         loadedVisits.map(async (v) => {
-          const rxRes = await prescriptionService.getVisitObat(v.id);
-          return { ...v, prescriptions: rxRes.success && rxRes.data ? rxRes.data : [] };
+          const [rxRes, diagRes] = await Promise.all([
+            prescriptionService.getVisitObat(v.id),
+            typeof visitService.getVisitDiagnosa === 'function'
+              ? visitService.getVisitDiagnosa(v.id)
+              : Promise.resolve({ success: true, data: [] }),
+          ]);
+          return {
+            ...v,
+            prescriptions: rxRes.success && rxRes.data ? rxRes.data : [],
+            daftar_diagnosa: normalisasiDaftarDiagnosa(
+              diagRes?.success ? diagRes.data : [],
+              v.kode_icd10,
+              v.diagnosa
+            ),
+          };
         })
       );
-      setVisits(visitsWithPrescriptions);
+      setVisits(visitsWithDetails);
 
       const consRes = await consentService.getConsentsByPatient(patientId);
       if (consRes.success) {
         setConsents(consRes.data || []);
       }
 
-      // Check payment status to lock treatment list
+      // Check payment status to lock treatment list & hydrate K-6 treatment metadata
       const latestVisit = data.visits && data.visits.length > 0 ? data.visits[0] : null;
       let paymentLocked = false;
       if (latestVisit) {
@@ -343,6 +384,32 @@ const MedicalRecordForm = () => {
           .maybeSingle();
         if (!payError && paymentInfo && (paymentInfo.status_pembayaran === 'pending' || paymentInfo.status_pembayaran === 'paid')) {
           paymentLocked = true;
+        }
+
+        if (data.clinicalData?.treatment_list?.length > 0) {
+          const { data: vtRows } = await supabase
+            .from('visit_treatments')
+            .select('treatment_id, petugas_id, mulai_pada, selesai_pada, alat_medis')
+            .eq('visit_id', latestVisit.id);
+          if (Array.isArray(vtRows) && vtRows.length > 0) {
+            const usedIdx = new Set();
+            const hydratedList = data.clinicalData.treatment_list.map((t) => {
+              const matchIdx = vtRows.findIndex(
+                (vt, idx) => !usedIdx.has(idx) && vt.treatment_id === t.id
+              );
+              if (matchIdx === -1) return t;
+              usedIdx.add(matchIdx);
+              const vt = vtRows[matchIdx];
+              return {
+                ...t,
+                petugas_id: t.petugas_id || vt.petugas_id || '',
+                mulai_jam: t.mulai_jam || ekstrakJamWIB(vt.mulai_pada),
+                selesai_jam: t.selesai_jam || ekstrakJamWIB(vt.selesai_pada),
+                alat_medis: t.alat_medis || vt.alat_medis || '',
+              };
+            });
+            setClinicalData((prev) => ({ ...(prev || {}), treatment_list: hydratedList }));
+          }
         }
       }
       setIsTreatmentLocked(paymentLocked);
@@ -374,13 +441,15 @@ const MedicalRecordForm = () => {
     if (loading || saving || !patient || !isDraftChecked) return;
 
     const timer = setTimeout(() => {
+      const { extra_oral: _eo, intra_oral: _io, general_condition: _gc, ...cleanClinicalData } = clinicalData || {};
       const draft = {
         medicalHistory,
-        clinicalData,
+        clinicalData: cleanClinicalData,
         toothConditions,
         periodontalData,
         ekstraOralData,
         intraOralData,
+        tandaVitalForm,
         odontogramMeta,
         visits,
         timestamp: Date.now()
@@ -390,18 +459,20 @@ const MedicalRecordForm = () => {
     }, 2000);
 
     return () => clearTimeout(timer);
-  }, [medicalHistory, clinicalData, toothConditions, periodontalData, ekstraOralData, intraOralData, odontogramMeta, visits, loading, saving, patient, patientId, isDraftChecked]);
+  }, [medicalHistory, clinicalData, toothConditions, periodontalData, ekstraOralData, intraOralData, tandaVitalForm, odontogramMeta, visits, loading, saving, patient, patientId, isDraftChecked]);
 
   const handleRestoreDraft = () => {
     if (draftToRestore) {
-      if (draftToRestore.medicalHistory) setMedicalHistory(draftToRestore.medicalHistory);
-      if (draftToRestore.clinicalData) setClinicalData(draftToRestore.clinicalData);
-      if (draftToRestore.toothConditions) setToothConditions(draftToRestore.toothConditions);
-      if (draftToRestore.periodontalData) setPeriodontalData(draftToRestore.periodontalData);
-      if (draftToRestore.ekstraOralData) setEkstraOralData(draftToRestore.ekstraOralData);
-      if (draftToRestore.intraOralData) setIntraOralData(draftToRestore.intraOralData);
-      if (draftToRestore.odontogramMeta) setOdontogramMeta(draftToRestore.odontogramMeta);
-      if (draftToRestore.visits) setVisits(draftToRestore.visits);
+      const migrated = migrasiDrafPemeriksaan(draftToRestore);
+      if (migrated.medicalHistory) setMedicalHistory(migrated.medicalHistory);
+      if (migrated.clinicalData) setClinicalData(migrated.clinicalData);
+      if (migrated.toothConditions) setToothConditions(migrated.toothConditions);
+      if (migrated.periodontalData) setPeriodontalData(migrated.periodontalData);
+      if (migrated.ekstraOralData) setEkstraOralData({ ...DEFAULT_EKSTRA_ORAL, ...migrated.ekstraOralData });
+      if (migrated.intraOralData) setIntraOralData({ ...DEFAULT_INTRA_ORAL, ...migrated.intraOralData });
+      if (migrated.tandaVitalForm) setTandaVitalForm({ ...DEFAULT_TANDA_VITAL, ...migrated.tandaVitalForm });
+      if (migrated.odontogramMeta) setOdontogramMeta(migrated.odontogramMeta);
+      if (migrated.visits) setVisits(migrated.visits);
       toast.success('Draf rekam medis berhasil dipulihkan!');
     }
     setShowDraftPrompt(false);
@@ -508,10 +579,64 @@ const MedicalRecordForm = () => {
   };
 
   const addVisit = () => {
-    setVisits([...visits, { id: Date.now(), _isNew: true, tanggal_kunjungan: new Date().toISOString().split('T')[0], keluhan: '', pemeriksaan_fisik: '', diagnosa: '', terapi: '', kode_icd10: '', prescriptions: [] }]);
+    setVisits([...visits, { id: Date.now(), _isNew: true, tanggal_kunjungan: new Date().toISOString().split('T')[0], keluhan: '', pemeriksaan_fisik: '', diagnosa: '', terapi: '', kode_icd10: '', daftar_diagnosa: [], prescriptions: [] }]);
     toast.info('Kunjungan ditambahkan');
   };
   const updateVisit = (id, field, value) => setVisits(visits.map(v => v.id === id ? { ...v, [field]: value } : v));
+  const addVisitDiagnosaRow = (visitId) => {
+    setVisits((prev) =>
+      prev.map((v) => {
+        if (v.id !== visitId) return v;
+        const list = Array.isArray(v.daftar_diagnosa) ? v.daftar_diagnosa : [];
+        const hasPrimer = list.some((d) => d.jenis === 'primer');
+        return {
+          ...v,
+          daftar_diagnosa: [
+            ...list,
+            { jenis: hasPrimer ? 'sekunder' : 'primer', kode_icd10: '', keterangan: '' },
+          ],
+        };
+      })
+    );
+  };
+  const updateVisitDiagnosaRow = (visitId, rowIdx, patch) => {
+    setVisits((prev) =>
+      prev.map((v) => {
+        if (v.id !== visitId) return v;
+        const list = Array.isArray(v.daftar_diagnosa) ? [...v.daftar_diagnosa] : [];
+        if (!list[rowIdx]) return v;
+        list[rowIdx] = { ...list[rowIdx], ...patch };
+        const primer = list.find((d) => d.jenis === 'primer' && d.kode_icd10) || list.find((d) => d.kode_icd10);
+        return {
+          ...v,
+          daftar_diagnosa: list,
+          kode_icd10: primer?.kode_icd10 || '',
+        };
+      })
+    );
+  };
+  const removeVisitDiagnosaRow = (visitId, rowIdx) => {
+    setVisits((prev) =>
+      prev.map((v) => {
+        if (v.id !== visitId) return v;
+        const list = (Array.isArray(v.daftar_diagnosa) ? v.daftar_diagnosa : []).filter((_, i) => i !== rowIdx);
+        const primer = list.find((d) => d.jenis === 'primer' && d.kode_icd10) || list.find((d) => d.kode_icd10);
+        return {
+          ...v,
+          daftar_diagnosa: list,
+          kode_icd10: primer?.kode_icd10 || '',
+        };
+      })
+    );
+  };
+  const updateTreatmentDetail = (index, patch) => {
+    setClinicalData((prev) => {
+      const list = Array.isArray(prev?.treatment_list) ? [...prev.treatment_list] : [];
+      if (!list[index]) return prev;
+      list[index] = { ...list[index], ...patch };
+      return { ...prev, treatment_list: list };
+    });
+  };
   const deleteVisit = (id) => setConfirmDialog({ isOpen: true, action: 'deleteVisit', data: id });
   
   const applySoapTemplate = (visitId, templateId) => {
@@ -574,19 +699,52 @@ const MedicalRecordForm = () => {
       errors.chief_complaint = 'Keluhan Utama wajib diisi';
     }
     const visitErrors = {};
+    const visitDiagnosaPayloads = {};
     visits.forEach(v => {
       const vErrors = {};
       if (!v.keluhan?.trim()) vErrors.keluhan = 'Keluhan (S) wajib diisi';
       if (!v.diagnosa?.trim()) vErrors.diagnosa = 'Diagnosa (A) wajib diisi';
       if (!v.terapi?.trim()) vErrors.terapi = 'Terapi/Tindakan (P) wajib diisi';
+      if (Array.isArray(v.daftar_diagnosa) && v.daftar_diagnosa.length > 0) {
+        const diagCheck = validasiDaftarDiagnosa(v.daftar_diagnosa);
+        if (!diagCheck.valid) {
+          vErrors.daftar_diagnosa = diagCheck.errors.join(' ');
+        } else {
+          visitDiagnosaPayloads[v.id] = diagCheck.payload;
+        }
+      } else {
+        visitDiagnosaPayloads[v.id] = [];
+      }
       if (Object.keys(vErrors).length > 0) {
         visitErrors[v.id] = vErrors;
       }
     });
 
+    const treatmentTimeErrors = {};
+    (clinicalData.treatment_list || []).forEach((t, idx) => {
+      const timeCheck = validasiWaktuTindakan(t.mulai_jam, t.selesai_jam);
+      if (!timeCheck.valid) {
+        treatmentTimeErrors[idx] = timeCheck.error;
+      }
+    });
+    if (Object.keys(treatmentTimeErrors).length > 0) {
+      errors.treatmentTimes = treatmentTimeErrors;
+    }
+
+    const tvCheck = validasiTandaVital(tandaVitalForm);
+    if (!tvCheck.valid) {
+      errors.tandaVital = tvCheck.errors;
+    }
+
     if (Object.keys(errors).length > 0 || Object.keys(visitErrors).length > 0) {
       setValidationErrors({ ...errors, visits: visitErrors });
-      toast.error('Harap lengkapi semua bidang wajib yang ditandai merah.');
+      toast.error(
+        !tvCheck.valid && Object.keys(errors).length === 1 && Object.keys(visitErrors).length === 0
+          ? 'Periksa kembali isian Tanda Vital yang ditandai merah.'
+          : Object.keys(treatmentTimeErrors).length > 0 && Object.keys(errors).length === 1 && Object.keys(visitErrors).length === 0
+            ? 'Periksa kembali jam mulai dan selesai tindakan yang ditandai merah.'
+            : 'Harap lengkapi semua bidang wajib yang ditandai merah.'
+      );
       return;
     }
 
@@ -626,6 +784,12 @@ const MedicalRecordForm = () => {
       // tindakan, jadi semua data harus sudah lengkap sebelumnya.
       const visitIdsToComplete = [];
       for (const v of visits.filter(v => v._isNew)) {
+        const diagList = visitDiagnosaPayloads[v.id] || [];
+        const primerCode =
+          diagList.find((d) => d.jenis === 'primer')?.kode_icd10 ||
+          diagList[0]?.kode_icd10 ||
+          v.kode_icd10 ||
+          '';
         const res = await visitService.createVisit({ 
           patient_id: patientId, 
           tanggal_kunjungan: v.tanggal_kunjungan, 
@@ -633,7 +797,7 @@ const MedicalRecordForm = () => {
           pemeriksaan_fisik: v.pemeriksaan_fisik || '', 
           diagnosa: v.diagnosa || '', 
           terapi: v.terapi || '', 
-          kode_icd10: v.kode_icd10 || '',
+          kode_icd10: primerCode,
           asisten_staff_id: v.asisten_staff_id || null
         });
         if (!res.success) {
@@ -645,6 +809,14 @@ const MedicalRecordForm = () => {
           latestVisitId = res.data.id;
           latestVisitTanggal = res.data.tanggal_kunjungan || v.tanggal_kunjungan;
           visitIdsToComplete.push(res.data.id);
+          if (typeof visitService.simpanDiagnosaKunjungan === 'function' && diagList.length > 0) {
+            const diagSaveRes = await visitService.simpanDiagnosaKunjungan(res.data.id, diagList);
+            if (!diagSaveRes.success) {
+              toast.error('Gagal menyimpan daftar diagnosis: ' + diagSaveRes.error);
+              setSaving(false);
+              return;
+            }
+          }
           if (v.prescriptions && v.prescriptions.length > 0) {
             const obatRes = await prescriptionService.replaceVisitObat(latestVisitId, v.prescriptions);
             if (!obatRes.success) {
@@ -656,12 +828,18 @@ const MedicalRecordForm = () => {
         }
       }
       for (const v of visits.filter(v => !v._isNew && typeof v.id === 'string')) {
+        const diagList = visitDiagnosaPayloads[v.id] || [];
+        const primerCode =
+          diagList.find((d) => d.jenis === 'primer')?.kode_icd10 ||
+          diagList[0]?.kode_icd10 ||
+          v.kode_icd10 ||
+          '';
         const res = await visitService.updateVisit(v.id, { 
           keluhan: v.keluhan || '', 
           diagnosa: v.diagnosa || '', 
           terapi: v.terapi || '', 
           pemeriksaan_fisik: v.pemeriksaan_fisik || '',
-          kode_icd10: v.kode_icd10 || '',
+          kode_icd10: primerCode,
           asisten_staff_id: v.asisten_staff_id || null
         });
         if (!res.success) {
@@ -671,6 +849,14 @@ const MedicalRecordForm = () => {
         }
         if (!latestVisitId) { latestVisitId = v.id; latestVisitTanggal = v.tanggal_kunjungan; }
         visitIdsToComplete.push(v.id);
+        if (typeof visitService.simpanDiagnosaKunjungan === 'function' && Array.isArray(v.daftar_diagnosa)) {
+          const diagSaveRes = await visitService.simpanDiagnosaKunjungan(v.id, diagList);
+          if (!diagSaveRes.success) {
+            toast.error('Gagal menyimpan daftar diagnosis: ' + diagSaveRes.error);
+            setSaving(false);
+            return;
+          }
+        }
         if (v.prescriptions) {
           const obatRes = await prescriptionService.replaceVisitObat(v.id, v.prescriptions);
           if (!obatRes.success) {
@@ -678,6 +864,24 @@ const MedicalRecordForm = () => {
             setSaving(false);
             return;
           }
+        }
+      }
+
+      // Simpan tanda vital sebagai baris baru bila terisi dan berubah dari pengukuran terakhir
+      const visitIdForVital = latestVisitId || activeVisitId || null;
+      if (
+        tvCheck.hasValue &&
+        tvCheck.payload &&
+        apakahTandaVitalBerubah(tvCheck.payload, tandaVitalHistory[0])
+      ) {
+        const tvSaveRes = await patientService.insertTandaVital(patientId, {
+          ...tvCheck.payload,
+          visit_id: visitIdForVital,
+        });
+        if (!tvSaveRes.success) {
+          toast.error('Gagal menyimpan tanda vital: ' + tvSaveRes.error);
+          setSaving(false);
+          return;
         }
       }
 
@@ -697,13 +901,18 @@ const MedicalRecordForm = () => {
         if (paymentInfo && paymentInfo.status_pembayaran === 'paid') {
           toast.warning('Perawatan tidak dapat diubah karena pembayaran sudah selesai');
         } else {
+          const tanggalTindakan = latestVisitTanggal || new Date().toISOString().split('T')[0];
           const mappedVisitTreatments = clinicalData.treatment_list.map(t => ({
             treatment_id: t.id,
             quantity: 1,
             harga_satuan: t.cost,
             subtotal: t.cost,
             tooth_number: null,
-            notes: ''
+            notes: '',
+            petugas_id: t.petugas_id || null,
+            mulai_pada: gabungTanggalJamWIB(tanggalTindakan, t.mulai_jam),
+            selesai_pada: gabungTanggalJamWIB(tanggalTindakan, t.selesai_jam),
+            alat_medis: t.alat_medis?.trim() || null,
           }));
 
           // Fetch existing treatments to merge
@@ -725,12 +934,16 @@ const MedicalRecordForm = () => {
               harga_satuan: evt.harga_satuan,
               subtotal: evt.subtotal,
               tooth_number: evt.tooth_number,
-              notes: evt.notes
+              notes: evt.notes,
+              petugas_id: evt.petugas_id || null,
+              mulai_pada: evt.mulai_pada || null,
+              selesai_pada: evt.selesai_pada || null,
+              alat_medis: evt.alat_medis || null,
             }));
 
           const merged = [...receptionistEntries, ...mappedVisitTreatments];
           const sig = (rows) => rows
-            .map(r => `${r.treatment_id}|${r.quantity || 1}|${Number(r.harga_satuan) || 0}`)
+            .map(r => `${r.treatment_id}|${r.quantity || 1}|${Number(r.harga_satuan) || 0}|${r.petugas_id || ''}|${r.mulai_pada || ''}|${r.selesai_pada || ''}|${r.alat_medis || ''}`)
             .sort()
             .join(',');
           // Status dibaca dari database, bukan dari state/draf yang bisa basi.
@@ -1079,13 +1292,13 @@ const MedicalRecordForm = () => {
                     <div className="flex flex-wrap gap-4 mt-2">
                       {['simetri', 'asimetri', 'ada_kelainan'].map(v => (
                         <label key={v} className="flex items-center gap-2 cursor-pointer">
-                          <input type="radio" name="eo_wajah" checked={clinicalData.extra_oral?.wajah === v} onChange={e => setClinicalData({...clinicalData, extra_oral: {...clinicalData.extra_oral, wajah: v}})} className="w-4 h-4 text-[var(--color-accent)] bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 focus:ring-[var(--color-accent)]" />
+                          <input type="radio" name="eo_wajah" value={v} checked={ekstraOralData.wajah === v} onChange={() => setEkstraOralData(prev => ({ ...prev, wajah: v }))} className="w-4 h-4 text-[var(--color-accent)] bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 focus:ring-[var(--color-accent)]" />
                           <span className="text-sm capitalize font-medium text-gray-700 dark:text-gray-300">{v.replace('_', ' ')}</span>
                         </label>
                       ))}
                     </div>
-                    {clinicalData.extra_oral?.wajah === 'ada_kelainan' && (
-                      <input type="text" value={clinicalData.extra_oral.wajah_kelainan || ''} onChange={e => setClinicalData({...clinicalData, extra_oral: {...clinicalData.extra_oral, wajah_kelainan: e.target.value}})} className="glass-input w-full px-4 py-2.5 rounded-xl mt-3" placeholder="Sebutkan kelainan..." />
+                    {ekstraOralData.wajah === 'ada_kelainan' && (
+                      <input type="text" aria-label="Keterangan kelainan wajah" value={ekstraOralData.wajah_keterangan || ''} onChange={e => setEkstraOralData(prev => ({ ...prev, wajah_keterangan: e.target.value }))} className="glass-input w-full px-4 py-2.5 rounded-xl mt-3" placeholder="Sebutkan kelainan..." />
                     )}
                   </div>
                   <div>
@@ -1093,13 +1306,13 @@ const MedicalRecordForm = () => {
                     <div className="flex flex-wrap gap-4 mt-2">
                       {['sehat', 'ada_kelainan'].map(v => (
                         <label key={v} className="flex items-center gap-2 cursor-pointer">
-                          <input type="radio" name="eo_bibir" checked={clinicalData.extra_oral?.bibir === v} onChange={e => setClinicalData({...clinicalData, extra_oral: {...clinicalData.extra_oral, bibir: v}})} className="w-4 h-4 text-[var(--color-accent)] bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 focus:ring-[var(--color-accent)]" />
+                          <input type="radio" name="eo_bibir" value={v} checked={ekstraOralData.bibir === v} onChange={() => setEkstraOralData(prev => ({ ...prev, bibir: v }))} className="w-4 h-4 text-[var(--color-accent)] bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 focus:ring-[var(--color-accent)]" />
                           <span className="text-sm capitalize font-medium text-gray-700 dark:text-gray-300">{v.replace('_', ' ')}</span>
                         </label>
                       ))}
                     </div>
-                    {clinicalData.extra_oral?.bibir === 'ada_kelainan' && (
-                      <input type="text" value={clinicalData.extra_oral.bibir_kelainan || ''} onChange={e => setClinicalData({...clinicalData, extra_oral: {...clinicalData.extra_oral, bibir_kelainan: e.target.value}})} className="glass-input w-full px-4 py-2.5 rounded-xl mt-3" placeholder="Sebutkan kelainan..." />
+                    {ekstraOralData.bibir === 'ada_kelainan' && (
+                      <input type="text" aria-label="Keterangan kelainan bibir" value={ekstraOralData.bibir_keterangan || ''} onChange={e => setEkstraOralData(prev => ({ ...prev, bibir_keterangan: e.target.value }))} className="glass-input w-full px-4 py-2.5 rounded-xl mt-3" placeholder="Sebutkan kelainan..." />
                     )}
                   </div>
                 </div>
@@ -1110,20 +1323,20 @@ const MedicalRecordForm = () => {
                     <div className="flex gap-4 mt-2 mb-3">
                       {['tidak_teraba', 'teraba'].map(v => (
                         <label key={v} className="flex items-center gap-2 cursor-pointer">
-                          <input type="radio" name="kgb_kanan" checked={clinicalData.extra_oral?.kgb_kanan === v} onChange={e => setClinicalData({...clinicalData, extra_oral: {...clinicalData.extra_oral, kgb_kanan: v}})} className="w-4 h-4 text-[var(--color-accent)] bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 focus:ring-[var(--color-accent)]" />
+                          <input type="radio" name="kgb_kanan" value={v} checked={ekstraOralData.kgb_kanan === v} onChange={() => setEkstraOralData(prev => ({ ...prev, kgb_kanan: v }))} className="w-4 h-4 text-[var(--color-accent)] bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 focus:ring-[var(--color-accent)]" />
                           <span className="text-sm capitalize font-medium text-gray-700 dark:text-gray-300">{v.replace('_', ' ')}</span>
                         </label>
                       ))}
                     </div>
-                    {clinicalData.extra_oral?.kgb_kanan === 'teraba' && (
+                    {ekstraOralData.kgb_kanan === 'teraba' && (
                       <div className="flex gap-4 bg-gray-50/50 dark:bg-gray-800/30 p-3 rounded-xl border border-gray-100 dark:border-gray-800">
-                        <select value={clinicalData.extra_oral.kgb_kanan_konsistensi || ''} onChange={e => setClinicalData({...clinicalData, extra_oral: {...clinicalData.extra_oral, kgb_kanan_konsistensi: e.target.value}})} className="glass-input w-full px-3 py-2 rounded-lg text-sm appearance-none flex-1">
+                        <select aria-label="Konsistensi KGB Kanan" value={ekstraOralData.kgb_kanan_konsistensi || ''} onChange={e => setEkstraOralData(prev => ({ ...prev, kgb_kanan_konsistensi: e.target.value }))} className="glass-input w-full px-3 py-2 rounded-lg text-sm appearance-none flex-1">
                           <option value="">Konsistensi...</option>
                           <option value="lunak">Lunak</option>
                           <option value="kenyal">Kenyal</option>
                           <option value="keras">Keras</option>
                         </select>
-                        <select value={clinicalData.extra_oral.kgb_kanan_sakit || ''} onChange={e => setClinicalData({...clinicalData, extra_oral: {...clinicalData.extra_oral, kgb_kanan_sakit: e.target.value}})} className="glass-input w-full px-3 py-2 rounded-lg text-sm appearance-none flex-1">
+                        <select aria-label="Rasa Sakit KGB Kanan" value={ekstraOralData.kgb_kanan_sakit || ''} onChange={e => setEkstraOralData(prev => ({ ...prev, kgb_kanan_sakit: e.target.value }))} className="glass-input w-full px-3 py-2 rounded-lg text-sm appearance-none flex-1">
                           <option value="">Rasa Sakit...</option>
                           <option value="sakit">Sakit</option>
                           <option value="tidak_sakit">Tidak Sakit</option>
@@ -1136,20 +1349,20 @@ const MedicalRecordForm = () => {
                     <div className="flex gap-4 mt-2 mb-3">
                       {['tidak_teraba', 'teraba'].map(v => (
                         <label key={v} className="flex items-center gap-2 cursor-pointer">
-                          <input type="radio" name="kgb_kiri" checked={clinicalData.extra_oral?.kgb_kiri === v} onChange={e => setClinicalData({...clinicalData, extra_oral: {...clinicalData.extra_oral, kgb_kiri: v}})} className="w-4 h-4 text-[var(--color-accent)] bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 focus:ring-[var(--color-accent)]" />
+                          <input type="radio" name="kgb_kiri" value={v} checked={ekstraOralData.kgb_kiri === v} onChange={() => setEkstraOralData(prev => ({ ...prev, kgb_kiri: v }))} className="w-4 h-4 text-[var(--color-accent)] bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 focus:ring-[var(--color-accent)]" />
                           <span className="text-sm capitalize font-medium text-gray-700 dark:text-gray-300">{v.replace('_', ' ')}</span>
                         </label>
                       ))}
                     </div>
-                    {clinicalData.extra_oral?.kgb_kiri === 'teraba' && (
+                    {ekstraOralData.kgb_kiri === 'teraba' && (
                       <div className="flex gap-4 bg-gray-50/50 dark:bg-gray-800/30 p-3 rounded-xl border border-gray-100 dark:border-gray-800">
-                        <select value={clinicalData.extra_oral.kgb_kiri_konsistensi || ''} onChange={e => setClinicalData({...clinicalData, extra_oral: {...clinicalData.extra_oral, kgb_kiri_konsistensi: e.target.value}})} className="glass-input w-full px-3 py-2 rounded-lg text-sm appearance-none flex-1">
+                        <select aria-label="Konsistensi KGB Kiri" value={ekstraOralData.kgb_kiri_konsistensi || ''} onChange={e => setEkstraOralData(prev => ({ ...prev, kgb_kiri_konsistensi: e.target.value }))} className="glass-input w-full px-3 py-2 rounded-lg text-sm appearance-none flex-1">
                           <option value="">Konsistensi...</option>
                           <option value="lunak">Lunak</option>
                           <option value="kenyal">Kenyal</option>
                           <option value="keras">Keras</option>
                         </select>
-                        <select value={clinicalData.extra_oral.kgb_kiri_sakit || ''} onChange={e => setClinicalData({...clinicalData, extra_oral: {...clinicalData.extra_oral, kgb_kiri_sakit: e.target.value}})} className="glass-input w-full px-3 py-2 rounded-lg text-sm appearance-none flex-1">
+                        <select aria-label="Rasa Sakit KGB Kiri" value={ekstraOralData.kgb_kiri_sakit || ''} onChange={e => setEkstraOralData(prev => ({ ...prev, kgb_kiri_sakit: e.target.value }))} className="glass-input w-full px-3 py-2 rounded-lg text-sm appearance-none flex-1">
                           <option value="">Rasa Sakit...</option>
                           <option value="sakit">Sakit</option>
                           <option value="tidak_sakit">Tidak Sakit</option>
@@ -1160,34 +1373,153 @@ const MedicalRecordForm = () => {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1.5">Kelenjar Lainnya</label>
-                  <input type="text" value={clinicalData.extra_oral?.kelenjar_lainnya || ''} onChange={e => setClinicalData({...clinicalData, extra_oral: {...clinicalData.extra_oral, kelenjar_lainnya: e.target.value}})} className="glass-input w-full px-4 py-2.5 rounded-xl" placeholder="Kelenjar lainnya..." />
+                  <label htmlFor="eo-kelenjar-lainnya" className="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1.5">Kelenjar Lainnya</label>
+                  <input id="eo-kelenjar-lainnya" type="text" value={ekstraOralData.kelenjar_lainnya || ''} onChange={e => setEkstraOralData(prev => ({ ...prev, kelenjar_lainnya: e.target.value }))} className="glass-input w-full px-4 py-2.5 rounded-xl" placeholder="Kelenjar lainnya..." />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1.5">Kelainan Lainnya</label>
-                  <textarea value={clinicalData.extra_oral?.kelainan_lainnya || ''} onChange={e => setClinicalData({...clinicalData, extra_oral: {...clinicalData.extra_oral, kelainan_lainnya: e.target.value}})} className="glass-input w-full px-4 py-2.5 rounded-xl resize-none h-24" placeholder="Kelainan ekstra oral lainnya..." />
+                  <label htmlFor="eo-kelainan-lainnya" className="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1.5">Kelainan Lainnya</label>
+                  <textarea id="eo-kelainan-lainnya" value={ekstraOralData.keterangan || ''} onChange={e => setEkstraOralData(prev => ({ ...prev, keterangan: e.target.value }))} className="glass-input w-full px-4 py-2.5 rounded-xl resize-none h-24" placeholder="Kelainan ekstra oral lainnya..." />
                 </div>
               </div>
             </div>
 
             {/* Keadaan Umum (Vital Signs Inputs) */}
             <div className="glass-panel overflow-hidden mb-6 break-inside-avoid">
-              <div className="px-6 py-4 border-b border-gray-100 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-800/30">
+              <div className="px-6 py-4 border-b border-gray-100 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-800/30 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                 <h3 className="font-semibold text-lg text-gray-900 dark:text-white">Keadaan Umum (Tanda Vital)</h3>
+                {tandaVitalHistory.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowTandaVitalHistory(prev => !prev)}
+                    className="text-xs font-semibold text-[var(--color-accent)] hover:underline self-start sm:self-auto no-print"
+                  >
+                    Riwayat (5 terakhir)
+                  </button>
+                )}
               </div>
-              <div className="p-6">
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="p-6 space-y-5">
+                {tandaVitalHistory.length > 0 && (
+                  <div className="rounded-xl bg-gray-50/80 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800 px-4 py-3 text-xs text-gray-600 dark:text-gray-300 space-y-2">
+                    <p className="font-medium">
+                      <span className="font-semibold text-gray-800 dark:text-gray-100">Pengukuran terakhir:</span>{' '}
+                      {formatRingkasanTandaVital(tandaVitalHistory[0])}
+                    </p>
+                    {showTandaVitalHistory && (
+                      <ul className="pt-2 border-t border-gray-200/70 dark:border-gray-700/70 space-y-1">
+                        {tandaVitalHistory.slice(0, 5).map((row, idx) => (
+                          <li key={row.id || idx} className="text-xs text-gray-500 dark:text-gray-400">
+                            {idx + 1}. {formatRingkasanTandaVital(row)}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )}
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
                   <div>
-                    <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1.5">Tekanan Darah</label>
-                    <input type="text" value={clinicalData.general_condition?.tekanan_darah || ''} onChange={e => setClinicalData({...clinicalData, general_condition: {...clinicalData.general_condition, tekanan_darah: e.target.value}})} className="glass-input w-full px-4 py-2.5 rounded-xl" placeholder="mmHg" />
+                    <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1.5">Tekanan Darah (mmHg)</label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        id="tv-sistol"
+                        type="number"
+                        min="40"
+                        max="300"
+                        aria-label="Sistol"
+                        value={tandaVitalForm.sistol}
+                        onChange={e => setTandaVitalForm(prev => ({ ...prev, sistol: e.target.value }))}
+                        className={`glass-input w-full px-3 py-2.5 rounded-xl ${validationErrors.tandaVital?.sistol ? 'border-rose-500 border-2' : ''}`}
+                        placeholder="Sistol (120)"
+                      />
+                      <span className="text-gray-400 font-semibold">/</span>
+                      <input
+                        id="tv-diastol"
+                        type="number"
+                        min="20"
+                        max="200"
+                        aria-label="Diastol"
+                        value={tandaVitalForm.diastol}
+                        onChange={e => setTandaVitalForm(prev => ({ ...prev, diastol: e.target.value }))}
+                        className={`glass-input w-full px-3 py-2.5 rounded-xl ${validationErrors.tandaVital?.diastol ? 'border-rose-500 border-2' : ''}`}
+                        placeholder="Diastol (80)"
+                      />
+                    </div>
+                    {(validationErrors.tandaVital?.tekanan_darah || validationErrors.tandaVital?.sistol || validationErrors.tandaVital?.diastol) && (
+                      <p className="text-rose-500 text-xs mt-1 font-medium">
+                        {validationErrors.tandaVital.tekanan_darah || validationErrors.tandaVital.sistol || validationErrors.tandaVital.diastol}
+                      </p>
+                    )}
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1.5">Nadi</label>
-                    <input type="text" value={clinicalData.general_condition?.nadi || ''} onChange={e => setClinicalData({...clinicalData, general_condition: {...clinicalData.general_condition, nadi: e.target.value}})} className="glass-input w-full px-4 py-2.5 rounded-xl" placeholder="x/menit" />
+                    <label htmlFor="tv-nadi" className="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1.5">Nadi (x/mnt)</label>
+                    <input
+                      id="tv-nadi"
+                      type="number"
+                      min="20"
+                      max="250"
+                      value={tandaVitalForm.nadi}
+                      onChange={e => setTandaVitalForm(prev => ({ ...prev, nadi: e.target.value }))}
+                      className={`glass-input w-full px-4 py-2.5 rounded-xl ${validationErrors.tandaVital?.nadi ? 'border-rose-500 border-2' : ''}`}
+                      placeholder="78"
+                    />
+                    {validationErrors.tandaVital?.nadi && (
+                      <p className="text-rose-500 text-xs mt-1 font-medium">{validationErrors.tandaVital.nadi}</p>
+                    )}
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1.5">Pernapasan</label>
-                    <input type="text" value={clinicalData.general_condition?.pernapasan || ''} onChange={e => setClinicalData({...clinicalData, general_condition: {...clinicalData.general_condition, pernapasan: e.target.value}})} className="glass-input w-full px-4 py-2.5 rounded-xl" placeholder="x/menit" />
+                    <label htmlFor="tv-pernapasan" className="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1.5">Pernapasan (x/mnt)</label>
+                    <input
+                      id="tv-pernapasan"
+                      type="number"
+                      min="4"
+                      max="80"
+                      value={tandaVitalForm.pernapasan}
+                      onChange={e => setTandaVitalForm(prev => ({ ...prev, pernapasan: e.target.value }))}
+                      className={`glass-input w-full px-4 py-2.5 rounded-xl ${validationErrors.tandaVital?.pernapasan ? 'border-rose-500 border-2' : ''}`}
+                      placeholder="18"
+                    />
+                    {validationErrors.tandaVital?.pernapasan && (
+                      <p className="text-rose-500 text-xs mt-1 font-medium">{validationErrors.tandaVital.pernapasan}</p>
+                    )}
+                  </div>
+                  <div>
+                    <label htmlFor="tv-suhu" className="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1.5">Suhu (°C)</label>
+                    <input
+                      id="tv-suhu"
+                      type="number"
+                      step="0.1"
+                      min="30"
+                      max="45"
+                      value={tandaVitalForm.suhu}
+                      onChange={e => setTandaVitalForm(prev => ({ ...prev, suhu: e.target.value }))}
+                      className={`glass-input w-full px-4 py-2.5 rounded-xl ${validationErrors.tandaVital?.suhu ? 'border-rose-500 border-2' : ''}`}
+                      placeholder="36.6"
+                    />
+                    {validationErrors.tandaVital?.suhu && (
+                      <p className="text-rose-500 text-xs mt-1 font-medium">{validationErrors.tandaVital.suhu}</p>
+                    )}
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2">
+                  <div>
+                    <label htmlFor="tv-kesadaran" className="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1.5">
+                      Tingkat Kesadaran (EWS)
+                    </label>
+                    <select
+                      id="tv-kesadaran"
+                      value={tandaVitalForm.kesadaran ?? ''}
+                      onChange={e => setTandaVitalForm(prev => ({ ...prev, kesadaran: e.target.value }))}
+                      className={`glass-input w-full px-4 py-2.5 rounded-xl text-sm ${validationErrors.tandaVital?.kesadaran ? 'border-rose-500 border-2' : ''}`}
+                    >
+                      <option value="">-- Pilih --</option>
+                      {KESADARAN_EWS_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={String(opt.value)}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                    {validationErrors.tandaVital?.kesadaran && (
+                      <p className="text-rose-500 text-xs mt-1 font-medium">{validationErrors.tandaVital.kesadaran}</p>
+                    )}
                   </div>
                 </div>
               </div>
@@ -1200,21 +1532,29 @@ const MedicalRecordForm = () => {
               </div>
               <div className="p-6 space-y-5">
                 
-                {['debri', 'plak', 'kalkulus', 'perdarahan_papila', 'risiko_karies', 'kelainan_gigi', 'lain_lain'].map(f => (
-                  <div key={f} className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
-                    <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 md:col-span-3 capitalize">{f.replace(/_/g, ' ')}</label>
+                {[
+                  { key: 'debri', regioKey: 'debri_regio', label: 'Debri' },
+                  { key: 'plak', regioKey: 'plak_regio', label: 'Plak' },
+                  { key: 'kalkulus', regioKey: 'kalkulus_regio', label: 'Kalkulus' },
+                  { key: 'perdarahan_papila', regioKey: 'perdarahan_papila_regio', label: 'Perdarahan Papila' },
+                  { key: 'risiko_karies', regioKey: 'risiko_karies_regio', label: 'Risiko Karies' },
+                  { key: 'kelainan_gigi_geligi', regioKey: 'kelainan_gigi_geligi_keterangan', label: 'Kelainan Gigi' },
+                  { key: 'lain_lain', regioKey: 'lain_lain_regio', label: 'Lain Lain' },
+                ].map(({ key, regioKey, label }) => (
+                  <div key={key} className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+                    <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 md:col-span-3">{label}</label>
                     <div className="md:col-span-4 flex gap-6">
                       {['tidak_ada', 'ada'].map(v => (
                         <label key={v} className="flex items-center gap-2 cursor-pointer">
-                          <input type="radio" name={`io_${f}`} checked={clinicalData.intra_oral?.[f] === v} onChange={e => setClinicalData({...clinicalData, intra_oral: {...clinicalData.intra_oral, [f]: v}})} className="w-4 h-4 text-[var(--color-accent)] bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 focus:ring-[var(--color-accent)]" />
+                          <input type="radio" name={`io_${key}`} value={v} checked={intraOralData[key] === v} onChange={() => setIntraOralData(prev => ({ ...prev, [key]: v }))} className="w-4 h-4 text-[var(--color-accent)] bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 focus:ring-[var(--color-accent)]" />
                           <span className="text-sm capitalize font-medium text-gray-700 dark:text-gray-300">{v.replace(/_/g, ' ')}</span>
                         </label>
                       ))}
                     </div>
-                    {clinicalData.intra_oral?.[f] === 'ada' && (
+                    {intraOralData[key] === 'ada' && (
                       <div className="md:col-span-5 flex items-center gap-3">
                         <span className="text-sm font-medium text-gray-500 dark:text-gray-400">Regio:</span>
-                        <input type="text" value={clinicalData.intra_oral[`${f}_regio`] || ''} onChange={e => setClinicalData({...clinicalData, intra_oral: {...clinicalData.intra_oral, [`${f}_regio`]: e.target.value}})} className="glass-input w-full px-3 py-1.5 rounded-lg text-sm flex-1" />
+                        <input type="text" aria-label={`Regio ${label}`} value={intraOralData[regioKey] || ''} onChange={e => setIntraOralData(prev => ({ ...prev, [regioKey]: e.target.value }))} className="glass-input w-full px-3 py-1.5 rounded-lg text-sm flex-1" />
                       </div>
                     )}
                   </div>
@@ -1222,12 +1562,12 @@ const MedicalRecordForm = () => {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-5 mt-2 border-t border-gray-100 dark:border-gray-800">
                   <div>
-                    <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1.5">pH Plak</label>
-                    <input type="text" value={clinicalData.intra_oral?.ph_plak || ''} onChange={e => setClinicalData({...clinicalData, intra_oral: {...clinicalData.intra_oral, ph_plak: e.target.value}})} className="glass-input w-full px-4 py-2.5 rounded-xl" />
+                    <label htmlFor="io-ph-plak" className="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1.5">pH Plak</label>
+                    <input id="io-ph-plak" type="text" value={intraOralData.ph_plak || ''} onChange={e => setIntraOralData(prev => ({ ...prev, ph_plak: e.target.value }))} className="glass-input w-full px-4 py-2.5 rounded-xl" />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1.5">pH Saliva</label>
-                    <input type="text" value={clinicalData.intra_oral?.ph_saliva || ''} onChange={e => setClinicalData({...clinicalData, intra_oral: {...clinicalData.intra_oral, ph_saliva: e.target.value}})} className="glass-input w-full px-4 py-2.5 rounded-xl" />
+                    <label htmlFor="io-ph-saliva" className="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1.5">pH Saliva</label>
+                    <input id="io-ph-saliva" type="text" value={intraOralData.ph_saliva || ''} onChange={e => setIntraOralData(prev => ({ ...prev, ph_saliva: e.target.value }))} className="glass-input w-full px-4 py-2.5 rounded-xl" />
                   </div>
                 </div>
 
@@ -1238,15 +1578,15 @@ const MedicalRecordForm = () => {
                       <div className="md:col-span-4 flex gap-6">
                         {['sehat', 'ada_kelainan'].map(v => (
                           <label key={v} className="flex items-center gap-2 cursor-pointer">
-                            <input type="radio" name={`io_${f}`} checked={clinicalData.intra_oral?.[f] === v} onChange={e => setClinicalData({...clinicalData, intra_oral: {...clinicalData.intra_oral, [f]: v}})} className="w-4 h-4 text-[var(--color-accent)] bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 focus:ring-[var(--color-accent)]" />
+                            <input type="radio" name={`io_${f}`} value={v} checked={intraOralData[f] === v} onChange={() => setIntraOralData(prev => ({ ...prev, [f]: v }))} className="w-4 h-4 text-[var(--color-accent)] bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 focus:ring-[var(--color-accent)]" />
                             <span className="text-sm capitalize font-medium text-gray-700 dark:text-gray-300">{v.replace(/_/g, ' ')}</span>
                           </label>
                         ))}
                       </div>
-                      {clinicalData.intra_oral?.[f] === 'ada_kelainan' && (
+                      {intraOralData[f] === 'ada_kelainan' && (
                         <div className="md:col-span-5 flex items-center gap-3">
                            <span className="text-sm font-medium text-gray-500 dark:text-gray-400">Keterangan:</span>
-                           <input type="text" value={clinicalData.intra_oral[`${f}_regio`] || ''} onChange={e => setClinicalData({...clinicalData, intra_oral: {...clinicalData.intra_oral, [`${f}_regio`]: e.target.value}})} className="glass-input w-full px-3 py-1.5 rounded-lg text-sm flex-1" />
+                           <input type="text" aria-label={`Keterangan ${f.replace(/_/g, ' ')}`} value={intraOralData[`${f}_keterangan`] || ''} onChange={e => setIntraOralData(prev => ({ ...prev, [`${f}_keterangan`]: e.target.value }))} className="glass-input w-full px-3 py-1.5 rounded-lg text-sm flex-1" />
                         </div>
                       )}
                     </div>
@@ -1258,13 +1598,13 @@ const MedicalRecordForm = () => {
                   <div className="flex flex-wrap gap-6 mt-2">
                     {['ortognati', 'retrognati', 'prognati', 'ada_kelainan_lain'].map(v => (
                       <label key={v} className="flex items-center gap-2 cursor-pointer">
-                        <input type="radio" name="io_rahang" checked={clinicalData.intra_oral?.hubungan_rahang === v} onChange={e => setClinicalData({...clinicalData, intra_oral: {...clinicalData.intra_oral, hubungan_rahang: v}})} className="w-4 h-4 text-[var(--color-accent)] bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 focus:ring-[var(--color-accent)]" />
+                        <input type="radio" name="io_rahang" value={v} checked={intraOralData.hubungan_rahang === v} onChange={() => setIntraOralData(prev => ({ ...prev, hubungan_rahang: v }))} className="w-4 h-4 text-[var(--color-accent)] bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 focus:ring-[var(--color-accent)]" />
                         <span className="text-sm capitalize font-medium text-gray-700 dark:text-gray-300">{v.replace(/_/g, ' ')}</span>
                       </label>
                     ))}
                   </div>
-                  {clinicalData.intra_oral?.hubungan_rahang === 'ada_kelainan_lain' && (
-                    <input type="text" value={clinicalData.intra_oral.hubungan_rahang_lain || ''} onChange={e => setClinicalData({...clinicalData, intra_oral: {...clinicalData.intra_oral, hubungan_rahang_lain: e.target.value}})} className="glass-input w-full px-4 py-2.5 rounded-xl mt-4" placeholder="Sebutkan..." />
+                  {intraOralData.hubungan_rahang === 'ada_kelainan_lain' && (
+                    <input type="text" aria-label="Keterangan hubungan rahang lain" value={intraOralData.hubungan_rahang_lain || ''} onChange={e => setIntraOralData(prev => ({ ...prev, hubungan_rahang_lain: e.target.value }))} className="glass-input w-full px-4 py-2.5 rounded-xl mt-4" placeholder="Sebutkan..." />
                   )}
                 </div>
               </div>
@@ -1461,6 +1801,114 @@ const MedicalRecordForm = () => {
               isLocked={isTreatmentLocked}
             />
 
+            {/* Detail Tindakan Kunjungan (K-6: Petugas, Mulai–Selesai, Alat Medis — Opsional) */}
+            {(clinicalData.treatment_list || []).length > 0 && (
+              <div className="glass-panel overflow-hidden mb-6 break-inside-avoid">
+                <div className="px-6 py-4 border-b border-gray-100 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-800/30">
+                  <h3 className="font-semibold text-base text-gray-900 dark:text-white">
+                    Detail Tindakan Kunjungan (Petugas, Waktu & Alat Medis — Opsional)
+                  </h3>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                    Tanggal otomatis mengikuti tanggal kunjungan. Jam selesai harus sama atau setelah jam mulai.
+                  </p>
+                </div>
+                <div className="p-6 space-y-4">
+                  {(clinicalData.treatment_list || []).map((t, idx) => (
+                    <div
+                      key={`${t.id || 't'}-${idx}`}
+                      className="p-4 rounded-xl border border-gray-100 dark:border-gray-800 bg-gray-50/40 dark:bg-gray-800/20 space-y-3"
+                    >
+                      <div className="font-semibold text-sm text-gray-900 dark:text-white">
+                        {idx + 1}. {t.name}
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        <div>
+                          <label
+                            htmlFor={`tindakan-petugas-${idx}`}
+                            className="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1"
+                          >
+                            Petugas
+                          </label>
+                          <select
+                            id={`tindakan-petugas-${idx}`}
+                            value={t.petugas_id || ''}
+                            onChange={(e) => updateTreatmentDetail(idx, { petugas_id: e.target.value })}
+                            disabled={isTreatmentLocked || saving}
+                            className="glass-input w-full px-3 py-2 rounded-lg text-sm"
+                          >
+                            <option value="">-- Pilih Petugas --</option>
+                            {clinicStaff.map((s) => (
+                              <option key={s.id} value={s.id}>
+                                {s.full_name}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label
+                            htmlFor={`tindakan-mulai-${idx}`}
+                            className="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1"
+                          >
+                            Mulai
+                          </label>
+                          <input
+                            id={`tindakan-mulai-${idx}`}
+                            type="time"
+                            value={t.mulai_jam || ''}
+                            onChange={(e) => updateTreatmentDetail(idx, { mulai_jam: e.target.value })}
+                            disabled={isTreatmentLocked || saving}
+                            className={`glass-input w-full px-3 py-2 rounded-lg text-sm ${
+                              validationErrors.treatmentTimes?.[idx] ? 'border-rose-500 border-2' : ''
+                            }`}
+                          />
+                        </div>
+                        <div>
+                          <label
+                            htmlFor={`tindakan-selesai-${idx}`}
+                            className="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1"
+                          >
+                            Selesai
+                          </label>
+                          <input
+                            id={`tindakan-selesai-${idx}`}
+                            type="time"
+                            value={t.selesai_jam || ''}
+                            onChange={(e) => updateTreatmentDetail(idx, { selesai_jam: e.target.value })}
+                            disabled={isTreatmentLocked || saving}
+                            className={`glass-input w-full px-3 py-2 rounded-lg text-sm ${
+                              validationErrors.treatmentTimes?.[idx] ? 'border-rose-500 border-2' : ''
+                            }`}
+                          />
+                        </div>
+                        <div>
+                          <label
+                            htmlFor={`tindakan-alat-${idx}`}
+                            className="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1"
+                          >
+                            Alat Medis
+                          </label>
+                          <input
+                            id={`tindakan-alat-${idx}`}
+                            type="text"
+                            value={t.alat_medis || ''}
+                            onChange={(e) => updateTreatmentDetail(idx, { alat_medis: e.target.value })}
+                            disabled={isTreatmentLocked || saving}
+                            placeholder="Mis. Handpiece, scaler..."
+                            className="glass-input w-full px-3 py-2 rounded-lg text-sm"
+                          />
+                        </div>
+                      </div>
+                      {validationErrors.treatmentTimes?.[idx] && (
+                        <p className="text-rose-500 text-xs font-medium">
+                          {validationErrors.treatmentTimes[idx]}
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {bolehRecall && kunjunganRecall && (
               <RecallSectionRM
                 tersimpan={recallTersimpan}
@@ -1564,7 +2012,8 @@ const MedicalRecordForm = () => {
                                 onClick={() => generatePrescriptionPdf(visit, patient, userProfile, {
                                   name: clinicSettings?.clinic_name || 'Klinik Gigi',
                                   address: clinicSettings?.clinic_address || '',
-                                  city: clinicSettings?.clinic_phone ? `Telp. ${clinicSettings.clinic_phone}` : '',
+                                  phone: clinicSettings?.clinic_phone || '',
+                                  city: clinicSettings?.clinic_city || clinicSettings?.kota || clinicSettings?.kabupaten || '',
                                 })}
                                 className="px-2.5 py-1 text-xs font-semibold text-[var(--color-accent)] hover:bg-[var(--color-accent)]/10 dark:text-[var(--color-accent)] dark:hover:bg-[var(--color-accent)]/20 rounded-lg transition-colors flex items-center gap-1"
                               >
@@ -1634,18 +2083,12 @@ const MedicalRecordForm = () => {
                               type="text" 
                               value={visit.diagnosa || ''} 
                               onChange={e => updateVisit(visit.id, 'diagnosa', e.target.value)} 
-                              className={`glass-input w-full px-3 py-2 rounded-lg text-sm mb-2 ${validationErrors.visits?.[visit.id]?.diagnosa ? 'border-rose-500 ring-rose-500 focus:border-rose-500 focus:ring-rose-500 border-2' : ''}`}
+                              className={`glass-input w-full px-3 py-2 rounded-lg text-sm ${validationErrors.visits?.[visit.id]?.diagnosa ? 'border-rose-500 ring-rose-500 focus:border-rose-500 focus:ring-rose-500 border-2' : ''}`}
                               disabled={visit.is_locked || saving}
                             />
                             {validationErrors.visits?.[visit.id]?.diagnosa && (
-                              <p className="text-rose-500 text-xs mb-2 font-medium">{validationErrors.visits[visit.id].diagnosa}</p>
+                              <p className="text-rose-500 text-xs mt-1 font-medium">{validationErrors.visits[visit.id].diagnosa}</p>
                             )}
-                            <ICD10Picker
-                              value={visit.kode_icd10 || ''}
-                              onChange={(codeObj) => updateVisit(visit.id, 'kode_icd10', codeObj?.code || '')}
-                              disabled={visit.is_locked || saving}
-                              id={`icd10-${visit.id}`}
-                            />
                           </div>
                           <div>
                             <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1.5">
@@ -1662,6 +2105,110 @@ const MedicalRecordForm = () => {
                               <p className="text-rose-500 text-xs mt-1 font-medium">{validationErrors.visits[visit.id].terapi}</p>
                             )}
                           </div>
+                        </div>
+
+                        {/* Daftar Diagnosis ICD-10 Terstruktur (K-4: Awal / Primer / Sekunder) */}
+                        <div className="mt-4 pt-4 border-t border-gray-100 dark:border-gray-800">
+                          <div className="flex items-center justify-between gap-2 mb-2.5">
+                            <div>
+                              <label className="block text-xs font-semibold text-gray-600 dark:text-gray-300">
+                                Daftar Diagnosis ICD-10 (Awal / Primer / Sekunder)
+                              </label>
+                              <p className="text-[11px] text-gray-400">
+                                Diagnosis Awal opsional, Primer maksimal 1, Sekunder boleh lebih dari satu.
+                              </p>
+                            </div>
+                            {!visit.is_locked && (
+                              <button
+                                type="button"
+                                onClick={() => addVisitDiagnosaRow(visit.id)}
+                                disabled={saving}
+                                className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-[var(--color-accent)]/10 text-[var(--color-accent)] hover:bg-[var(--color-accent)]/20 transition-colors flex items-center gap-1 no-print"
+                              >
+                                <Plus size={14} /> Tambah Diagnosis
+                              </button>
+                            )}
+                          </div>
+
+                          {validationErrors.visits?.[visit.id]?.daftar_diagnosa && (
+                            <p className="text-rose-500 text-xs mb-2 font-medium">
+                              {validationErrors.visits[visit.id].daftar_diagnosa}
+                            </p>
+                          )}
+
+                          {(!visit.daftar_diagnosa || visit.daftar_diagnosa.length === 0) ? (
+                            <p className="text-xs text-gray-400 italic">
+                              Belum ada kode ICD-10 terstruktur. Klik &ldquo;Tambah Diagnosis&rdquo; untuk menambahkan.
+                            </p>
+                          ) : (
+                            <div className="space-y-2.5">
+                              {visit.daftar_diagnosa.map((diagRow, dIdx) => (
+                                <div
+                                  key={`${visit.id}-diag-${dIdx}`}
+                                  className="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center bg-gray-50/60 dark:bg-gray-800/30 p-2.5 rounded-xl border border-gray-100 dark:border-gray-800"
+                                >
+                                  <div className="md:col-span-3">
+                                    <select
+                                      aria-label={`Jenis diagnosis #${dIdx + 1}`}
+                                      value={diagRow.jenis || 'primer'}
+                                      onChange={(e) =>
+                                        updateVisitDiagnosaRow(visit.id, dIdx, { jenis: e.target.value })
+                                      }
+                                      disabled={visit.is_locked || saving}
+                                      className="glass-input w-full px-2.5 py-2 rounded-lg text-xs font-semibold"
+                                    >
+                                      {JENIS_DIAGNOSA_OPTIONS.map((opt) => (
+                                        <option key={opt.value} value={opt.value}>
+                                          {opt.label}
+                                        </option>
+                                      ))}
+                                    </select>
+                                  </div>
+                                  <div className="md:col-span-5">
+                                    <ICD10Picker
+                                      value={diagRow.kode_icd10 || ''}
+                                      onChange={(codeObj) =>
+                                        updateVisitDiagnosaRow(visit.id, dIdx, {
+                                          kode_icd10: codeObj?.code || '',
+                                          ...(codeObj?.description && !diagRow.keterangan
+                                            ? { keterangan: codeObj.description }
+                                            : {}),
+                                        })
+                                      }
+                                      disabled={visit.is_locked || saving}
+                                      id={`icd10-${visit.id}-${dIdx}`}
+                                    />
+                                  </div>
+                                  <div className="md:col-span-3">
+                                    <input
+                                      type="text"
+                                      aria-label={`Keterangan diagnosis #${dIdx + 1}`}
+                                      value={diagRow.keterangan || ''}
+                                      onChange={(e) =>
+                                        updateVisitDiagnosaRow(visit.id, dIdx, { keterangan: e.target.value })
+                                      }
+                                      disabled={visit.is_locked || saving}
+                                      placeholder="Keterangan / regio..."
+                                      className="glass-input w-full px-2.5 py-2 rounded-lg text-xs"
+                                    />
+                                  </div>
+                                  <div className="md:col-span-1 flex justify-end">
+                                    {!visit.is_locked && (
+                                      <button
+                                        type="button"
+                                        onClick={() => removeVisitDiagnosaRow(visit.id, dIdx)}
+                                        disabled={saving}
+                                        className="p-1.5 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 rounded-lg transition-colors no-print"
+                                        title="Hapus baris diagnosis"
+                                      >
+                                        <Trash2 size={15} />
+                                      </button>
+                                    )}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
                         </div>
 
                         {/* Consents List */}
@@ -1876,6 +2423,7 @@ const MedicalRecordForm = () => {
         onClose={() => setShowReferralModal(false)}
         patient={patient}
         userProfile={userProfile}
+        visitId={activeVisitId}
       />
 
       {/* Version History Modal */}

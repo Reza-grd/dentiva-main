@@ -83,12 +83,29 @@ export const consentService = {
   },
 
   /**
-   * Simpan Informed Consent v2 lewat RPC simpan_consent_v2.
+   * Simpan Informed Consent v2/v3 lewat RPC simpan_consent_v2.
    * Hash SHA-256, signed_at, dan doctor_name ditentukan server.
+   * Mendukung keputusan ('setuju' | 'tolak'), konsekuensi, petugas_pendamping,
+   * dijelaskan_pada (ISO timestamp), serta Saksi 2 (witness2_name & witness2_signature_data).
    */
   async saveConsentV2(payload) {
     try {
-      const { data, error } = await supabase.rpc('simpan_consent_v2', { p: payload });
+      const rpcPayload = {
+        ...payload,
+        keputusan: payload?.keputusan === 'tolak' ? 'tolak' : 'setuju',
+        ...(payload?.konsekuensi !== undefined ? { konsekuensi: payload.konsekuensi } : {}),
+        ...(payload?.petugas_pendamping !== undefined
+          ? { petugas_pendamping: payload.petugas_pendamping }
+          : {}),
+        ...(payload?.dijelaskan_pada !== undefined
+          ? { dijelaskan_pada: payload.dijelaskan_pada }
+          : {}),
+        ...(payload?.witness2_name !== undefined ? { witness2_name: payload.witness2_name } : {}),
+        ...(payload?.witness2_signature_data !== undefined
+          ? { witness2_signature_data: payload.witness2_signature_data }
+          : {}),
+      };
+      const { data, error } = await supabase.rpc('simpan_consent_v2', { p: rpcPayload });
       if (error) throw error;
       return { success: true, data };
     } catch (error) {
