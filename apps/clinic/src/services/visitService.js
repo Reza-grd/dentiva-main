@@ -65,6 +65,7 @@ export const visitService = {
             petugas:users!petugas_id(id, full_name)
           )
         `, { count: 'exact' })
+        .is('deleted_at', null)
         .order('tanggal_kunjungan', { ascending: false })
         .range(offset, offset + limit - 1);
 
@@ -95,6 +96,7 @@ export const visitService = {
             petugas:users!petugas_id(id, full_name)
           )
         `, { count: 'exact' })
+        .is('deleted_at', null)
         .order('tanggal_kunjungan', { ascending: false });
 
       if (patientId)       query = query.eq('patient_id', patientId);
@@ -125,6 +127,7 @@ export const visitService = {
           dokter:users!dokter_id(full_name),
           payments(id, invoice_number, total_bayar, status_pembayaran, metode_pembayaran)
         `)
+        .is('deleted_at', null)
         .eq('patient_id', patientId)
         .order('tanggal_kunjungan', { ascending: false });
 
@@ -149,6 +152,7 @@ export const visitService = {
           dokter:users!dokter_id(full_name),
           payments(status_pembayaran)
         `)
+        .is('deleted_at', null)
         .eq('tanggal_kunjungan', today)
         .order('created_at', { ascending: false });
 
@@ -171,6 +175,7 @@ export const visitService = {
           patient:patients(nama_lengkap, no_rm, no_wa),
           dokter:users!dokter_id(full_name)
         `)
+        .is('deleted_at', null)
         .eq('tanggal_kunjungan', date)
         // Urutkan berdasarkan jam_kunjungan (nulls last) agar slot antrean terurut
         .order('jam_kunjungan', { ascending: true, nullsFirst: false });

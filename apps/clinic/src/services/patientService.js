@@ -191,7 +191,7 @@ export const patientService = {
       ] = await Promise.all([
         supabase.from('medical_history').select('*').eq('patient_id', actualPatientId).maybeSingle(),
         supabase.from('clinical_data').select('*').eq('patient_id', actualPatientId).maybeSingle(),
-        supabase.from('visits').select('*').eq('patient_id', actualPatientId).order('tanggal_kunjungan', { ascending: false }),
+        supabase.from('visits').select('*').eq('patient_id', actualPatientId).is('deleted_at', null).order('tanggal_kunjungan', { ascending: false }),
         supabase.from('tooth_conditions').select('*').eq('patient_id', actualPatientId),
         supabase.from('periodontal_data').select('*').eq('patient_id', actualPatientId).maybeSingle(),
         supabase.from('extra_oral_data').select('*').eq('patient_id', actualPatientId).maybeSingle(),
