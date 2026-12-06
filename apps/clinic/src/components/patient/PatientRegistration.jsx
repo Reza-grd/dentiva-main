@@ -9,8 +9,12 @@ import { visitService } from '../../services/visitService';
 import { storageService } from '../../services/storageService';
 import { useAuth } from '../../contexts/AuthContext';
 import {
-  PROVINSI, getKabupatenByProvinsi, getKecamatanByKabupaten, getDesaByKecamatan
-} from '../../utils/wilayahIndonesia';
+  NEGARA_OPTIONS,
+  loadProvinces,
+  loadProvinceDetail,
+  validasiIdentitasKmk,
+} from '../../utils/wilayahLoader';
+import GeneralConsentModal from './GeneralConsentModal';
 import { Card, CardContent } from '@dentiva/ui';
 import { Input } from '@dentiva/ui';
 import { Button } from '@dentiva/ui';
@@ -34,6 +38,7 @@ const PatientRegistration = () => {
   const [isSearchingOld, setIsSearchingOld] = useState(false);
 
   const [successModalData, setSuccessModalData] = useState(null);
+  const [showGeneralConsentModal, setShowGeneralConsentModal] = useState(false);
   const [scheduleSuccessModalData, setScheduleSuccessModalData] = useState(null);
   const [registeredPatientData, setRegisteredPatientData] = useState(null);
   const [isDaftarDanJadwalkan, setIsDaftarDanJadwalkan] = useState(false);
@@ -46,10 +51,10 @@ const PatientRegistration = () => {
   const [photoPreviewUrl, setPhotoPreviewUrl] = useState(null);
   const [doctors, setDoctors] = useState([]);
 
-  // Cascading wilayah state
-  const [kabupatenList, setKabupatenList] = useState([]);
-  const [kecamatanList, setKecamatanList] = useState([]);
-  const [desaList, setDesaList] = useState([]);
+  // Cascading wilayah Kemendagri state
+  const [provincesList, setProvincesList] = useState([]);
+  const [provinceDetail, setProvinceDetail] = useState(null);
+  const [loadingWilayah, setLoadingWilayah] = useState(false);
 
   // Pekerjaan "Lainnya" free text
   const [pekerjaanLainnya, setPekerjaanLainnya] = useState('');
@@ -57,9 +62,11 @@ const PatientRegistration = () => {
   // Prefill dari Booking Online ("Daftarkan pasien")
   const fromBooking = useLocation().state?.fromBooking;
   const [formData, setFormData] = useState({
-    nama_lengkap: fromBooking?.nama || '', nama_kk: '', tempat_lahir: '', tanggal_lahir: '', jenis_kelamin: '', umur: '',
+    nama_lengkap: fromBooking?.nama || '', nama_kk: '', nama_ibu_kandung: '', tempat_lahir: '', tanggal_lahir: '', jenis_kelamin: '', umur: '',
     agama: '', pendidikan_terakhir: '', pekerjaan: '', status_pernikahan: '', jaminan_kesehatan: '',
-    golongan_darah: '', alamat_detail: '', provinsi: '', kabupaten: '', kecamatan: '', desa: '',
+    golongan_darah: '', alamat_detail: '', rt: '', rw: '', kode_pos: '', negara: 'ID',
+    provinsi: '', kabupaten: '', kecamatan: '', desa: '',
+    kode_provinsi: '', kode_kabupaten: '', kode_kecamatan: '', kode_desa: '',
     no_wa: fromBooking?.no_wa || '', no_telepon: '', dokter_keluarga: '', dokter_gigi_keluarga: '', rujukan_dari: '',
     berat_badan: '', tinggi_badan: '', keluhan_awal: '', wa_consent: false,
     nik: '', nik_ibu: '', identitas_alternatif_jenis: 'NIK'
@@ -139,31 +146,33 @@ const PatientRegistration = () => {
   }, []);
 
   useEffect(() => {
-    if (formData.provinsi) {
-      setKabupatenList(getKabupatenByProvinsi(formData.provinsi));
-      setKecamatanList([]);
-      setDesaList([]);
-    } else {
-      setKabupatenList([]);
-    }
-  }, [formData.provinsi]);
+    let active = true;
+    loadProvinces().then((list) => {
+      if (active) setProvincesList(list || []);
+    });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
-    if (formData.kabupaten) {
-      setKecamatanList(getKecamatanByKabupaten(formData.kabupaten));
-      setDesaList([]);
-    } else {
-      setKecamatanList([]);
+    let active = true;
+    if (!formData.kode_provinsi) {
+      setProvinceDetail(null);
+      return undefined;
     }
-  }, [formData.kabupaten]);
+    setLoadingWilayah(true);
+    loadProvinceDetail(formData.kode_provinsi).then((detail) => {
+      if (!active) return;
+      setProvinceDetail(detail);
+      setLoadingWilayah(false);
+    });
+    return () => { active = false; };
+  }, [formData.kode_provinsi]);
 
-  useEffect(() => {
-    if (formData.kecamatan) {
-      setDesaList(getDesaByKecamatan(formData.kecamatan));
-    } else {
-      setDesaList([]);
-    }
-  }, [formData.kecamatan]);
+  const kabupatenList = provinceDetail?.kab || [];
+  const selectedKab = kabupatenList.find((k) => k.k === formData.kode_kabupaten) || null;
+  const kecamatanList = selectedKab?.kec || [];
+  const selectedKec = kecamatanList.find((k) => k.k === formData.kode_kecamatan) || null;
+  const desaList = selectedKec?.des || [];
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -173,16 +182,52 @@ const PatientRegistration = () => {
       setErrors(prev => { const n = { ...prev }; delete n[name]; return n; });
     }
 
-    if (name === 'provinsi') {
-      setFormData(prev => ({ ...prev, provinsi: finalValue, kabupaten: '', kecamatan: '', desa: '' }));
+    if (name === 'kode_provinsi') {
+      const found = provincesList.find((p) => p.k === finalValue);
+      setFormData(prev => ({
+        ...prev,
+        kode_provinsi: finalValue,
+        provinsi: found?.n || '',
+        kode_kabupaten: '',
+        kabupaten: '',
+        kode_kecamatan: '',
+        kecamatan: '',
+        kode_desa: '',
+        desa: '',
+      }));
       return;
     }
-    if (name === 'kabupaten') {
-      setFormData(prev => ({ ...prev, kabupaten: finalValue, kecamatan: '', desa: '' }));
+    if (name === 'kode_kabupaten') {
+      const found = kabupatenList.find((k) => k.k === finalValue);
+      setFormData(prev => ({
+        ...prev,
+        kode_kabupaten: finalValue,
+        kabupaten: found?.n || '',
+        kode_kecamatan: '',
+        kecamatan: '',
+        kode_desa: '',
+        desa: '',
+      }));
       return;
     }
-    if (name === 'kecamatan') {
-      setFormData(prev => ({ ...prev, kecamatan: finalValue, desa: '' }));
+    if (name === 'kode_kecamatan') {
+      const found = kecamatanList.find((k) => k.k === finalValue);
+      setFormData(prev => ({
+        ...prev,
+        kode_kecamatan: finalValue,
+        kecamatan: found?.n || '',
+        kode_desa: '',
+        desa: '',
+      }));
+      return;
+    }
+    if (name === 'kode_desa') {
+      const found = desaList.find((d) => d.k === finalValue);
+      setFormData(prev => ({
+        ...prev,
+        kode_desa: finalValue,
+        desa: found?.n || '',
+      }));
       return;
     }
 
@@ -209,12 +254,18 @@ const PatientRegistration = () => {
   };
 
   const buildAlamatLengkap = () => {
+    const rtRw = [
+      formData.rt ? `RT ${formData.rt.trim()}` : '',
+      formData.rw ? `RW ${formData.rw.trim()}` : '',
+    ].filter(Boolean).join('/');
     const parts = [
       formData.alamat_detail,
+      rtRw,
       formData.desa ? `Desa/Kel. ${formData.desa}` : '',
       formData.kecamatan ? `Kec. ${formData.kecamatan}` : '',
       formData.kabupaten || '',
       formData.provinsi || '',
+      formData.kode_pos ? formData.kode_pos.trim() : '',
     ].filter(Boolean);
     return parts.join(', ');
   };
@@ -325,6 +376,19 @@ const PatientRegistration = () => {
   // Step 2 Submission (Register Patient)
   const handleRegisterPatient = async (wantsToSchedule) => {
     if (!validatePatientData()) return;
+
+    const kmkCheck = validasiIdentitasKmk({
+      rt: formData.rt,
+      rw: formData.rw,
+      kode_pos: formData.kode_pos,
+      negara: formData.negara,
+    });
+    if (!kmkCheck.valid) {
+      setErrors((prev) => ({ ...prev, ...kmkCheck.errors }));
+      toast.error('Periksa kembali format RT, RW, Kode Pos, atau Negara.');
+      return;
+    }
+
     setLoading(true);
     setIsDaftarDanJadwalkan(wantsToSchedule);
 
@@ -337,6 +401,15 @@ const PatientRegistration = () => {
         ...restForm,
         pekerjaan: pekerjaanFinal,
         alamat: alamatLengkap,
+        nama_ibu_kandung: restForm.nama_ibu_kandung?.trim() || null,
+        rt: restForm.rt?.trim() || null,
+        rw: restForm.rw?.trim() || null,
+        kode_pos: restForm.kode_pos?.trim() || null,
+        negara: restForm.negara?.trim() || 'ID',
+        kode_provinsi: restForm.kode_provinsi || null,
+        kode_kabupaten: restForm.kode_kabupaten || null,
+        kode_kecamatan: restForm.kode_kecamatan || null,
+        kode_desa: restForm.kode_desa || null,
         umur: restForm.umur !== '' && restForm.umur !== null && restForm.umur !== undefined ? parseInt(restForm.umur, 10) || null : null,
         berat_badan: restForm.berat_badan !== '' && restForm.berat_badan !== null && restForm.berat_badan !== undefined ? parseFloat(restForm.berat_badan) || null : null,
         tinggi_badan: restForm.tinggi_badan !== '' && restForm.tinggi_badan !== null && restForm.tinggi_badan !== undefined ? parseFloat(restForm.tinggi_badan) || null : null,
@@ -360,10 +433,8 @@ const PatientRegistration = () => {
         no_rm: patientData.no_rm
       });
 
-      setSuccessModalData({
-        nama_lengkap: patientData.nama_lengkap,
-        no_rm: patientData.no_rm
-      });
+      toast.success(`Pasien ${patientData.nama_lengkap} (${patientData.no_rm}) berhasil didaftarkan!`);
+      setShowGeneralConsentModal(true);
     } catch (err) {
       setErrorModalMsg(err.message || 'Terjadi kesalahan saat mendaftarkan pasien.');
     } finally {
@@ -409,6 +480,19 @@ const PatientRegistration = () => {
     }
   };
 
+  const handleAfterGeneralConsent = (saved) => {
+    setShowGeneralConsentModal(false);
+    if (saved) {
+      toast.success('Persetujuan Umum (General Consent) berhasil disimpan.');
+    }
+    if (isDaftarDanJadwalkan) {
+      setCurrentStep(3);
+    } else {
+      handleReset();
+      navigate('/pasien');
+    }
+  };
+
   const handleConfirmRegistration = () => {
     setSuccessModalData(null);
     if (isDaftarDanJadwalkan) {
@@ -427,16 +511,20 @@ const PatientRegistration = () => {
 
   const handleReset = () => {
     setFormData({
-      nama_lengkap:'',nama_kk:'',tempat_lahir:'',tanggal_lahir:'',jenis_kelamin:'',umur:'',
+      nama_lengkap:'',nama_kk:'',nama_ibu_kandung:'',tempat_lahir:'',tanggal_lahir:'',jenis_kelamin:'',umur:'',
       agama:'',pendidikan_terakhir:'',pekerjaan:'',status_pernikahan:'',jaminan_kesehatan:'',
-      golongan_darah:'',alamat_detail:'',provinsi:'',kabupaten:'',kecamatan:'',desa:'',
+      golongan_darah:'',alamat_detail:'',rt:'',rw:'',kode_pos:'',negara:'ID',
+      provinsi:'',kabupaten:'',kecamatan:'',desa:'',
+      kode_provinsi:'',kode_kabupaten:'',kode_kecamatan:'',kode_desa:'',
       no_wa:'',no_telepon:'',dokter_keluarga:'',dokter_gigi_keluarga:'',rujukan_dari:'',
-      berat_badan:'',tinggi_badan:'',keluhan_awal:'',
+      berat_badan:'',tinggi_badan:'',keluhan_awal:'',wa_consent:false,
+      nik:'',nik_ibu:'',identitas_alternatif_jenis:'NIK',
     });
     setPekerjaanLainnya('');
     setScheduleData({ tanggal_kunjungan: new Date().toISOString().split('T')[0], jam_kunjungan:'', keluhan:'', catatan:'', dokter_id:'' });
     setErrors({});
     setRegisteredPatientData(null);
+    setShowGeneralConsentModal(false);
     setIsDaftarDanJadwalkan(false);
     setCurrentStep(1);
   };
@@ -614,6 +702,13 @@ const PatientRegistration = () => {
                 </div>
 
                 <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">Nama Ibu Kandung</label>
+                  <input type="text" name="nama_ibu_kandung" value={formData.nama_ibu_kandung}
+                    onChange={handleChange} disabled={loading} maxLength={150}
+                    className="glass-input w-full px-4 py-2.5 rounded-xl" placeholder="Nama ibu kandung (opsional)" />
+                </div>
+
+                <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">Jenis Kelamin <span className="text-red-500">*</span></label>
                   <select name="jenis_kelamin" value={formData.jenis_kelamin}
                     onChange={handleChange} disabled={loading}
@@ -785,33 +880,42 @@ const PatientRegistration = () => {
             <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-6 border-b border-gray-100 dark:border-gray-800 pb-2">Alamat Domisili</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">Negara</label>
+                <select name="negara" value={formData.negara || 'ID'}
+                  onChange={handleChange} disabled={loading}
+                  className={`glass-input w-full px-4 py-2.5 rounded-xl appearance-none ${errors.negara ? 'border-red-500 ring-1 ring-red-500' : ''}`}>
+                  {NEGARA_OPTIONS.map(n => <option key={n.kode} value={n.kode}>{n.nama} ({n.kode})</option>)}
+                </select>
+                {errors.negara && <p className="text-red-500 text-xs mt-1.5">{errors.negara}</p>}
+              </div>
+
+              <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">Provinsi</label>
-                <select name="provinsi" value={formData.provinsi}
+                <select name="kode_provinsi" value={formData.kode_provinsi}
                   onChange={handleChange} disabled={loading} className="glass-input w-full px-4 py-2.5 rounded-xl appearance-none">
                   <option value="">Pilih provinsi</option>
-                  {PROVINSI.map(p => <option key={p} value={p}>{p}</option>)}
+                  {provincesList.map(p => <option key={p.k} value={p.k}>{p.n}</option>)}
                 </select>
               </div>
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">Kabupaten / Kota</label>
-                <select name="kabupaten" value={formData.kabupaten}
-                  onChange={handleChange} disabled={loading || !formData.provinsi} className="glass-input w-full px-4 py-2.5 rounded-xl appearance-none">
-                  <option value="">{formData.provinsi ? 'Pilih kabupaten/kota' : 'Pilih provinsi dahulu'}</option>
-                  {kabupatenList.map(k => <option key={k} value={k}>{k}</option>)}
+                <select name="kode_kabupaten" value={formData.kode_kabupaten}
+                  onChange={handleChange} disabled={loading || !formData.kode_provinsi || loadingWilayah} className="glass-input w-full px-4 py-2.5 rounded-xl appearance-none">
+                  <option value="">
+                    {loadingWilayah ? 'Memuat wilayah...' : formData.kode_provinsi ? 'Pilih kabupaten/kota' : 'Pilih provinsi dahulu'}
+                  </option>
+                  {kabupatenList.map(k => <option key={k.k} value={k.k}>{k.n}</option>)}
                 </select>
-                {formData.provinsi && kabupatenList.length === 0 && (
-                  <p className="text-xs text-amber-600 mt-1.5">Ketik manual di kolom detail alamat jika tidak tersedia</p>
-                )}
               </div>
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">Kecamatan</label>
                 {kecamatanList.length > 0 ? (
-                  <select name="kecamatan" value={formData.kecamatan}
-                    onChange={handleChange} disabled={loading || !formData.kabupaten} className="glass-input w-full px-4 py-2.5 rounded-xl appearance-none">
+                  <select name="kode_kecamatan" value={formData.kode_kecamatan}
+                    onChange={handleChange} disabled={loading || !formData.kode_kabupaten} className="glass-input w-full px-4 py-2.5 rounded-xl appearance-none">
                     <option value="">Pilih kecamatan</option>
-                    {kecamatanList.map(k => <option key={k} value={k}>{k}</option>)}
+                    {kecamatanList.map(k => <option key={k.k} value={k.k}>{k.n}</option>)}
                   </select>
                 ) : (
                   <input type="text" name="kecamatan" value={formData.kecamatan}
@@ -823,10 +927,10 @@ const PatientRegistration = () => {
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">Desa / Kelurahan</label>
                 {desaList.length > 0 ? (
-                  <select name="desa" value={formData.desa}
-                    onChange={handleChange} disabled={loading || !formData.kecamatan} className="glass-input w-full px-4 py-2.5 rounded-xl appearance-none">
+                  <select name="kode_desa" value={formData.kode_desa}
+                    onChange={handleChange} disabled={loading || !formData.kode_kecamatan} className="glass-input w-full px-4 py-2.5 rounded-xl appearance-none">
                     <option value="">Pilih desa/kelurahan</option>
-                    {desaList.map(d => <option key={d} value={d}>{d}</option>)}
+                    {desaList.map(d => <option key={d.k} value={d.k}>{d.n}</option>)}
                   </select>
                 ) : (
                   <input type="text" name="desa" value={formData.desa}
@@ -835,12 +939,39 @@ const PatientRegistration = () => {
                 )}
               </div>
 
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">RT</label>
+                  <input type="text" name="rt" value={formData.rt}
+                    onChange={handleChange} disabled={loading} maxLength={3} inputMode="numeric"
+                    className={`glass-input w-full px-3 py-2.5 rounded-xl ${errors.rt ? 'border-red-500 ring-1 ring-red-500' : ''}`}
+                    placeholder="001" />
+                  {errors.rt && <p className="text-red-500 text-xs mt-1">{errors.rt}</p>}
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">RW</label>
+                  <input type="text" name="rw" value={formData.rw}
+                    onChange={handleChange} disabled={loading} maxLength={3} inputMode="numeric"
+                    className={`glass-input w-full px-3 py-2.5 rounded-xl ${errors.rw ? 'border-red-500 ring-1 ring-red-500' : ''}`}
+                    placeholder="002" />
+                  {errors.rw && <p className="text-red-500 text-xs mt-1">{errors.rw}</p>}
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">Kode Pos</label>
+                  <input type="text" name="kode_pos" value={formData.kode_pos}
+                    onChange={handleChange} disabled={loading} maxLength={5} inputMode="numeric"
+                    className={`glass-input w-full px-3 py-2.5 rounded-xl ${errors.kode_pos ? 'border-red-500 ring-1 ring-red-500' : ''}`}
+                    placeholder="12345" />
+                  {errors.kode_pos && <p className="text-red-500 text-xs mt-1">{errors.kode_pos}</p>}
+                </div>
+              </div>
+
               <div className="md:col-span-2">
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">Alamat Detail (Jalan / RT / RW / No. Rumah)</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">Alamat Detail (Jalan / No. Rumah)</label>
                 <textarea name="alamat_detail" value={formData.alamat_detail}
                   onChange={handleChange} disabled={loading}
                   className="glass-input w-full px-4 py-2.5 rounded-xl resize-none" rows="3"
-                  placeholder="Contoh: Jl. Merdeka No. 10 RT 05/RW 02" />
+                  placeholder="Contoh: Jl. Merdeka No. 10" />
               </div>
             </div>
           </CardContent>
@@ -1164,6 +1295,17 @@ const PatientRegistration = () => {
 
       {/* Modals — lewat portal agar latar gelap menutup seluruh layar (induk halaman memakai animasi transform) */}
       {createPortal(<>
+      {showGeneralConsentModal && registeredPatientData && (
+        <GeneralConsentModal
+          isOpen
+          patient={registeredPatientData}
+          showSkipButton
+          onSaved={() => handleAfterGeneralConsent(true)}
+          onSkip={() => handleAfterGeneralConsent(false)}
+          onClose={() => handleAfterGeneralConsent(false)}
+        />
+      )}
+
       {successModalData && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden animate-scale-in">
