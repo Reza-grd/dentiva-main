@@ -7,9 +7,9 @@ const LoadingSpinner = ({
   message = 'Memuat...',
 }) => {
   const sizeMap = {
-    sm: { ring: 20, border: 2, text: 'max(0.857rem, 10.5px)' },
-    md: { ring: 36, border: 3, text: '1rem' },
-    lg: { ring: 52, border: 4, text: '1.143rem' },
+    sm: { ring: 20, border: 2, text: '12px' },
+    md: { ring: 36, border: 3, text: '14px' },
+    lg: { ring: 52, border: 4, text: '16px' },
   };
 
   const { ring, border } = sizeMap[size] || sizeMap.md;
@@ -37,13 +37,13 @@ const LoadingSpinner = ({
       >
         {/* Logo */}
         <div
-          className="w-[5.143rem] h-[5.143rem] rounded-full flex items-center justify-center mb-5 overflow-hidden bg-white shadow-xl animate-bounce-in"
+          className="w-[72px] h-[72px] rounded-full flex items-center justify-center mb-5 overflow-hidden bg-white shadow-xl animate-bounce-in"
         >
           <img src="/dentiva-logo.svg" alt="Dentiva Logo" className="w-full h-full object-contain p-3.5" />
         </div>
 
         {/* Dual Ring Spinner (lg) */}
-        <div className="relative w-[3.714rem] h-[3.714rem]">
+        <div className="relative w-[52px] h-[52px]">
           <div
             className="absolute inset-0 rounded-full border-4 border-solid border-[var(--color-accent)]/10 border-t-[var(--color-accent)]"
             style={{
@@ -51,17 +51,17 @@ const LoadingSpinner = ({
             }}
           />
           <div
-            className="absolute inset-[0.429rem] rounded-full border-[3px] border-solid border-[var(--color-accent-secondary)]/15 border-b-[var(--color-accent-secondary)]"
+            className="absolute inset-[6px] rounded-full border-[3px] border-solid border-[var(--color-accent-secondary)]/15 border-b-[var(--color-accent-secondary)]"
             style={{
               animation: 'spin 1.1s linear infinite reverse',
             }}
           />
         </div>
 
-        <p className="mt-[1.286rem] text-[var(--color-text)] text-[1.071rem] font-medium tracking-[0.01em]">
+        <p className="mt-[18px] text-[var(--color-text)] text-[15px] font-medium tracking-[0.01em]">
           {message}
         </p>
-        <p className="mt-1 text-[var(--color-muted)] text-[max(0.857rem,10.5px)]">
+        <p className="mt-1 text-[var(--color-muted)] text-[12px]">
           Dentiva · Klinik Gigi
         </p>
       </div>
@@ -70,11 +70,11 @@ const LoadingSpinner = ({
 
   return (
     <div
-      className={`flex flex-col items-center justify-center gap-[0.714rem] ${size === 'sm' ? 'p-[0.857rem]' : 'p-[2rem]'}`}
+      className={`flex flex-col items-center justify-center gap-[10px] ${size === 'sm' ? 'p-[12px]' : 'p-[28px]'}`}
     >
       <SpinnerRing />
       {message && size !== 'sm' && (
-        <p className="text-[var(--color-muted)] text-[0.929rem] font-medium">
+        <p className="text-[var(--color-muted)] text-[13px] font-medium">
           {message}
         </p>
       )}

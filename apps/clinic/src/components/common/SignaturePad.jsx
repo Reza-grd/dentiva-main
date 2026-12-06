@@ -325,7 +325,7 @@ const SignaturePad = forwardRef(function SignaturePad(
           <div className="flex-1 flex flex-col justify-center py-4">
             <DrawingCanvas
               canvasRef={fullscreenCanvasRef}
-              heightClass="h-[55vh] min-h-[18.571rem]"
+              heightClass="h-[55vh] min-h-[260px]"
               strokeWidth={2.6}
               initialDataUrl={fullscreenDraft || null}
               onStrokeEnd={(url) => setFullscreenDraft(url)}

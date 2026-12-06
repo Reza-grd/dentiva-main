@@ -167,7 +167,7 @@ const ImageViewer = ({ images, initialIndex = 0, onClose }) => {
       </div>
 
       {/* Bottom Controls (Brightness & Contrast for Radiology) */}
-      <div className="absolute bottom-6 left-1/2 -translate-x-1/2 bg-black/70 backdrop-blur-md px-6 py-4 rounded-2xl flex flex-col gap-4 min-w-[21.429rem] shadow-2xl" onClick={e => e.stopPropagation()}>
+      <div className="absolute bottom-6 left-1/2 -translate-x-1/2 bg-black/70 backdrop-blur-md px-6 py-4 rounded-2xl flex flex-col gap-4 min-w-[300px] shadow-2xl" onClick={e => e.stopPropagation()}>
         <div className="flex items-center gap-3">
           <Sun size={18} className="text-gray-400" />
           <input 

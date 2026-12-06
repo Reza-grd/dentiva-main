@@ -64,16 +64,16 @@ const ConfirmDialog = ({
         justifyContent: 'center',
         zIndex: 9998,
         animation: 'fadeIn 0.2s ease both',
-        padding: '1.143rem',
+        padding: '16px',
       }}
     >
       <div
         onClick={e => e.stopPropagation()}
         style={{
           background: 'white',
-          borderRadius: '1.429rem',
-          padding: '2.571rem 2.286rem 2rem',
-          maxWidth: '30rem',
+          borderRadius: 20,
+          padding: '36px 32px 28px',
+          maxWidth: 420,
           width: '100%',
           boxShadow: '0 24px 64px rgba(15,30,50,0.22), 0 8px 24px rgba(15,30,50,0.1)',
           animation: 'scaleIn 0.25s cubic-bezier(0.16,1,0.3,1) both',
@@ -86,12 +86,12 @@ const ConfirmDialog = ({
           aria-label="Tutup dialog"
           style={{
             position: 'absolute',
-            top: '1.143rem',
-            right: '1.143rem',
+            top: 16,
+            right: 16,
             background: '#f1f5f9',
             border: 'none',
-            borderRadius: '0.571rem',
-            padding: '0.429rem',
+            borderRadius: 8,
+            padding: 6,
             cursor: 'pointer',
             color: '#94a3b8',
             display: 'flex',
@@ -110,11 +110,11 @@ const ConfirmDialog = ({
         </button>
 
         {/* Icon */}
-        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1.429rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 20 }}>
           <div
             style={{
-              width: '5.143rem',
-              height: '5.143rem',
+              width: 72,
+              height: 72,
               borderRadius: '50%',
               background: c.iconBg,
               boxShadow: `0 0 0 10px ${c.ring}`,
@@ -132,10 +132,10 @@ const ConfirmDialog = ({
         <h3
           style={{
             textAlign: 'center',
-            fontSize: '1.429rem',
+            fontSize: 20,
             fontWeight: 700,
             color: '#0f172a',
-            marginBottom: '0.714rem',
+            marginBottom: 10,
           }}
         >
           {title}
@@ -146,26 +146,26 @@ const ConfirmDialog = ({
           style={{
             textAlign: 'center',
             color: '#64748b',
-            fontSize: '1rem',
+            fontSize: 14,
             lineHeight: 1.65,
-            marginBottom: '2rem',
+            marginBottom: 28,
           }}
         >
           {message}
         </p>
 
         {/* Buttons */}
-        <div style={{ display: 'flex', gap: '0.857rem' }}>
+        <div style={{ display: 'flex', gap: 12 }}>
           <button
             onClick={onClose}
             style={{
               flex: 1,
-              padding: '0.857rem 0',
+              padding: '12px 0',
               border: '2px solid #e2e8f0',
-              borderRadius: '0.857rem',
+              borderRadius: 12,
               background: 'white',
               color: '#475569',
-              fontSize: '1rem',
+              fontSize: 14,
               fontWeight: 600,
               cursor: 'pointer',
               transition: 'all 0.2s',
@@ -186,12 +186,12 @@ const ConfirmDialog = ({
             onClick={handleConfirm}
             style={{
               flex: 1,
-              padding: '0.857rem 0',
+              padding: '12px 0',
               border: 'none',
-              borderRadius: '0.857rem',
+              borderRadius: 12,
               background: c.btnBg,
               color: 'white',
-              fontSize: '1rem',
+              fontSize: 14,
               fontWeight: 600,
               cursor: 'pointer',
               boxShadow: `0 4px 12px ${c.btnRing}`,

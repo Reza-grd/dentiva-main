@@ -163,7 +163,7 @@ export default function NotifikasiLonceng() {
       >
         <Bell size={20} />
         {belumDibaca > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 flex h-[1.286rem] min-w-[1.286rem] items-center justify-center rounded-full border-2 border-card bg-red-500 px-1 text-[max(0.714rem,10.5px)] font-bold leading-none text-white">
+          <span className="absolute -top-0.5 -right-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-card bg-red-500 px-1 text-[10px] font-bold leading-none text-white">
             {belumDibaca > 9 ? '9+' : belumDibaca}
           </span>
         )}
@@ -216,7 +216,7 @@ export default function NotifikasiLonceng() {
                     <div className="min-w-0 flex-1">
                       <p className={`text-sm text-text-primary ${n.sudahDibaca ? '' : 'font-semibold'}`}>{n.judul}</p>
                       {n.isi && <p className="mt-0.5 whitespace-pre-line text-xs text-text-muted line-clamp-3">{n.isi}</p>}
-                      <p className="mt-1 text-[max(0.786rem,10.5px)] text-text-muted">
+                      <p className="mt-1 text-[11px] text-text-muted">
                         {n.jenis === 'pesan'
                           ? `${n.milikSaya ? 'Anda' : (n.pengirim?.full_name || 'Staf')} · ${keteranganSasaran(n)} · `
                           : n.jenis === 'langganan' ? 'Langganan · ' : 'Sistem · '}

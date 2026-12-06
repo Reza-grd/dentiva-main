@@ -136,7 +136,7 @@ const PhotoUpload = ({
 
       {/* Error */}
       {error && (
-        <p className="text-xs text-red-600 text-center max-w-[12.857rem]">{error}</p>
+        <p className="text-xs text-red-600 text-center max-w-[180px]">{error}</p>
       )}
 
       {/* Tombol aksi */}

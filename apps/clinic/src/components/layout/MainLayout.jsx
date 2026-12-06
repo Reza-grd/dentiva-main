@@ -33,9 +33,9 @@ const MainLayout = ({ children }) => {
         <main
           id="main-content"
           tabIndex={-1}
-          className="flex-1 overflow-y-auto overflow-x-hidden p-4 md:p-6 lg:px-8 lg:py-6 pb-20 md:pb-8 app-isi main-content-shell focus:outline-none"
+          className="flex-1 overflow-y-auto overflow-x-hidden p-4 md:p-6 lg:px-8 lg:py-6 pb-20 md:pb-8 app-isi focus:outline-none"
         >
-          <div className="max-w-[100rem] mx-auto w-full">
+          <div className="max-w-[1400px] mx-auto w-full">
             <AnnouncementBanner />
             <Suspense fallback={<LoadingSpinner />}>
               <PageTransition key={location.pathname}>
