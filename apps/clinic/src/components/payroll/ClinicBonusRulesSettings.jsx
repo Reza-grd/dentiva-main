@@ -235,7 +235,7 @@ export default function ClinicBonusRulesSettings() {
                           ? `${Number(r.bonus_value)}%`
                           : formatRupiahPayroll(r.bonus_value)}
                         {r.rule_type === 'recall_arrival_flat' && (
-                          <div className="text-[11px] font-normal text-gray-500 dark:text-gray-400">
+                          <div className="text-[max(0.786rem,10.5px)] font-normal text-gray-500 dark:text-gray-400">
                             {r.require_payment ? 'Wajib ada pembayaran' : 'Cukup kunjungan selesai'}
                           </div>
                         )}
@@ -250,7 +250,7 @@ export default function ClinicBonusRulesSettings() {
                                 ? 'Dokter PJ Medis'
                                 : 'Semua staf aktif'}
                         </div>
-                        <div className="text-[11px] text-gray-500 dark:text-gray-400">
+                        <div className="text-[max(0.786rem,10.5px)] text-gray-500 dark:text-gray-400">
                           Pembagian: {BONUS_SPLIT_METHOD_LABELS[r.split_method] || r.split_method}
                         </div>
                       </td>

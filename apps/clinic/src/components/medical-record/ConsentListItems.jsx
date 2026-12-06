@@ -67,7 +67,7 @@ export default function ConsentListItems({ consents = [], clinicSettings }) {
                 <FileText size={14} className={isTolak ? 'text-rose-500' : 'text-teal-500'} />
                 {c.treatment_type}
                 <span
-                  className={`px-1.5 py-0.5 text-[10px] rounded font-semibold ${
+                  className={`px-1.5 py-0.5 text-[max(0.714rem,10.5px)] rounded font-semibold ${
                     isTolak
                       ? 'bg-rose-100 dark:bg-rose-900/50 text-rose-700 dark:text-rose-300'
                       : 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300'
@@ -76,7 +76,7 @@ export default function ConsentListItems({ consents = [], clinicSettings }) {
                   {isTolak ? 'Menolak' : 'Setuju'}
                 </span>
                 {isV2Plus && (
-                  <span className="px-1.5 py-0.5 text-[10px] rounded bg-teal-50 dark:bg-teal-900/40 text-teal-700 dark:text-teal-300 font-semibold">
+                  <span className="px-1.5 py-0.5 text-[max(0.714rem,10.5px)] rounded bg-teal-50 dark:bg-teal-900/40 text-teal-700 dark:text-teal-300 font-semibold">
                     v{c.versi}
                   </span>
                 )}
@@ -87,7 +87,7 @@ export default function ConsentListItems({ consents = [], clinicSettings }) {
                   type="button"
                   onClick={() => handleVerify(c)}
                   disabled={verifyingId === c.id}
-                  className="inline-flex items-center gap-1 pl-2 ml-1 border-l border-gray-200 dark:border-gray-700 text-[11px] font-medium text-blue-600 dark:text-blue-400 hover:underline disabled:opacity-50"
+                  className="inline-flex items-center gap-1 pl-2 ml-1 border-l border-gray-200 dark:border-gray-700 text-[max(0.786rem,10.5px)] font-medium text-blue-600 dark:text-blue-400 hover:underline disabled:opacity-50"
                 >
                   {vRes?.utuh === true ? (
                     <>

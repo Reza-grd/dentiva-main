@@ -50,7 +50,7 @@ export const CYCLES_V5 = [
     ],
     actions: [
       ['apa itu hpp', 'offer', '/admin/costing'], ['apa itu margin', 'offer', '/admin/costing'], ['apa itu qris', 'offer', '/admin/pengaturan?tab=payments'],
-      ['apa itu audit log', 'offer', '/admin/audit-log'], ['apa itu soap', 'offer', '/admin/pengaturan?tab=soap-templates'],
+      ['apa itu audit log', 'offer', '/admin/pengguna?tab=log'], ['apa itu soap', 'offer', '/admin/pengaturan?tab=soap-templates'],
       ['apa itu odontogram', 'offer', '/dokter/rekam-medis', dok], ['apa itu recall', 'offer', '/resepsionis/recall', resp],
     ],
     states: [['apa itu hpp', 'idea'], ['apa itu scaling', 'idea']],

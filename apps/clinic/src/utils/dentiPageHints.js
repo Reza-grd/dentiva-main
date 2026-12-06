@@ -8,6 +8,7 @@ export const PAGE_HINTS = [
   { prefix: '/resepsionis/jadwal', hints: ['Ajarkan cara membuat jadwal kunjungan', 'Apa itu recall?'] },
   { prefix: '/booking-requests', hints: ['Ajarkan cara memproses booking', 'Ajarkan cara mendaftarkan pasien baru'] },
   { prefix: '/resepsionis/recall', hints: ['Ajarkan cara recall pasien', 'Apa itu recall?'] },
+  { prefix: '/dokter/recall', hints: ['Ajarkan cara recall pasien', 'Apa itu recall?'] },
   { prefix: '/pasien/daftar', hints: ['Ajarkan cara mendaftarkan pasien baru', 'Ajarkan cara membuat jadwal kunjungan'] },
   { prefix: '/layar-antrean', hints: ['Ajarkan cara menampilkan antrean di TV'] },
   { prefix: '/dokter/jadwal', hints: ['Ajarkan cara mulai kunjungan', 'Ajarkan cara isi rekam medis'] },
@@ -16,12 +17,12 @@ export const PAGE_HINTS = [
   { prefix: '/admin/pengaturan', hints: ['Ajarkan cara mengatur template pengingat', 'Ajarkan cara menguji pesan WhatsApp', 'Ajarkan cara mengaktifkan booking online'] },
   { prefix: '/pengaturan', hints: ['Ajarkan cara ganti password', 'Ajarkan cara ganti tema'] },
   { prefix: '/admin/costing', hints: ['Apa itu HPP?', 'Ajarkan cara hitung HPP', 'Apa itu BEP?'] },
-  { prefix: '/admin/pengguna', hints: ['Ajarkan cara menambah staf baru', 'Ajarkan cara mengatur hak akses'] },
+  { prefix: '/admin/pengguna', hints: ['Ajarkan cara menambah staf baru', 'Ajarkan cara membaca log audit', 'Ajarkan cara mengatur hak akses'] },
+  { prefix: '/admin/penggajian', hints: ['Ajarkan cara lihat laporan keuangan', 'Apa itu margin?'] },
   { prefix: '/admin/treatments', hints: ['Ajarkan cara menambah tindakan', 'Apa itu margin?'] },
   { prefix: '/admin/pengeluaran', hints: ['Ajarkan cara catat pengeluaran'] },
   { prefix: '/admin/jadwal-dokter', hints: ['Ajarkan cara mengatur jadwal praktik dokter'] },
   { prefix: '/admin/laporan', hints: ['Ajarkan cara lihat laporan keuangan', 'Apa itu margin?'] },
-  { prefix: '/admin/audit-log', hints: ['Ajarkan cara membaca log audit', 'Apa itu audit log?'] },
 ];
 
 /** Hingga `max` saran untuk halaman ini; awalan paling spesifik (terpanjang) dipilih. */

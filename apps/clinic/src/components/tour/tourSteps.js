@@ -142,7 +142,7 @@ const ADMIN = [
   { bab: 'Pengaturan', judul: 'Langganan & cadangan data', isi: '**Langganan** untuk paket Dentiva Anda; **Data & Cadangan** untuk membuat cadangan manual atau memulihkan data klinik.', ke: '/admin/pengaturan', teks: 'Data & Cadangan', tag: 'button', klik: true, pose: 'nod' },
 
   // Tim & tarif
-  { bab: 'Tim & tarif', judul: 'Kelola pengguna', isi: 'Akun seluruh tim klinik dan perannya.', target: menu('/admin/pengguna'), pose: 'point' },
+  { bab: 'Tim & tarif', judul: 'Pengguna & akses', isi: 'Akun seluruh tim klinik, perannya, serta log aktivitas sistem.', target: menu('/admin/pengguna'), pose: 'point' },
   { bab: 'Tim & tarif', judul: 'Tambah staf', isi: 'Buat akun **dokter** atau **resepsionis**. Setiap peran hanya melihat menu sesuai tugasnya; rekam medis hanya bisa dibuka dokter.', ke: '/admin/pengguna', teks: 'Tambah Staf', tag: 'button', naik: 'button', pose: 'idea', tanya: 'Bagaimana cara mengundang staf?' },
   { bab: 'Tim & tarif', judul: 'Master treatment', isi: 'Daftar tindakan dan tarifnya.', target: menu('/admin/treatments'), pose: 'point' },
   { bab: 'Tim & tarif', judul: 'Daftar & tarif tindakan', isi: 'Tambah atau ubah tindakan beserta kode, harga dasar, dan kode ICD-9-CM. Tarif di sini dipakai otomatis saat dokter memilih tindakan dan kasir membuat tagihan.', ke: '/admin/treatments', teks: 'Daftar Treatment', tag: 'h2', naik: '.glass-panel, [class*="rounded"]', pose: 'nod', tanya: 'Bagaimana mengubah tarif tindakan?' },
@@ -166,8 +166,8 @@ const ADMIN = [
   { bab: 'Asisten AI & kontrol', judul: 'Asisten AI', isi: 'Tanyakan kondisi klinik dengan bahasa sehari-hari.', target: menu('/admin/asisten-ai'), ke: '/admin/asisten-ai', pose: 'listen' },
   { bab: 'Asisten AI & kontrol', judul: 'Bertanya & meminta tindakan', isi: 'Contoh: *“berapa laba bulan ini?”* atau *“catat pengeluaran listrik 850 ribu”*. Bila saya mengusulkan perubahan data, **datanya baru berubah setelah Anda setujui**.', ke: '/admin/asisten-ai', target: 'textarea', pose: 'idea', tanya: 'Ajarkan cara memakai Asisten AI' },
   { bab: 'Asisten AI & kontrol', judul: 'Layar antrean', isi: 'Buat tautan untuk TV ruang tunggu — tanpa login.', target: menu('/layar-antrean'), pose: 'point' },
-  { bab: 'Asisten AI & kontrol', judul: 'Audit log', isi: 'Jejak setiap perubahan penting.', target: menu('/admin/audit-log'), ke: '/admin/audit-log', pose: 'nod' },
-  { bab: 'Asisten AI & kontrol', judul: 'Menelusuri perubahan', isi: 'Saring per modul dan waktu: siapa mengubah apa, kapan. Catatan ini **tidak dapat diubah atau dihapus** — penting saat audit.', ke: '/admin/audit-log', target: 'input[placeholder="Cari modul..."]', pose: 'point', tanya: 'Apa itu audit log?' },
+  { bab: 'Asisten AI & kontrol', judul: 'Log aktivitas', isi: 'Jejak setiap perubahan penting kini ada di tab **Log Aktivitas** di halaman **Pengguna & Akses**.', ke: '/admin/pengguna?tab=log', teks: 'Log Aktivitas', tag: 'button', klik: true, pose: 'nod' },
+  { bab: 'Asisten AI & kontrol', judul: 'Menelusuri perubahan', isi: 'Saring per modul dan waktu: siapa mengubah apa, kapan. Catatan ini **tidak dapat diubah atau dihapus** — penting saat audit.', ke: '/admin/pengguna?tab=log', target: 'input[placeholder="Cari modul..."]', pose: 'point', tanya: 'Apa itu audit log?' },
 ];
 
 export const LANGKAH = { admin: ADMIN, dokter: DOKTER, resepsionis: RESEPSIONIS };

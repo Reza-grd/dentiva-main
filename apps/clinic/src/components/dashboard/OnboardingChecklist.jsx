@@ -50,15 +50,15 @@ const OnboardingChecklist = () => {
 
   return (
     <Card className="border-accent-primary/30">
-      <CardContent className="p-5 sm:p-6">
-        <div className="flex items-start justify-between gap-4 mb-4">
-          <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-accent-primary/10 flex items-center justify-center flex-shrink-0">
-              <Rocket className="text-accent-primary" size={20} aria-hidden="true" />
+      <CardContent className="p-3.5 sm:p-4">
+        <div className="flex items-start justify-between gap-3 mb-2.5">
+          <div className="flex items-start gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-accent-primary/10 flex items-center justify-center flex-shrink-0">
+              <Rocket className="text-accent-primary" size={17} aria-hidden="true" />
             </div>
             <div>
-              <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Siapkan klinik Anda</h2>
-              <p className="text-sm text-gray-500 dark:text-gray-400">
+              <h2 className="text-base font-semibold text-gray-900 dark:text-white leading-snug">Siapkan klinik Anda</h2>
+              <p className="text-xs text-gray-500 dark:text-gray-400">
                 {doneAll} dari {STEPS.length} langkah selesai — lengkapi agar klinik siap menerima pasien.
               </p>
             </div>
@@ -66,15 +66,15 @@ const OnboardingChecklist = () => {
           <button
             type="button"
             onClick={dismiss}
-            className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-gray-800"
+            className="min-w-[28px] min-h-[28px] flex items-center justify-center p-1 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-gray-800"
             aria-label="Sembunyikan panduan"
             title="Sembunyikan panduan"
           >
-            <X size={16} />
+            <X size={15} />
           </button>
         </div>
 
-        <div className="h-1.5 rounded-full bg-gray-100 dark:bg-gray-800 mb-4 overflow-hidden" aria-hidden="true">
+        <div className="h-1.5 rounded-full bg-gray-100 dark:bg-gray-800 mb-2.5 overflow-hidden" aria-hidden="true">
           <div className="h-full bg-accent-primary transition-all" style={{ width: `${pct}%` }} />
         </div>
 
@@ -86,21 +86,21 @@ const OnboardingChecklist = () => {
                 <button
                   type="button"
                   onClick={() => navigate(s.to)}
-                  className="w-full flex items-center gap-3 py-3 text-left bg-transparent border-0 group"
+                  className="w-full flex items-center gap-2.5 py-2 min-h-[28px] text-left bg-transparent border-0 group"
                 >
                   {done ? (
-                    <CheckCircle2 className="text-emerald-500 flex-shrink-0" size={20} aria-label="Selesai" />
+                    <CheckCircle2 className="text-emerald-500 flex-shrink-0" size={18} aria-label="Selesai" />
                   ) : (
-                    <Circle className="text-gray-300 dark:text-gray-600 flex-shrink-0" size={20} aria-label="Belum" />
+                    <Circle className="text-gray-300 dark:text-gray-600 flex-shrink-0" size={18} aria-label="Belum" />
                   )}
                   <span className="flex-1 min-w-0">
-                    <span className={`block text-sm font-semibold ${done ? 'text-gray-400 line-through' : 'text-gray-900 dark:text-white'}`}>
+                    <span className={`block text-sm font-semibold leading-snug ${done ? 'text-gray-400 line-through' : 'text-gray-900 dark:text-white'}`}>
                       {s.title}
                       {s.optional && <span className="ml-2 text-xs font-medium text-gray-400">opsional</span>}
                     </span>
                     {!done && <span className="block text-xs text-gray-500 dark:text-gray-400">{s.desc}</span>}
                   </span>
-                  {!done && <ChevronRight className="text-gray-300 group-hover:text-accent-primary flex-shrink-0" size={18} />}
+                  {!done && <ChevronRight className="text-gray-300 group-hover:text-accent-primary flex-shrink-0" size={16} />}
                 </button>
               </li>
             );

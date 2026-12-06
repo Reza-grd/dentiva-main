@@ -28,7 +28,7 @@ export const CYCLES_V4 = [
     },
     actions: [
       ['buka dashboard', 'navigate', '/admin'], ['pergi ke pengaturan', 'navigate', '/admin/pengaturan'], ['aku mau lihat laporan', 'navigate', '/admin/laporan'],
-      ['buka daftar staf', 'navigate', '/admin/pengguna'], ['buka log audit', 'navigate', '/admin/audit-log'], ['buka master tindakan', 'navigate', '/admin/treatments'],
+      ['buka daftar staf', 'navigate', '/admin/pengguna'], ['buka log audit', 'navigate', '/admin/pengguna?tab=log'], ['buka master tindakan', 'navigate', '/admin/treatments'],
       ['buka hpp', 'navigate', '/admin/costing'], ['buka asisten ai', 'navigate', '/admin/asisten-ai'], ['buka layar tv', 'navigate', '/layar-antrean'],
       ['buka layar antrian', 'navigate', '/layar-antrean'], ['buka paket langganan', 'navigate', '/admin/pengaturan?tab=billing'], ['buka tema', 'navigate', '/admin/pengaturan?tab=appearance'],
       ['buka satusehat', 'navigate', '/admin/pengaturan?tab=satusehat'], ['buka qris', 'navigate', '/admin/pengaturan?tab=payments'], ['buka booking online', 'navigate', '/admin/pengaturan?tab=booking'],
@@ -68,7 +68,7 @@ export const CYCLES_V4 = [
       ],
       navdeny: [
         ['buka pengguna', resp], ['buka laporan', resp], ['buka keuangan', resp], ['buka pengeluaran', resp], ['buka jadwal dokter', resp],
-        ['buka kasir', dok], ['buka pembayaran', dok], ['buka layar antrean', dok], ['buka pendaftaran pasien', dok], ['buka booking', dok], ['buka recall', dok],
+        ['buka kasir', dok], ['buka pembayaran', dok], ['buka layar antrean', dok], ['buka pendaftaran pasien', dok], ['buka booking', dok],
       ],
     },
     actions: [
@@ -86,7 +86,7 @@ export const CYCLES_V4 = [
         'dimana qris', 'tab langganan di mana', 'dimana asisten ai', 'pengaturan satusehat di mana'],
     },
     actions: [['dimana menu laporan', 'offer', '/admin/laporan'], ['letak layar antrean dimana', 'offer', '/layar-antrean'], ['dimana template pengingat', 'offer', '/admin/pengaturan?tab=whatsapp']],
-    replies: [['dimana menu laporan', 'Menu samping'], ['di mana pengaturan whatsapp', 'tab WhatsApp'], ['dimana audit log', 'Audit Log']],
+    replies: [['dimana menu laporan', 'Menu samping'], ['di mana pengaturan whatsapp', 'tab WhatsApp'], ['dimana audit log', 'Log Aktivitas']],
   },
   {
     name: 'Siklus 45 · ajarkan cara (tutorial berlangkah)',

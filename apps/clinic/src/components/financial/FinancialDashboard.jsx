@@ -106,7 +106,7 @@ const FinancialDashboard = () => {
           : margin >= 0
             ? 'Margin laba tipis. Pengeluaran menyerap sebagian besar pendapatan.'
             : 'Pengeluaran melebihi pendapatan pada periode ini.';
-  const tooltipGaya = { backgroundColor: 'var(--color-card)', borderColor: 'var(--color-border)', color: 'var(--color-text)', borderRadius: '8px', fontSize: '13px' };
+  const tooltipGaya = { backgroundColor: 'var(--color-card)', borderColor: 'var(--color-border)', color: 'var(--color-text)', borderRadius: '8px', fontSize: '0.929rem' };
 
   return (
     <div className="space-y-6">
@@ -114,7 +114,7 @@ const FinancialDashboard = () => {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div className="flex items-center gap-3">
           <div>
-            <h1 className="text-[22px] md:text-[26px] font-medium leading-tight text-text-primary">Laporan Keuangan</h1>
+            <h1 className="text-[1.571rem] md:text-[1.857rem] font-medium leading-tight text-text-primary">Laporan Keuangan</h1>
             <p className="text-text-muted">Pendapatan, pengeluaran, dan laba klinik, {labelPeriode}</p>
           </div>
         </div>

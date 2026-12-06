@@ -46,14 +46,12 @@ const VisitHistory = lazy(() => import('./components/schedule/VisitHistory'));
 const DoctorSchedulePage = lazy(() => import('./components/schedule/DoctorSchedulePage'));
 const QueueDisplay = lazy(() => import('./components/queue/QueueDisplay'));
 const QueueDisplayPage = lazy(() => import('./components/queue/QueueDisplayPage'));
-const AuditLogPage = lazy(() => import('./components/admin/AuditLogPage'));
 const UserManagementPage = lazy(() => import('./components/admin/UserManagementPage'));
 const BookingPage = lazy(() => import('./pages/BookingPage'));
 const BookingRequests = lazy(() => import('./components/schedule/BookingRequests'));
 const DentalLabPage = lazy(() => import('./components/lab/DentalLabPage'));
 const PayrollPage = lazy(() => import('./components/payroll/PayrollPage'));
 const PayrollStaffWidget = lazy(() => import('./components/payroll/PayrollStaffWidget'));
-const FinancialSimulatorPage = lazy(() => import('./components/financial/FinancialSimulatorPage'));
 const ClinicalAudit5RmPage = lazy(() => import('./components/audit/ClinicalAudit5RmPage'));
 const VerifikasiMfaPage = lazy(() => import('./components/auth/VerifikasiMfaPage'));
 // Pembaruan otomatis hanya untuk aplikasi desktop (Tauri)
@@ -111,8 +109,8 @@ function App() {
             </p>
             
             <div className="w-full bg-gray-50 dark:bg-gray-800/40 p-3 rounded-xl border border-gray-100 dark:border-gray-800 mb-6 text-left">
-              <span className="block text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-1">User ID Debug</span>
-              <span className="text-[11px] text-gray-500 dark:text-gray-400 font-mono break-all">{user.id}</span>
+              <span className="block text-[max(0.714rem,10.5px)] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-1">User ID Debug</span>
+              <span className="text-[max(0.786rem,10.5px)] text-gray-500 dark:text-gray-400 font-mono break-all">{user.id}</span>
             </div>
             
             <div className="flex gap-3 w-full">
@@ -294,7 +292,7 @@ function App() {
 
             <Route path="/admin/simulator" element={
               <ProtectedRoute allowedRoles={['admin']}>
-                <FinancialSimulatorPage />
+                <Navigate to="/admin/penggajian?tab=simulator" replace />
               </ProtectedRoute>
             } />
 
@@ -338,7 +336,7 @@ function App() {
             } />
             <Route path="/admin/recall" element={
               <ProtectedRoute allowedRoles={['admin']}>
-                <RecallPage />
+                <Navigate to="/admin/pengaturan?tab=sop-recall" replace />
               </ProtectedRoute>
             } />
 
@@ -368,7 +366,7 @@ function App() {
 
             <Route path="/admin/audit-log" element={
               <ProtectedRoute allowedRoles={['admin']}>
-                <AuditLogPage />
+                <Navigate to="/admin/pengguna?tab=log" replace />
               </ProtectedRoute>
             } />
 

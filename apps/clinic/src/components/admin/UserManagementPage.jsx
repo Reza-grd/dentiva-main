@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { userManagementService } from '../../services/userManagementService';
 import { useToast } from '../common/ToastNotification';
 import ConfirmDialog from '../common/ConfirmDialog';
-import { UserPlus, UserX, UserCheck, RefreshCw, KeyRound, Eye, EyeOff } from 'lucide-react';
+import { UserPlus, UserX, UserCheck, RefreshCw, KeyRound, Eye, EyeOff, Users, Shield } from 'lucide-react';
 import AturPasswordStafModal from './AturPasswordStafModal';
+import AuditLogPage from './AuditLogPage';
 import { useAuth } from '../../contexts/AuthContext';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -12,7 +14,24 @@ import { userManagementSchema } from '../../utils/validationSchemas';
 const STATUS_LABEL = { invited: 'Diundang', active: 'Aktif', suspended: 'Ditangguhkan', deactivated: 'Nonaktif' };
 const isUserActive = (u) => (u.status ? ['invited', 'active'].includes(u.status) : u.is_active !== false);
 
+const AKSES_TABS = [
+  { id: 'pengguna', label: 'Kelola Pengguna', icon: Users },
+  { id: 'log', label: 'Log Aktivitas', icon: Shield },
+];
+
 const UserManagementPage = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab = searchParams.get('tab') === 'log' ? 'log' : 'pengguna';
+  const selectTab = (tabId) => {
+    const next = new URLSearchParams(searchParams);
+    if (tabId === 'log') {
+      next.set('tab', 'log');
+    } else {
+      next.delete('tab');
+    }
+    setSearchParams(next, { replace: true });
+  };
+
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showAddModal, setShowAddModal] = useState(false);
@@ -101,10 +120,40 @@ const UserManagementPage = () => {
 
   return (
     <div className="p-4 md:p-6 space-y-6 relative max-w-7xl mx-auto">
+      <div className="border-b border-gray-200 dark:border-gray-700">
+        <nav className="flex gap-2 overflow-x-auto" aria-label="Tab Pengguna dan Akses" role="tablist">
+          {AKSES_TABS.map((t) => {
+            const Icon = t.icon;
+            const active = activeTab === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => selectTab(t.id)}
+                className={`inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 whitespace-nowrap transition-colors ${
+                  active
+                    ? 'border-[var(--color-accent)] text-[var(--color-accent)]'
+                    : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200'
+                }`}
+              >
+                <Icon size={16} />
+                {t.label}
+              </button>
+            );
+          })}
+        </nav>
+      </div>
+
+      {activeTab === 'log' ? (
+        <AuditLogPage />
+      ) : (
+        <>
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 glass-panel p-6">
         <div>
-          <h1 className="text-[22px] md:text-[26px] font-medium leading-tight text-text-primary">Manajemen Pengguna</h1>
+          <h1 className="text-[1.571rem] md:text-[1.857rem] font-medium leading-tight text-text-primary">Pengguna &amp; Akses</h1>
           <p className="text-sm text-text-muted mt-1">
             Kelola staf klinik, peran, dan akses sistem
           </p>
@@ -358,6 +407,8 @@ const UserManagementPage = () => {
             return r;
           }}
         />
+      )}
+        </>
       )}
     </div>
   );

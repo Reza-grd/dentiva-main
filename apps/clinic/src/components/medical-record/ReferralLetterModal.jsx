@@ -218,7 +218,7 @@ const ReferralLetterModal = ({ isOpen, onClose, patient, userProfile, visitId = 
                 <span className="w-40 font-semibold pt-2">Anamnesa</span>
                 <span className="font-semibold pt-2">:</span>
                 <textarea 
-                  className="flex-1 border border-gray-200 rounded p-2 focus:border-blue-500 outline-none resize-none min-h-[80px] bg-gray-50 print:border-none print:bg-transparent print:p-0 print:min-h-0"
+                  className="flex-1 border border-gray-200 rounded p-2 focus:border-blue-500 outline-none resize-none min-h-[5.714rem] bg-gray-50 print:border-none print:bg-transparent print:p-0 print:min-h-0"
                   value={formData.anamnesis}
                   onChange={e => setFormData({...formData, anamnesis: e.target.value})}
                 />
@@ -227,7 +227,7 @@ const ReferralLetterModal = ({ isOpen, onClose, patient, userProfile, visitId = 
                 <span className="w-40 font-semibold pt-2">Pemeriksaan fisik</span>
                 <span className="font-semibold pt-2">:</span>
                 <textarea 
-                  className="flex-1 border border-gray-200 rounded p-2 focus:border-blue-500 outline-none resize-none min-h-[80px] bg-gray-50 print:border-none print:bg-transparent print:p-0 print:min-h-0"
+                  className="flex-1 border border-gray-200 rounded p-2 focus:border-blue-500 outline-none resize-none min-h-[5.714rem] bg-gray-50 print:border-none print:bg-transparent print:p-0 print:min-h-0"
                   value={formData.physical_exam}
                   onChange={e => setFormData({...formData, physical_exam: e.target.value})}
                 />
@@ -236,7 +236,7 @@ const ReferralLetterModal = ({ isOpen, onClose, patient, userProfile, visitId = 
                 <span className="w-40 font-semibold pt-2">Diagnosa Sementara</span>
                 <span className="font-semibold pt-2">:</span>
                 <textarea 
-                  className="flex-1 border border-gray-200 rounded p-2 focus:border-blue-500 outline-none resize-none min-h-[80px] bg-gray-50 print:border-none print:bg-transparent print:p-0 print:min-h-0"
+                  className="flex-1 border border-gray-200 rounded p-2 focus:border-blue-500 outline-none resize-none min-h-[5.714rem] bg-gray-50 print:border-none print:bg-transparent print:p-0 print:min-h-0"
                   value={formData.diagnosis}
                   onChange={e => setFormData({...formData, diagnosis: e.target.value})}
                 />
@@ -245,7 +245,7 @@ const ReferralLetterModal = ({ isOpen, onClose, patient, userProfile, visitId = 
                 <span className="w-40 font-semibold pt-2">Therapi</span>
                 <span className="font-semibold pt-2">:</span>
                 <textarea 
-                  className="flex-1 border border-gray-200 rounded p-2 focus:border-blue-500 outline-none resize-none min-h-[80px] bg-gray-50 print:border-none print:bg-transparent print:p-0 print:min-h-0"
+                  className="flex-1 border border-gray-200 rounded p-2 focus:border-blue-500 outline-none resize-none min-h-[5.714rem] bg-gray-50 print:border-none print:bg-transparent print:p-0 print:min-h-0"
                   value={formData.therapy}
                   onChange={e => setFormData({...formData, therapy: e.target.value})}
                 />

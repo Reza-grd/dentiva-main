@@ -442,7 +442,7 @@ const PatientDetail = () => {
             <ChevronLeft className="w-5 h-5 text-gray-700 dark:text-gray-300" />
           </button>
           <div className="flex items-center gap-3">
-            <h1 className="text-[22px] md:text-[26px] font-medium leading-tight text-text-primary">Detail Pasien</h1>
+            <h1 className="text-[1.571rem] md:text-[1.857rem] font-medium leading-tight text-text-primary">Detail Pasien</h1>
           </div>
         </div>
         {(role === 'admin' || role === 'resepsionis') && (
@@ -1049,7 +1049,7 @@ const PatientDetail = () => {
                     <div key={r.id} className="p-2 bg-gray-50 dark:bg-gray-800/40 rounded-lg text-xs flex justify-between items-center border border-gray-100 dark:border-gray-800">
                       <div>
                         <span className="font-semibold uppercase text-gray-700 dark:text-gray-300">{r.request_type}</span>
-                        {r.notes && <span className="text-gray-400 ml-1 truncate max-w-[120px] inline-block font-normal">({r.notes})</span>}
+                        {r.notes && <span className="text-gray-400 ml-1 truncate max-w-[8.571rem] inline-block font-normal">({r.notes})</span>}
                       </div>
                       <span className="px-1.5 py-0.5 rounded text-xs font-semibold bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400">
                         {r.status}

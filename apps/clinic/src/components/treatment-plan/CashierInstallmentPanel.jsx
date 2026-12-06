@@ -169,7 +169,7 @@ export default function CashierInstallmentPanel({
             <h3 className="text-sm font-semibold text-gray-900 dark:text-white">
               Cicilan Pasien
             </h3>
-            <p className="text-[11px] text-gray-500 dark:text-gray-400">
+            <p className="text-[max(0.786rem,10.5px)] text-gray-500 dark:text-gray-400">
               Pilih termin untuk ditagihkan sebagai biaya tambahan pada kunjungan ini.
             </p>
           </div>
@@ -207,7 +207,7 @@ export default function CashierInstallmentPanel({
               <p className="font-semibold">
                 Pembayaran sudah tercatat lunas, namun alokasi cicilan gagal:
               </p>
-              <p className="mt-0.5 font-mono text-[11px]">{failedAllocation.error}</p>
+              <p className="mt-0.5 font-mono text-[max(0.786rem,10.5px)]">{failedAllocation.error}</p>
             </div>
           </div>
           <button
@@ -253,7 +253,7 @@ export default function CashierInstallmentPanel({
                   <span className="font-semibold text-gray-900 dark:text-white">
                     {formatRupiah(plan.total_paid_idr)} / {formatRupiah(plan.total_agreed_idr)}
                   </span>
-                  <span className="block text-[11px] font-semibold text-amber-700 dark:text-amber-400">
+                  <span className="block text-[max(0.786rem,10.5px)] font-semibold text-amber-700 dark:text-amber-400">
                     Sisa paket: {formatRupiah(sisaPaket)}
                   </span>
                 </div>
@@ -286,11 +286,11 @@ export default function CashierInstallmentPanel({
                             <span className="font-semibold text-gray-900 dark:text-white">
                               {inst.label}
                             </span>
-                            <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300">
+                            <span className="px-2 py-0.5 rounded text-[max(0.714rem,10.5px)] font-semibold bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300">
                               {INSTALLMENT_STATUS_LABELS[inst.status] || inst.status}
                             </span>
                           </div>
-                          <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">
+                          <p className="text-[max(0.786rem,10.5px)] text-gray-500 dark:text-gray-400 mt-0.5">
                             Jatuh tempo: {formatTanggal(inst.due_date)} • Tagihan: {formatRupiah(inst.amount_due_idr)} • Sisa: {formatRupiah(sisaTermin)}
                           </p>
                         </div>
@@ -342,7 +342,7 @@ export default function CashierInstallmentPanel({
                               onClick={() =>
                                 setExpandedHistoryId(expandedHistoryId === inst.id ? null : inst.id)
                               }
-                              className="px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 flex items-center gap-1"
+                              className="px-2 py-1.5 rounded-lg text-[max(0.786rem,10.5px)] font-semibold bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 flex items-center gap-1"
                             >
                               <History size={12} /> Riwayat ({history.length})
                             </button>
@@ -356,7 +356,7 @@ export default function CashierInstallmentPanel({
                           {history.map((alok) => (
                             <div
                               key={alok.id}
-                              className="flex flex-wrap items-center justify-between gap-2 p-2 rounded-lg bg-gray-50 dark:bg-gray-800/60 text-[11px]"
+                              className="flex flex-wrap items-center justify-between gap-2 p-2 rounded-lg bg-gray-50 dark:bg-gray-800/60 text-[max(0.786rem,10.5px)]"
                             >
                               <div>
                                 <span className="font-semibold text-gray-900 dark:text-white">

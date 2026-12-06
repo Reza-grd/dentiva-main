@@ -542,7 +542,7 @@ const PrescriptionEntry = ({
                 type="button"
                 onClick={handleAdd}
                 disabled={clinicalLocked || (!selectedDrug && !query.trim()) || !qty}
-                className="w-full h-[38px] px-4 bg-[var(--color-accent)] hover:bg-[var(--color-accent-hover)] text-white font-semibold rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full h-[2.714rem] px-4 bg-[var(--color-accent)] hover:bg-[var(--color-accent-hover)] text-white font-semibold rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Plus size={16} /> Tambah
               </button>
