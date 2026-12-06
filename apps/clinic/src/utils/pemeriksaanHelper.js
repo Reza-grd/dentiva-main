@@ -58,12 +58,31 @@ export const DEFAULT_INTRA_ORAL = {
   hubungan_rahang_lain: '',
 };
 
+export const KESADARAN_EWS_OPTIONS = [
+  { value: 0, label: '0 — Sadar baik / Alert', shortLabel: 'Sadar baik (0)' },
+  { value: 1, label: '1 — Berespons terhadap suara / Voice', shortLabel: 'Respons suara (1)' },
+  { value: 2, label: '2 — Hanya berespons terhadap rangsang nyeri / Pain', shortLabel: 'Respons nyeri (2)' },
+  { value: 3, label: '3 — Tidak sadar / Unresponsive', shortLabel: 'Tidak sadar (3)' },
+  { value: 4, label: '4 — Gelisah atau bingung', shortLabel: 'Gelisah/bingung (4)' },
+  { value: 5, label: '5 — Acute Confusional States', shortLabel: 'Acute Confusional States (5)' },
+];
+
+export const JENIS_DIAGNOSA_OPTIONS = [
+  { value: 'awal', label: 'Awal' },
+  { value: 'primer', label: 'Primer' },
+  { value: 'sekunder', label: 'Sekunder' },
+];
+
+const ICD10_CODE_REGEX = /^[A-Z][0-9]{2}(\.[0-9A-Z]{1,4})?$/;
+const TIME_HHMM_REGEX = /^([01]\d|2[0-3]):([0-5]\d)$/;
+
 export const DEFAULT_TANDA_VITAL = {
   sistol: '',
   diastol: '',
   nadi: '',
   pernapasan: '',
   suhu: '',
+  kesadaran: '',
 };
 
 const BULAN_ID = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
@@ -177,7 +196,7 @@ export function migrasiDrafPemeriksaan(draft) {
   // 3. Tanda Vital
   let tandaVitalForm = draft.tandaVitalForm
     ? { ...DEFAULT_TANDA_VITAL, ...draft.tandaVitalForm }
-    : (legacyGc ? { ...DEFAULT_TANDA_VITAL } : undefined);
+    : (legacyGc ? { sistol: '', diastol: '', nadi: '', pernapasan: '', suhu: '' } : undefined);
 
   if (legacyGc) {
     const bpRaw = legacyGc.tekanan_darah ?? legacyGc.blood_pressure;
@@ -189,7 +208,11 @@ export function migrasiDrafPemeriksaan(draft) {
       pernapasan: ambilJikaAda(legacyGc.pernapasan ?? legacyGc.respiration),
       suhu: ambilJikaAda(legacyGc.suhu ?? legacyGc.temperature),
     };
-    tandaVitalForm = { ...(tandaVitalForm || DEFAULT_TANDA_VITAL) };
+    const rawKesadaran = ambilJikaAda(legacyGc.kesadaran);
+    if (rawKesadaran !== '') {
+      migratedTv.kesadaran = rawKesadaran;
+    }
+    tandaVitalForm = { ...(tandaVitalForm || { sistol: '', diastol: '', nadi: '', pernapasan: '', suhu: '' }) };
     for (const [k, v] of Object.entries(migratedTv)) {
       if (!tandaVitalForm[k] && v) {
         tandaVitalForm[k] = v;
@@ -214,6 +237,7 @@ export function migrasiDrafPemeriksaan(draft) {
  * - nadi 20–250 (integer)
  * - pernapasan 4–80 (integer)
  * - suhu 30–45 (numeric(4,1))
+ * - kesadaran 0–5 (integer EWS, opsional)
  */
 export function validasiTandaVital(form = {}) {
   const errors = {};
@@ -222,8 +246,11 @@ export function validasiTandaVital(form = {}) {
   const rawNadi = ambilJikaAda(form?.nadi);
   const rawPernapasan = ambilJikaAda(form?.pernapasan);
   const rawSuhu = ambilJikaAda(form?.suhu).replace(',', '.');
+  const rawKesadaran = ambilJikaAda(form?.kesadaran);
 
-  const hasValue = Boolean(rawSistol || rawDiastol || rawNadi || rawPernapasan || rawSuhu);
+  const hasValue = Boolean(
+    rawSistol || rawDiastol || rawNadi || rawPernapasan || rawSuhu || rawKesadaran !== ''
+  );
   if (!hasValue) {
     return { valid: true, errors: {}, payload: null, hasValue: false };
   }
@@ -259,6 +286,18 @@ export function validasiTandaVital(form = {}) {
     }
   }
 
+  let kesadaran = null;
+  if (rawKesadaran !== '') {
+    const num = Number(rawKesadaran);
+    if (!Number.isFinite(num) || !Number.isInteger(num)) {
+      errors.kesadaran = 'Tingkat kesadaran harus berupa bilangan bulat 0–5';
+    } else if (num < 0 || num > 5) {
+      errors.kesadaran = 'Tingkat kesadaran harus antara 0–5 (EWS)';
+    } else {
+      kesadaran = num;
+    }
+  }
+
   // Tekanan darah wajib berpasangan
   if (Boolean(rawSistol) !== Boolean(rawDiastol)) {
     errors.tekanan_darah = 'Sistol dan Diastol harus diisi berpasangan';
@@ -270,7 +309,16 @@ export function validasiTandaVital(form = {}) {
   return {
     valid,
     errors,
-    payload: valid ? { sistol, diastol, nadi, pernapasan, suhu } : null,
+    payload: valid
+      ? {
+          sistol,
+          diastol,
+          nadi,
+          pernapasan,
+          suhu,
+          ...(kesadaran !== null ? { kesadaran } : {}),
+        }
+      : null,
     hasValue: true,
   };
 }
@@ -287,13 +335,14 @@ export function apakahTandaVitalBerubah(payload, lastRow) {
     norm(payload.diastol) !== norm(lastRow.diastol) ||
     norm(payload.nadi) !== norm(lastRow.nadi) ||
     norm(payload.pernapasan) !== norm(lastRow.pernapasan) ||
-    norm(payload.suhu) !== norm(lastRow.suhu)
+    norm(payload.suhu) !== norm(lastRow.suhu) ||
+    norm(payload.kesadaran) !== norm(lastRow.kesadaran)
   );
 }
 
 /**
  * Format baris `public.tanda_vital` menjadi ringkasan satu baris:
- * "120/80 mmHg · 78 x/mnt · 18 x/mnt · 36,6 °C — 6 Des 2026 10.15"
+ * "120/80 mmHg · 78 x/mnt · 18 x/mnt · 36,6 °C · Sadar baik (0) — 6 Des 2026 10.15"
  */
 export function formatRingkasanTandaVital(row) {
   if (!row || typeof row !== 'object') return '';
@@ -311,6 +360,11 @@ export function formatRingkasanTandaVital(row) {
     const suhuStr = Number(row.suhu).toFixed(1).replace('.', ',');
     parts.push(`${suhuStr} °C`);
   }
+  if (row.kesadaran !== null && row.kesadaran !== undefined && row.kesadaran !== '') {
+    const num = Number(row.kesadaran);
+    const opt = KESADARAN_EWS_OPTIONS.find((o) => o.value === num);
+    parts.push(opt ? opt.shortLabel : `Kesadaran (${num})`);
+  }
   if (parts.length === 0) return '';
 
   let hasil = parts.join(' · ');
@@ -323,4 +377,131 @@ export function formatRingkasanTandaVital(row) {
     }
   }
   return hasil;
+}
+
+/**
+ * Normalisasi daftar diagnosis terstruktur (`visit_diagnosa`) untuk kunjungan.
+ * Bila `rows` kosong namun kunjungan lama punya `fallbackKodeIcd10`,
+ * tampilkan sebagai 1 baris `jenis: 'primer'` agar kunjungan lama tetap terbaca.
+ */
+export function normalisasiDaftarDiagnosa(rows, fallbackKodeIcd10 = '', fallbackDiagnosa = '') {
+  if (Array.isArray(rows) && rows.length > 0) {
+    return [...rows]
+      .sort((a, b) => (a?.urutan ?? 0) - (b?.urutan ?? 0))
+      .map((r) => ({
+        ...(r.id ? { id: r.id } : {}),
+        jenis: ['awal', 'primer', 'sekunder'].includes(r?.jenis) ? r.jenis : 'primer',
+        kode_icd10: String(r?.kode_icd10 || '').trim().toUpperCase(),
+        keterangan: String(r?.keterangan || '').trim(),
+      }));
+  }
+
+  const fallbackCode = String(fallbackKodeIcd10 || '').trim().toUpperCase();
+  if (fallbackCode) {
+    return [
+      {
+        jenis: 'primer',
+        kode_icd10: fallbackCode,
+        keterangan: String(fallbackDiagnosa || '').trim(),
+      },
+    ];
+  }
+
+  return [];
+}
+
+/**
+ * Validasi daftar diagnosis kunjungan (K-4):
+ * - Jenis harus 'awal' | 'primer' | 'sekunder'
+ * - Maksimal 1 diagnosis 'primer'
+ * - Setiap baris wajib memiliki `kode_icd10` valid sesuai pola `^[A-Z][0-9]{2}(\.[0-9A-Z]{1,4})?$`
+ */
+export function validasiDaftarDiagnosa(list = []) {
+  if (!Array.isArray(list) || list.length === 0) {
+    return { valid: true, errors: [], payload: [] };
+  }
+
+  const errors = [];
+  let primerCount = 0;
+  const payload = [];
+
+  list.forEach((item, idx) => {
+    const jenis = String(item?.jenis || '').trim().toLowerCase();
+    const kode = String(item?.kode_icd10 || '').trim().toUpperCase();
+    const keterangan = String(item?.keterangan || '').trim();
+
+    if (!['awal', 'primer', 'sekunder'].includes(jenis)) {
+      errors.push(`Baris #${idx + 1}: jenis diagnosis harus Awal, Primer, atau Sekunder.`);
+    }
+    if (jenis === 'primer') {
+      primerCount += 1;
+    }
+    if (!kode || !ICD10_CODE_REGEX.test(kode)) {
+      errors.push(`Baris #${idx + 1}: kode ICD-10 tidak valid (contoh: K02.1).`);
+    }
+
+    payload.push({
+      jenis,
+      kode_icd10: kode,
+      keterangan: keterangan || null,
+    });
+  });
+
+  if (primerCount > 1) {
+    errors.push('Diagnosis Primer maksimal 1 per kunjungan.');
+  }
+
+  const valid = errors.length === 0;
+  return {
+    valid,
+    errors,
+    payload: valid ? payload : null,
+  };
+}
+
+/**
+ * Validasi jam mulai dan selesai tindakan (K-6).
+ * Keduanya opsional; bila keduanya diisi, `selesai >= mulai`.
+ */
+export function validasiWaktuTindakan(mulaiJam, selesaiJam) {
+  const mulai = ambilJikaAda(mulaiJam);
+  const selesai = ambilJikaAda(selesaiJam);
+
+  if (mulai && !TIME_HHMM_REGEX.test(mulai)) {
+    return { valid: false, error: 'Format jam mulai tidak valid (HH:mm)' };
+  }
+  if (selesai && !TIME_HHMM_REGEX.test(selesai)) {
+    return { valid: false, error: 'Format jam selesai tidak valid (HH:mm)' };
+  }
+  if (mulai && selesai && selesai < mulai) {
+    return { valid: false, error: 'Jam selesai harus sama atau setelah jam mulai' };
+  }
+  return { valid: true, error: null };
+}
+
+/**
+ * Gabungkan `tanggal_kunjungan` (YYYY-MM-DD) dan jam (`HH:mm`) menjadi ISO timestamptz WIB (`+07:00`).
+ */
+export function gabungTanggalJamWIB(tanggalKunjungan, jam) {
+  const tgl = ambilJikaAda(tanggalKunjungan).slice(0, 10);
+  const jm = ambilJikaAda(jam).slice(0, 5);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(tgl) || !TIME_HHMM_REGEX.test(jm)) {
+    return null;
+  }
+  return `${tgl}T${jm}:00+07:00`;
+}
+
+/**
+ * Ekstrak jam `HH:mm` dalam WIB (`UTC+7`) dari string ISO timestamptz atau `HH:mm`.
+ */
+export function ekstrakJamWIB(isoString) {
+  if (!isoString) return '';
+  const str = String(isoString).trim();
+  if (TIME_HHMM_REGEX.test(str)) return str;
+  const d = new Date(str);
+  if (Number.isNaN(d.getTime())) return '';
+  const wib = new Date(d.getTime() + 7 * 60 * 60 * 1000);
+  const hh = String(wib.getUTCHours()).padStart(2, '0');
+  const mm = String(wib.getUTCMinutes()).padStart(2, '0');
+  return `${hh}:${mm}`;
 }

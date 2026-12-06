@@ -48,7 +48,7 @@ async function decryptVisitsList(list) {
 }
 
 export const visitService = {
-  // Get all visits — lengkap dengan dokter, pasien, dan payment status
+  // Get all visits — lengkap dengan dokter, pasien, tindakan, dan payment status
   async getAllVisits({ page = 1, limit = 20 } = {}) {
     try {
       const offset = (page - 1) * limit;
@@ -57,7 +57,13 @@ export const visitService = {
         .select(`
           *,
           patient:patients(id, nama_lengkap, no_rm, no_wa),
-          dokter:users!dokter_id(id, full_name)
+          dokter:users!dokter_id(id, full_name),
+          visit_treatments(
+            id, treatment_id, tooth_number, quantity, harga_satuan, subtotal, notes,
+            petugas_id, mulai_pada, selesai_pada, alat_medis,
+            treatment:treatments(id, nama_treatment, kategori, kode_treatment),
+            petugas:users!petugas_id(id, full_name)
+          )
         `, { count: 'exact' })
         .order('tanggal_kunjungan', { ascending: false })
         .range(offset, offset + limit - 1);
@@ -81,7 +87,13 @@ export const visitService = {
           *,
           patient:patients(id, nama_lengkap, no_rm, no_wa),
           dokter:users!dokter_id(id, full_name),
-          payments(id, invoice_number, total_bayar, status_pembayaran, metode_pembayaran, tanggal_pembayaran)
+          payments(id, invoice_number, total_bayar, status_pembayaran, metode_pembayaran, tanggal_pembayaran),
+          visit_treatments(
+            id, treatment_id, tooth_number, quantity, harga_satuan, subtotal, notes,
+            petugas_id, mulai_pada, selesai_pada, alat_medis,
+            treatment:treatments(id, nama_treatment, kategori, kode_treatment),
+            petugas:users!petugas_id(id, full_name)
+          )
         `, { count: 'exact' })
         .order('tanggal_kunjungan', { ascending: false });
 
@@ -186,17 +198,36 @@ export const visitService = {
 
       if (visitError) throw visitError;
 
-      const [treatmentsRes, paymentsRes] = await Promise.all([
+      const [treatmentsRes, paymentsRes, diagnosaRes] = await Promise.all([
         supabase
           .from('visit_treatments')
-          .select(`*, treatment:treatments(id, nama_treatment, kategori, kode_treatment)`)
+          .select(`
+            id, visit_id, treatment_id, tooth_number, quantity, harga_satuan, subtotal, notes,
+            petugas_id, mulai_pada, selesai_pada, alat_medis,
+            treatment:treatments(id, nama_treatment, kategori, kode_treatment),
+            petugas:users!petugas_id(id, full_name)
+          `)
           .eq('visit_id', visitId),
         supabase
           .from('payments')
           .select('*')
           .eq('visit_id', visitId)
           .maybeSingle(),
+        this.getVisitDiagnosa(visitId),
       ]);
+
+      let treatmentsData = treatmentsRes.data || [];
+      if (treatmentsRes.error) {
+        const fallbackVt = await supabase
+          .from('visit_treatments')
+          .select(`
+            id, visit_id, treatment_id, tooth_number, quantity, harga_satuan, subtotal, notes,
+            petugas_id, mulai_pada, selesai_pada, alat_medis,
+            treatment:treatments(id, nama_treatment, kategori, kode_treatment)
+          `)
+          .eq('visit_id', visitId);
+        treatmentsData = fallbackVt.data || [];
+      }
 
       const [decryptedVisit] = await decryptVisitsList([visit]);
 
@@ -204,7 +235,8 @@ export const visitService = {
         success: true,
         data: {
           ...decryptedVisit,
-          treatments: treatmentsRes.data || [],
+          treatments: treatmentsData,
+          diagnosa_list: diagnosaRes?.success ? (diagnosaRes.data || []) : [],
           payment: paymentsRes.data || null,
         }
       };
@@ -357,7 +389,63 @@ export const visitService = {
   },
 
   // ─────────────────────────────────────────────────────────────────────
+  // K-4: Diagnosis Awal / Primer / Sekunder (public.visit_diagnosa)
+  // ─────────────────────────────────────────────────────────────────────
+  async getVisitDiagnosa(visitId) {
+    try {
+      const { data, error } = await supabase
+        .from('visit_diagnosa')
+        .select('id, visit_id, jenis, kode_icd10, keterangan, urutan')
+        .eq('visit_id', visitId)
+        .order('urutan', { ascending: true });
+      if (error) {
+        const msg = String(error.message || '');
+        if (
+          error.code === '42501' ||
+          error.status === 403 ||
+          /permission denied|row-level security|not authorized|rls/i.test(msg)
+        ) {
+          return { success: true, data: [], restricted: true };
+        }
+        throw error;
+      }
+      return { success: true, data: data || [], restricted: false };
+    } catch (error) {
+      const msg = String(error?.message || '');
+      if (
+        error?.code === '42501' ||
+        error?.status === 403 ||
+        /permission denied|row-level security|not authorized|rls/i.test(msg)
+      ) {
+        return { success: true, data: [], restricted: true };
+      }
+      console.error('Error fetching visit diagnosa:', error);
+      return { success: false, error: msg, data: [] };
+    }
+  },
+
+  async simpanDiagnosaKunjungan(visitId, daftar = []) {
+    try {
+      const pDaftar = (daftar || []).map((d) => ({
+        jenis: d.jenis,
+        kode_icd10: String(d.kode_icd10 || '').trim().toUpperCase(),
+        keterangan: d.keterangan ? String(d.keterangan).trim() : null,
+      }));
+      const { data, error } = await supabase.rpc('simpan_diagnosa_kunjungan', {
+        p_visit_id: visitId,
+        p_daftar: pDaftar,
+      });
+      if (error) throw error;
+      return { success: true, data };
+    } catch (error) {
+      console.error('Error saving visit diagnosa:', error);
+      return { success: false, error: error.message };
+    }
+  },
+
+  // ─────────────────────────────────────────────────────────────────────
   // BUG-M1 FIX: replaceVisitTreatments — atomik delete-then-insert via RPC
+  // K-6: ikut kirim petugas_id, mulai_pada, selesai_pada, alat_medis
   // ─────────────────────────────────────────────────────────────────────
   async replaceVisitTreatments(visitId, treatmentsArray) {
     try {
@@ -368,6 +456,10 @@ export const visitService = {
         harga_satuan: parseFloat(t.harga_satuan) || 0,
         subtotal: parseFloat(t.subtotal) || 0,
         notes: t.notes || null,
+        petugas_id: t.petugas_id || null,
+        mulai_pada: t.mulai_pada || null,
+        selesai_pada: t.selesai_pada || null,
+        alat_medis: t.alat_medis ? String(t.alat_medis).trim() : null,
       }));
 
       const { error } = await supabase.rpc('replace_visit_treatments', {
@@ -439,6 +531,23 @@ export const visitService = {
     } catch (error) {
       console.error('Error fetching doctors:', error);
       return { success: false, error: error.message };
+    }
+  },
+
+  // Get active clinic staff (for petugas tindakan dropdown & mapping)
+  async getClinicStaff() {
+    try {
+      const { data, error } = await supabase
+        .from('users')
+        .select('id, full_name, role')
+        .eq('is_active', true)
+        .order('full_name');
+
+      if (error) throw error;
+      return { success: true, data: data || [] };
+    } catch (error) {
+      console.error('Error fetching clinic staff:', error);
+      return { success: false, error: error.message, data: [] };
     }
   },
 

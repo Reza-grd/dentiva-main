@@ -3,6 +3,35 @@ import { encryptionService } from './encryptionService.js';
 import logger from '../utils/logger.js';
 import { sanitizeSearchTerm } from '../utils/stringUtils.js';
 
+const K1_OPTIONAL_FIELDS = [
+  'nama_ibu_kandung',
+  'rt',
+  'rw',
+  'kode_pos',
+  'negara',
+  'kode_provinsi',
+  'kode_kabupaten',
+  'kode_kecamatan',
+  'kode_desa',
+];
+
+function normalisasiKolomK1(data) {
+  if (!data || typeof data !== 'object') return data;
+  const out = { ...data };
+  for (const field of K1_OPTIONAL_FIELDS) {
+    if (Object.prototype.hasOwnProperty.call(out, field)) {
+      const val = out[field];
+      if (typeof val === 'string') {
+        const trimmed = val.trim();
+        out[field] = trimmed === '' ? null : trimmed;
+      } else if (val === undefined) {
+        delete out[field];
+      }
+    }
+  }
+  return out;
+}
+
 async function decryptPatientList(list) {
   if (!list || list.length === 0) return list;
   const isArray = Array.isArray(list);
@@ -427,14 +456,14 @@ export const patientService = {
         patientData.nik || '',
         patientData.nik_ibu || ''
       ]);
-      const encryptedData = {
+      const encryptedData = normalisasiKolomK1({
         ...patientData,
         nama_lengkap: encrypted[0],
         no_wa: encrypted[1],
         alamat: encrypted[2],
         nik: encrypted[3],
         nik_ibu: encrypted[4]
-      };
+      });
       const { data, error } = await supabase
         .from('patients')
         .insert([{ ...encryptedData, registered_by: authData.user?.id }])
@@ -449,7 +478,7 @@ export const patientService = {
 
   async updatePatient(id, patientData) {
     try {
-      const encryptedData = { ...patientData };
+      const encryptedData = normalisasiKolomK1({ ...patientData });
       const fieldsToEncrypt = ['nama_lengkap', 'no_wa', 'alamat', 'nik', 'nik_ibu'];
       const payloads = [];
       const indices = [];
@@ -719,7 +748,7 @@ export const patientService = {
     try {
       const { data, error } = await supabase
         .from('tanda_vital')
-        .select('id, patient_id, visit_id, sistol, diastol, nadi, pernapasan, suhu, diukur_pada, diukur_oleh')
+        .select('id, patient_id, visit_id, sistol, diastol, nadi, pernapasan, suhu, kesadaran, diukur_pada, diukur_oleh')
         .eq('patient_id', patientId)
         .order('diukur_pada', { ascending: false })
         .limit(limit);
@@ -760,12 +789,13 @@ export const patientService = {
         nadi: payload.nadi ?? null,
         pernapasan: payload.pernapasan ?? null,
         suhu: payload.suhu ?? null,
+        kesadaran: payload.kesadaran ?? null,
         diukur_pada: payload.diukur_pada || new Date().toISOString(),
       };
       const { data, error } = await supabase
         .from('tanda_vital')
         .insert([dbData])
-        .select('id, patient_id, visit_id, sistol, diastol, nadi, pernapasan, suhu, diukur_pada, diukur_oleh')
+        .select('id, patient_id, visit_id, sistol, diastol, nadi, pernapasan, suhu, kesadaran, diukur_pada, diukur_oleh')
         .single();
       if (error) throw error;
       return { success: true, data };
