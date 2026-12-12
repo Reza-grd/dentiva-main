@@ -9,7 +9,8 @@
  *   4. Permintaan ganti email diteruskan ke Auth ATAS NAMA PENGGUNA (PUT /auth/v1/user). Auth mengirim
  *      tautan konfirmasi ke email LAMA dan email BARU (secure email change); email baru berlaku setelah
  *      kedua tautan diklik. public.users.email disamakan saat login berikutnya (record_login).
- * Password tidak pernah dicatat. Batas percobaan password mengikuti pembatas Auth (rate limit token).
+ * Password tidak pernah dicatat. Batas percobaan password mengikuti pembatas Auth dan kunci akun bertingkat.
+ * Pemeriksaan password memakai service role agar tidak terhalang CAPTCHA login (Turnstile).
  */
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.8"
 
@@ -73,10 +74,13 @@ Deno.serve(async (req) => {
   const { data: profil } = await admin.from("users").select("id, status").eq("id", user.id).maybeSingle()
   if (!profil || !["active", "invited"].includes(profil.status)) return json(req, 403, { error: "Akun tidak aktif." })
 
-  // Verifikasi password saat ini lewat Auth.
+  // Verifikasi password saat ini lewat Auth. Memakai kunci service role karena CAPTCHA login
+  // (Turnstile) hanya dilewati untuk permintaan service role; dengan kunci anon pemeriksaan ini
+  // selalu ditolak "captcha_failed" → "Password saat ini salah". Kunci akun bertingkat
+  // (hook_password_verification_attempt) tetap berlaku untuk percobaan ini.
   const cek = await fetch(`${url}/auth/v1/token?grant_type=password`, {
     method: "POST",
-    headers: { apikey: anonKey, "Content-Type": "application/json" },
+    headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, "Content-Type": "application/json" },
     body: JSON.stringify({ email: user.email, password }),
   })
   if (cek.status === 429) return json(req, 429, { error: "Terlalu banyak percobaan. Coba lagi beberapa menit lagi." })
