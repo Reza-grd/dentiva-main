@@ -411,7 +411,7 @@ export default function BeforeAfterComparator({ patientId, media = [], onClose }
                 </div>
                 {/* Garis pemisah */}
                 <div
-                  className="absolute top-0 bottom-0 w-0.5 bg-white shadow pointer-events-none"
+                  className="tetap-putih absolute top-0 bottom-0 w-0.5 bg-white shadow pointer-events-none"
                   style={{ left: `${splitPct}%` }}
                 >
                   <div className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white text-gray-900 shadow-lg flex items-center justify-center text-xs font-bold">

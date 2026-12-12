@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Activity, Download, RefreshCw, BarChart3 } from 'lucide-react';
 import LoadingSpinner from '../common/LoadingSpinner';
 import StatCard from '../ui/StatCard';
+import { gerakGrafik } from '../../utils/gerak';
 import EmptyState from '../ui/EmptyState';
 import { costingService } from '../../services/costingService';
 import { formatLocalISO, getTodayLocal, formatRupiah } from '../../utils/dateUtils';
@@ -284,7 +285,7 @@ const ProfitabilityReport = ({ initialStartDate, initialEndDate } = {}) => {
                           fontSize: '12px',
                         }}
                       />
-                      <Bar dataKey="margin" radius={[0, 4, 4, 0]}>
+                      <Bar {...gerakGrafik()} dataKey="margin" radius={[0, 4, 4, 0]}>
                         {chartData.map((entry, index) => (
                           <Cell
                             key={`cell-${entry.name}-${index}`}

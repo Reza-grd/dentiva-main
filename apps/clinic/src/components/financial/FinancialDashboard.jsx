@@ -7,6 +7,7 @@ import { parseDateLocal, formatLocalISO, getTodayLocal } from '../../utils/dateU
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { BarChart3, Download, RefreshCw, Receipt } from 'lucide-react';
 import StatCard from '../ui/StatCard';
+import { gerakGrafik } from '../../utils/gerak';
 import EmptyState from '../ui/EmptyState';
 import TreatmentPlanReceivablesCard from '../treatment-plan/TreatmentPlanReceivablesCard';
 import AdminLabCostsTable from '../lab/AdminLabCostsTable';
@@ -201,7 +202,7 @@ const FinancialDashboard = () => {
                   <XAxis dataKey="date" tick={{ fontSize: 12 }} stroke="var(--color-muted)" tickLine={false} axisLine={false} minTickGap={24} />
                   <YAxis tick={{ fontSize: 12 }} stroke="var(--color-muted)" tickLine={false} axisLine={false} tickFormatter={ringkas} width={52} />
                   <Tooltip formatter={(v) => [formatCurrency(v), 'Pendapatan']} contentStyle={tooltipGaya} />
-                  <Area type="monotone" dataKey="revenue" stroke="var(--color-accent)" strokeWidth={2} fill="url(#isiPendapatan)" dot={false} activeDot={{ r: 4 }} />
+                  <Area {...gerakGrafik()} type="monotone" dataKey="revenue" stroke="var(--color-accent)" strokeWidth={2} fill="url(#isiPendapatan)" dot={false} activeDot={{ r: 4 }} />
                 </AreaChart>
               </ResponsiveContainer>
             ) : (

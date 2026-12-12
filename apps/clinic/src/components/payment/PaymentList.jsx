@@ -368,7 +368,7 @@ const PaymentList = () => {
 
         {/* Pagination UI */}
         {!loading && totalCount > 0 && (
-          <div className="mt-6 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-gray-100 dark:border-gray-800 pt-6">
+          <div className="kaki-tabel mt-6 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-gray-100 dark:border-gray-800 pt-6">
             <div className="text-sm font-medium text-gray-500 dark:text-gray-400">
               Menampilkan <span className="text-gray-900 dark:text-white font-semibold">{(page - 1) * pageSize + 1}</span> - <span className="text-gray-900 dark:text-white font-semibold">{Math.min(page * pageSize, totalCount)}</span> dari <span className="text-gray-900 dark:text-white font-semibold">{totalCount}</span> pembayaran
             </div>

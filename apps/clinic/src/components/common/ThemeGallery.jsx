@@ -4,7 +4,7 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { THEME_PALETTES } from '../../config/themePalettes';
 
 const ThemeGallery = ({ onSelect, compact = false }) => {
-  const { colorTheme, setColorTheme } = useTheme();
+  const { colorTheme, setColorTheme, uiHalus, setUiHalus } = useTheme();
 
   const handleSelect = (paletteId) => {
     setColorTheme(paletteId);
@@ -23,6 +23,22 @@ const ThemeGallery = ({ onSelect, compact = false }) => {
           </p>
         </div>
       )}
+
+      <button
+        type="button"
+        role="switch"
+        aria-checked={uiHalus}
+        onClick={() => setUiHalus(!uiHalus)}
+        className="flex w-full items-center justify-between gap-3 rounded-2xl border border-border bg-card p-3 text-left"
+      >
+        <span>
+          <span className="block text-sm font-semibold text-text-primary">Tampilan baru</span>
+          <span className="block text-xs text-text-muted">Susunan sama, warna dan gerak lebih halus</span>
+        </span>
+        <span className={`relative h-5 w-9 flex-none rounded-full transition-colors ${uiHalus ? 'bg-[var(--color-accent)]' : 'bg-gray-300 dark:bg-gray-600'}`}>
+          <span className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${uiHalus ? 'translate-x-4' : ''}`} />
+        </span>
+      </button>
 
       <div className={`grid ${compact ? 'grid-cols-1 gap-2' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4'}`}>
         {palettes.map((palette) => {

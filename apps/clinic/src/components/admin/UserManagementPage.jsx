@@ -120,7 +120,7 @@ const UserManagementPage = () => {
 
   return (
     <div className="p-4 md:p-6 space-y-6 relative max-w-7xl mx-auto">
-      <div className="border-b border-gray-200 dark:border-gray-700">
+      <div className="bilah-tab border-b border-gray-200 dark:border-gray-700">
         <nav className="flex gap-2 overflow-x-auto" aria-label="Tab Pengguna dan Akses" role="tablist">
           {AKSES_TABS.map((t) => {
             const Icon = t.icon;

@@ -1,11 +1,13 @@
 import React from 'react';
 import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
+import AngkaNaik from './AngkaNaik';
 
 /**
  * Kartu angka standar: label kecil, angka besar berlebar seragam, keterangan/tren opsional.
  * Tanpa lingkaran ikon atau ikon samar di latar. Warna hanya untuk makna (tone).
  *
  *   tone: 'netral' | 'baik' | 'waspada' | 'bahaya' — mewarnai angka & tren, bukan kartu.
+ *   naik: angka naik halus saat pertama tampil (khusus dashboard, bukan kasir).
  *   trend: angka persen (+/-) → panah naik/turun; trendLabel: "dari bulan lalu".
  */
 const NADA = {
@@ -15,7 +17,7 @@ const NADA = {
   bahaya: 'text-red-700 dark:text-red-400',
 };
 
-export default function StatCard({ label, value, hint, tone = 'netral', trend, trendLabel = 'dari bulan lalu', loading, onClick, className = '' }) {
+export default function StatCard({ label, value, hint, tone = 'netral', trend, trendLabel = 'dari bulan lalu', loading, naik = false, onClick, className = '' }) {
   const Tag = onClick ? 'button' : 'div';
   return (
     <Tag
@@ -31,7 +33,7 @@ export default function StatCard({ label, value, hint, tone = 'netral', trend, t
       ) : (
         <>
           <span className="text-xs font-medium text-text-muted">{label}</span>
-          <span className={`mt-1 truncate text-[22px] font-semibold leading-tight tabular-nums ${NADA[tone] || NADA.netral}`}>{value}</span>
+          <span className={`mt-1 truncate text-[22px] font-semibold leading-tight tabular-nums ${NADA[tone] || NADA.netral}`}>{naik ? <AngkaNaik nilai={value} /> : value}</span>
           {trend !== undefined && trend !== null && (
             <span className={`mt-1.5 inline-flex items-center gap-1 text-xs font-medium ${trend >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-700 dark:text-red-400'}`}>
               {trend >= 0 ? <ArrowUpRight size={13} /> : <ArrowDownRight size={13} />}

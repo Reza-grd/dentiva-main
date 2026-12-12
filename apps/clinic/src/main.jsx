@@ -17,6 +17,7 @@ import {
 import './styles/theme.css';
 import './styles/index.css';
 import './styles/animations.css';
+import './styles/ui-halus.css';
 
 export { SENSITIVE_KEYS, sanitizePII, beforeSend, buildSentryOptions };
 

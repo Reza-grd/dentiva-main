@@ -476,7 +476,7 @@ const PatientDetail = () => {
       )}
 
       {role === 'dokter' && (
-        <div className="flex items-center gap-2 border-b border-gray-200 dark:border-gray-800 pb-2">
+        <div className="bilah-tab flex items-center gap-2 border-b border-gray-200 dark:border-gray-800 pb-2">
           <button
             type="button"
             onClick={() => setActiveTab('profil')}

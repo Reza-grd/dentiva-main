@@ -23,6 +23,7 @@ import DueInstallmentsWidget from '../treatment-plan/DueInstallmentsWidget';
 import LabAlertsWidget from '../lab/LabAlertsWidget';
 import CashierClosingModal from '../payment/CashierClosingModal';
 import StandarStat from '../ui/StatCard';
+import { gerakGrafik } from '../../utils/gerak';
 import { namaPanggilan } from '../../utils/stringUtils';
 
 // ─── Status Badge ─────────────────────────────────────────────────────────────
@@ -45,7 +46,7 @@ const StatusBadge = ({ status }) => {
 // Kartu angka memakai komponen standar (tanpa lingkaran ikon / ikon samar). Warna lama → nada makna.
 const nadaDari = (c = '') => (/emerald|green/.test(c) ? 'baik' : /amber|orange|yellow/.test(c) ? 'waspada' : /red|rose/.test(c) ? 'bahaya' : 'netral');
 const StatCard = ({ label, value, valueColor, loading, subtitle, trend, trendLabel }) => (
-  <StandarStat label={label} value={value} hint={subtitle} tone={nadaDari(valueColor)} loading={loading} trend={trend} trendLabel={trendLabel} />
+  <StandarStat naik label={label} value={value} hint={subtitle} tone={nadaDari(valueColor)} loading={loading} trend={trend} trendLabel={trendLabel} />
 );
 
 export function buildReceptionistLast7DaysSeries(visits = [], baseDate = new Date()) {
@@ -432,7 +433,7 @@ const ReceptionistDashboard = () => {
                   <CardContent>
                   <ResponsiveContainer width="100%" height={70}>
                     <BarChart data={weekData} margin={{ top: 0, right: 0, left: -30, bottom: 0 }}>
-                      <Bar dataKey="kunjungan" fill="var(--color-accent)" radius={[4, 4, 0, 0]} maxBarSize={24} />
+                      <Bar {...gerakGrafik()} dataKey="kunjungan" fill="var(--color-accent)" radius={[4, 4, 0, 0]} maxBarSize={24} />
                       <XAxis dataKey="day" tick={{ fill: '#9ca3af', fontSize: 10, fontFamily: 'Onest, sans-serif' }} tickLine={false} axisLine={false} />
                       <YAxis hide allowDecimals={false} />
                       <Tooltip

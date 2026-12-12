@@ -6,6 +6,7 @@ import { Download, BarChart3, Users, Lock, Stethoscope } from 'lucide-react';
 import { AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import LoadingSpinner from '../common/LoadingSpinner';
 import StatCard from '../ui/StatCard';
+import { gerakGrafik } from '../../utils/gerak';
 import EmptyState from '../ui/EmptyState';
 import { financialService } from '../../services/financialService';
 import { treatmentService } from '../../services/treatmentService';
@@ -316,8 +317,8 @@ const ReportsPage = () => {
                 <XAxis dataKey="monthName" tick={{ fontSize: 12 }} stroke="var(--color-muted)" tickLine={false} axisLine={false} tickFormatter={(m) => String(m || '').slice(0, 3)} />
                 <YAxis tick={{ fontSize: 12 }} stroke="var(--color-muted)" tickLine={false} axisLine={false} tickFormatter={ringkas} width={52} />
                 <Tooltip formatter={(v, n) => [formatCurrency(v), n]} contentStyle={tooltipGaya} cursor={{ fill: 'var(--color-bg)' }} />
-                <Bar dataKey="totalRevenue" name="Pendapatan" fill="var(--color-accent)" radius={[3, 3, 0, 0]} maxBarSize={18} />
-                <Bar dataKey="totalExpenses" name="Pengeluaran" fill="var(--color-muted)" fillOpacity={0.4} radius={[3, 3, 0, 0]} maxBarSize={18} />
+                <Bar {...gerakGrafik()} dataKey="totalRevenue" name="Pendapatan" fill="var(--color-accent)" radius={[3, 3, 0, 0]} maxBarSize={18} />
+                <Bar {...gerakGrafik()} dataKey="totalExpenses" name="Pengeluaran" fill="var(--color-muted)" fillOpacity={0.4} radius={[3, 3, 0, 0]} maxBarSize={18} />
               </BarChart>
             </ResponsiveContainer>
           ) : (
@@ -370,7 +371,7 @@ const ReportsPage = () => {
               <XAxis dataKey="month" tick={{ fontSize: 12 }} stroke="var(--color-muted)" tickLine={false} axisLine={false} />
               <YAxis tick={{ fontSize: 12 }} stroke="var(--color-muted)" tickLine={false} axisLine={false} allowDecimals={false} width={36} />
               <Tooltip formatter={(v) => [`${v} kunjungan`, 'Kunjungan']} contentStyle={tooltipGaya} />
-              <Area type="monotone" dataKey="patients" stroke="var(--color-accent)" strokeWidth={2} fill="url(#isiKunjungan)" dot={false} activeDot={{ r: 4 }} />
+              <Area {...gerakGrafik()} type="monotone" dataKey="patients" stroke="var(--color-accent)" strokeWidth={2} fill="url(#isiKunjungan)" dot={false} activeDot={{ r: 4 }} />
             </AreaChart>
           </ResponsiveContainer>
         ) : (

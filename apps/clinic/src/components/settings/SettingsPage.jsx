@@ -478,7 +478,7 @@ const SettingsPage = () => {
 
         {/* Content */}
         <div className="lg:col-span-3">
-          <div className="glass-panel p-6 sm:p-8 rounded-2xl">
+          <div className="isi-tab glass-panel p-6 sm:p-8 rounded-2xl">
             {/* Appearance Tab */}
             {activeTab === 'appearance' && (
               <ThemeGallery />

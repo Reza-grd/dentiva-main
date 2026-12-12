@@ -45,11 +45,11 @@ export default function KartuLangganan() {
   return (
     <section
       aria-label="Langganan Dentiva"
-      className={`flex flex-col gap-4 rounded-2xl border p-4 sm:flex-row sm:items-center sm:p-5 ${peringatan
+      className={`${peringatan ? '' : 'kartu-paket '}flex flex-col gap-4 rounded-2xl border p-4 sm:flex-row sm:items-center sm:p-5 ${peringatan
         ? 'border-amber-500/30 bg-amber-500/10'
         : 'border-accent-primary/20 bg-gradient-to-r from-accent-primary/10 via-accent-primary/5 to-transparent'}`}
     >
-      <div className={`flex h-11 w-11 flex-none items-center justify-center rounded-xl ${peringatan ? 'bg-amber-500/20 text-amber-700 dark:text-amber-400' : 'bg-accent-primary/15 text-accent-primary'}`}>
+      <div className={`kartu-paket__ikon flex h-11 w-11 flex-none items-center justify-center rounded-xl ${peringatan ? 'bg-amber-500/20 text-amber-700 dark:text-amber-400' : 'bg-accent-primary/15 text-accent-primary'}`}>
         <Crown size={22} />
       </div>
       <div className="min-w-0 flex-1">

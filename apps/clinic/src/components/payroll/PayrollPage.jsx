@@ -48,7 +48,7 @@ export default function PayrollPage({ initialTab = 'hitung' }) {
 
   return (
     <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-6">
-      <div className="border-b border-gray-200 dark:border-gray-700">
+      <div className="bilah-tab border-b border-gray-200 dark:border-gray-700">
         <nav className="flex gap-2 overflow-x-auto" aria-label="Tab Penggajian" role="tablist">
           {TABS.map((t) => {
             const Icon = t.icon;

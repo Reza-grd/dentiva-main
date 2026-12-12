@@ -136,7 +136,7 @@ const LoginPage = () => {
 
         {/* Logo */}
         <div className="flex items-center gap-3.5 mb-12 [@media(max-height:760px)]:mb-8 relative z-10">
-          <div className="w-12 h-12 rounded-xl bg-white p-2 flex items-center justify-center overflow-hidden">
+          <div className="tetap-putih w-12 h-12 rounded-xl bg-white p-2 flex items-center justify-center overflow-hidden">
             <img src="/dentiva-logo.svg" alt="Dentiva Logo" className="w-full h-full object-contain" />
           </div>
           <div>
@@ -179,7 +179,7 @@ const LoginPage = () => {
       <div className="flex-1 flex flex-col justify-center items-center px-6 sm:px-8 py-10 overflow-y-auto bg-background transition-colors duration-300">
         {/* Mobile logo */}
         <div className="lg:hidden mb-8 text-center">
-          <div className="w-12 h-12 rounded-xl bg-white p-2 flex items-center justify-center mx-auto mb-3 overflow-hidden border border-border">
+          <div className="tetap-putih w-12 h-12 rounded-xl bg-white p-2 flex items-center justify-center mx-auto mb-3 overflow-hidden border border-border">
             <img src="/dentiva-logo.svg" alt="Dentiva Logo" className="w-full h-full object-contain" />
           </div>
           <div className="text-2xl font-semibold text-accent-primary">

@@ -6,6 +6,7 @@ import { useToast } from '../../components/common/ToastNotification';
 import { getGreeting, formatDateFull, formatDoctorName, formatLocalISO } from '../../utils/dateUtils';
 import PageTransition from '../common/PageTransition';
 import StandarStat from '../ui/StatCard';
+import { gerakGrafik } from '../../utils/gerak';
 import { Calendar, Users, FileText, Clock, CheckCircle, ArrowRight, Stethoscope, RefreshCw, Activity, TrendingUp } from 'lucide-react';
 import {
   BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip, CartesianGrid,
@@ -32,7 +33,7 @@ const StatusBadge = ({ status }) => {
 // Kartu angka memakai komponen standar (tanpa lingkaran ikon / ikon samar). Warna lama → nada makna.
 const nadaDari = (c = '') => (/emerald|green/.test(c) ? 'baik' : /amber|orange|yellow/.test(c) ? 'waspada' : /red|rose/.test(c) ? 'bahaya' : 'netral');
 const StatCard = ({ label, value, valueColor, loading, subtitle, trend, trendLabel }) => (
-  <StandarStat label={label} value={value} hint={subtitle} tone={nadaDari(valueColor)} loading={loading} trend={trend} trendLabel={trendLabel} />
+  <StandarStat naik label={label} value={value} hint={subtitle} tone={nadaDari(valueColor)} loading={loading} trend={trend} trendLabel={trendLabel} />
 );
 
 export function buildLast7DaysSeries(visits = [], baseDate = new Date()) {
@@ -303,7 +304,7 @@ const DoctorDashboard = () => {
               ) : (
                 <ResponsiveContainer width="100%" height={60}>
                   <BarChart data={sparkData} margin={{ top: 0, right: 0, left: -30, bottom: 0 }}>
-                    <Bar dataKey="pasien" fill="var(--color-accent)" radius={[3, 3, 0, 0]} maxBarSize={16} />
+                    <Bar {...gerakGrafik()} dataKey="pasien" fill="var(--color-accent)" radius={[3, 3, 0, 0]} maxBarSize={16} />
                     <XAxis hide dataKey="label" />
                     <YAxis hide allowDecimals={false} />
                     <Tooltip

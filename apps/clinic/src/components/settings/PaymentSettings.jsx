@@ -90,7 +90,7 @@ export default function PaymentSettings() {
         </div>
 
         <div className="flex flex-col sm:flex-row gap-5 items-start">
-          <div className="w-48 h-48 rounded-xl border border-dashed border-gray-300 dark:border-gray-700 flex items-center justify-center bg-white overflow-hidden">
+          <div className="tetap-putih w-48 h-48 rounded-xl border border-dashed border-gray-300 dark:border-gray-700 flex items-center justify-center bg-white overflow-hidden">
             {configured && url ? (
               <img src={url} alt="QRIS klinik" className="w-full h-full object-contain p-2" />
             ) : (

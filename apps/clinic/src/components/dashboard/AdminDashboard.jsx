@@ -20,6 +20,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import StandarStat from '../ui/StatCard';
 import EmptyState from '../ui/EmptyState';
 import { namaPanggilan } from '../../utils/stringUtils';
+import { gerakGrafik } from '../../utils/gerak';
 import KartuLangganan from '../billing/KartuLangganan';
 
 // ─── Custom Tooltip ──────────────────────────────────────────────────────────
@@ -49,7 +50,7 @@ const CustomTooltip = ({ active, payload, label, isCurrency }) => {
 // Kartu angka memakai komponen standar (tanpa lingkaran ikon / ikon samar). Warna lama → nada makna.
 const nadaDari = (c = '') => (/emerald|green/.test(c) ? 'baik' : /amber|orange|yellow/.test(c) ? 'waspada' : /red|rose/.test(c) ? 'bahaya' : 'netral');
 const KpiCard = ({ label, value, valueColor, loading, subtitle, trend, trendLabel }) => (
-  <StandarStat label={label} value={value} hint={subtitle} tone={nadaDari(valueColor)} loading={loading} trend={trend} trendLabel={trendLabel} />
+  <StandarStat naik label={label} value={value} hint={subtitle} tone={nadaDari(valueColor)} loading={loading} trend={trend} trendLabel={trendLabel} />
 );
 
 // ─── Chart Card wrapper ──────────────────────────────────────────────────────
@@ -269,8 +270,8 @@ const AdminDashboard = () => {
                       <AreaChart data={dailyVisits} margin={{ top: 4, right: 8, left: -22, bottom: 0 }}>
                         <defs>
                           <linearGradient id="gradVisit" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor="var(--color-accent, #06b6d4)" stopOpacity={0.25} />
-                            <stop offset="95%" stopColor="var(--color-accent, #06b6d4)" stopOpacity={0} />
+                            <stop offset="5%" stopColor="var(--grafik-1, var(--color-accent))" stopOpacity={0.25} />
+                            <stop offset="95%" stopColor="var(--grafik-1, var(--color-accent))" stopOpacity={0} />
                           </linearGradient>
                         </defs>
                         <CartesianGrid strokeDasharray="3 3" stroke="#f0f4f8" />
@@ -278,14 +279,15 @@ const AdminDashboard = () => {
                         <YAxis tick={{ fontSize: 10, fontFamily: 'Onest, sans-serif' }} allowDecimals={false} tickLine={false} axisLine={false} />
                         <Tooltip content={<CustomTooltip />} />
                         <Area
+                          {...gerakGrafik()}
                           type="monotone"
                           dataKey="kunjungan"
                           name="Kunjungan"
-                          stroke="var(--color-accent, #06b6d4)"
+                          stroke="var(--grafik-1, var(--color-accent))"
                           fill="url(#gradVisit)"
                           strokeWidth={2.5}
                           dot={false}
-                          activeDot={{ r: 4, fill: 'var(--color-accent, #06b6d4)' }}
+                          activeDot={{ r: 4, fill: 'var(--grafik-1, var(--color-accent))' }}
                         />
                       </AreaChart>
                     </ResponsiveContainer>
@@ -310,9 +312,9 @@ const AdminDashboard = () => {
                         />
                         <Tooltip content={<CustomTooltip isCurrency />} />
                         <Legend wrapperStyle={{ fontSize: 11, fontFamily: 'Onest, sans-serif', paddingTop: 8 }} />
-                        <Bar dataKey="revenue" name="Pendapatan" fill="#059669" radius={[4, 4, 0, 0]} maxBarSize={28} />
-                        <Bar dataKey="expense" name="Pengeluaran" fill="#dc2626" radius={[4, 4, 0, 0]} maxBarSize={28} />
-                        <Bar dataKey="netIncome" name="Laba Bersih" fill="var(--color-accent)" radius={[4, 4, 0, 0]} maxBarSize={28} />
+                        <Bar {...gerakGrafik()} dataKey="revenue" name="Pendapatan" fill="var(--grafik-1, #059669)" radius={[4, 4, 0, 0]} maxBarSize={28} />
+                        <Bar {...gerakGrafik()} dataKey="expense" name="Pengeluaran" fill="var(--grafik-2, #dc2626)" radius={[4, 4, 0, 0]} maxBarSize={28} />
+                        <Bar {...gerakGrafik()} dataKey="netIncome" name="Laba Bersih" fill="var(--grafik-3, var(--color-accent))" radius={[4, 4, 0, 0]} maxBarSize={28} />
                       </BarChart>
                     </ResponsiveContainer>
                     )}
@@ -344,12 +346,12 @@ const AdminDashboard = () => {
                               </div>
                               <span className="text-sm font-semibold text-gray-700 ml-3 flex-shrink-0">{t.jumlah}x</span>
                             </div>
-                            <div className="w-full bg-gray-100 rounded-full h-2 ml-6">
+                            <div className="batang-tindakan w-full bg-gray-100 rounded-full h-2 ml-6">
                               <div
                                 className="h-2 rounded-full transition-all duration-700"
                                 style={{
                                   width: `${(t.jumlah / maxTreatment) * 100}%`,
-                                  background: ['#6366f1','#06b6d4','#10b981','#f59e0b','#f87171'][i] || '#6366f1',
+                                  background: `var(--grafik-1, ${['#6366f1','#06b6d4','#10b981','#f59e0b','#f87171'][i] || '#6366f1'})`,
                                 }}
                               />
                             </div>
