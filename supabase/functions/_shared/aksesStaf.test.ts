@@ -9,8 +9,8 @@ Deno.test("cekPassword: minimal 8, huruf + angka, maks 72", () => {
   assertEquals(cekPassword("rahasia123"), null);
 });
 
-Deno.test("status klinik: kelola staf hanya trial/active; langganan juga suspended", () => {
+Deno.test("status klinik: kelola staf hanya trial/active; langganan juga suspended & pending", () => {
   for (const s of ["trial", "active"]) { assert(klinikAktif(s)); assert(klinikBolehBerlangganan(s)); }
-  assert(!klinikAktif("suspended")); assert(klinikBolehBerlangganan("suspended"));
-  for (const s of ["closed", "pending", null, undefined]) { assert(!klinikAktif(s)); assert(!klinikBolehBerlangganan(s)); }
+  for (const s of ["suspended", "pending"]) { assert(!klinikAktif(s)); assert(klinikBolehBerlangganan(s)); }
+  for (const s of ["closed", null, undefined]) { assert(!klinikAktif(s)); assert(!klinikBolehBerlangganan(s)); }
 });

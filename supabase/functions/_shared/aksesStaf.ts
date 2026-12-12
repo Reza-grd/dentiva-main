@@ -21,6 +21,11 @@ export function cekPassword(pw: string): string | null {
 /** Klinik yang boleh mengelola staf: hanya trial/active (bukan pending, suspended, closed). */
 export const klinikAktif = (status: string | null | undefined) => status === "trial" || status === "active";
 
-/** Klinik yang boleh membeli/memperpanjang langganan: semua kecuali closed/pending (suspended justru perlu bayar). */
+/**
+ * Klinik yang boleh membeli/memperpanjang langganan: semua kecuali closed.
+ * - pending: klinik baru mendaftar; membayar = langsung aktif (keputusan pemilik 15 Nov 2026,
+ *   migrasi 20261115190000_checkout_midtrans.sql). Tanpa ini halaman daftar → bayar selalu ditolak.
+ * - suspended: justru perlu membayar untuk aktif kembali.
+ */
 export const klinikBolehBerlangganan = (status: string | null | undefined) =>
-  status === "trial" || status === "active" || status === "suspended";
+  status === "trial" || status === "active" || status === "suspended" || status === "pending";
