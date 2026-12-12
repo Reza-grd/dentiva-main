@@ -266,7 +266,7 @@ const ReceptionistDashboard = () => {
                 ))}
               </div>
             ) : todayVisits.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-14 text-gray-400 dark:text-gray-500 gap-3">
+              <div className="keadaan-kosong flex flex-col items-center justify-center py-14 text-gray-400 dark:text-gray-500 gap-3">
                 <Calendar size={44} className="opacity-30" />
                 <p className="text-sm font-medium">Belum ada antrean hari ini</p>
                 <Button onClick={() => navigate('/pasien/daftar')} className="mt-1">

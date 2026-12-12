@@ -185,7 +185,7 @@ const MedicalRecordList = () => {
         {loading ? (
           <LoadingSpinner />
         ) : filteredRecords.length === 0 ? (
-          <div className="text-center py-12">
+          <div className="keadaan-kosong text-center py-12">
             <FileText size={48} className="mx-auto text-gray-400 mb-4" />
             <p className="text-gray-600">Tidak ada rekam medis yang ditemukan</p>
           </div>

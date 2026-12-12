@@ -788,7 +788,7 @@ const PaymentForm = () => {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-full min-h-[400px]">
-        <LoadingSpinner />
+        <LoadingSpinner bentuk="halaman" />
       </div>
     );
   }

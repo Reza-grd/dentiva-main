@@ -240,7 +240,7 @@ const ReportsPage = () => {
     : 'border-border bg-card text-text-muted'}`;
 
   if (loading) {
-    return <LoadingSpinner fullScreen />;
+    return <LoadingSpinner fullScreen bentuk="halaman" />;
   }
 
   return (

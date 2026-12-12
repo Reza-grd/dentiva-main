@@ -18,6 +18,9 @@ import ThemeGallery from '../components/common/ThemeGallery';
 import AngkaNaik from '../components/ui/AngkaNaik';
 import { UI_HALUS_BAWAAN } from '../config/tampilan';
 import { gerakGrafik } from '../utils/gerak';
+import { pasangKeluarJendela } from '../utils/keluarJendela';
+import Memuat from '../components/ui/Memuat';
+import LoadingSpinner from '../components/common/LoadingSpinner';
 
 const akar = document.documentElement;
 const pasang = async () => { await act(async () => { render(<ThemeProvider><ThemeGallery /></ThemeProvider>); }); };
@@ -70,5 +73,48 @@ describe('gerak', () => {
     akar.classList.add('ui-halus');
     const { container } = render(<AngkaNaik nilai={nilai} />);
     expect(container.textContent).toBe(nilai ?? '');
+  });
+});
+
+describe('tanda muat', () => {
+  it('tampilan lama merender markup lama apa adanya', () => {
+    const { container } = render(<><Memuat bentuk="tabel"><p>Memuat…</p></Memuat><LoadingSpinner /></>);
+    expect(container.firstChild.outerHTML).toBe('<p>Memuat…</p>');
+    expect(container.querySelector('.kerangka-muat')).toBeNull();
+    expect(screen.getByText('Memuat...')).toBeInTheDocument();
+  });
+
+  it('tampilan halus memakai kerangka, kecuali lingkaran kecil di tombol dan layar pembuka', () => {
+    akar.className = 'ui-halus';
+    const { container } = render(<><Memuat bentuk="tabel"><p>lama</p></Memuat><LoadingSpinner bentuk="kartu" /><LoadingSpinner size="sm" /><LoadingSpinner fullScreen message="Membuka" /></>);
+    expect(screen.queryByText('lama')).toBeNull();
+    expect(container.querySelectorAll('.kerangka-muat')).toHaveLength(2);
+    expect(screen.getAllByRole('status')).toHaveLength(2);
+    expect(screen.getByText('Membuka')).toBeInTheDocument();
+  });
+});
+
+describe('pudar keluar jendela', () => {
+  const jendela = (kelas = 'fixed inset-0') => { const d = document.createElement('div'); d.className = kelas; d.setAttribute('role', 'dialog'); document.body.appendChild(d); return d; };
+  const tunggu = (ms = 0) => new Promise((ok) => { setTimeout(ok, ms); });
+  let lepas; let asli;
+  beforeEach(() => { asli = Element.prototype.animate; Element.prototype.animate = vi.fn(() => ({})); lepas = pasangKeluarJendela(); });
+  afterEach(() => { lepas(); if (asli) Element.prototype.animate = asli; else delete Element.prototype.animate; });
+
+  it('menahan jendela sebentar tanpa bisa diklik atau dibaca, lalu membuangnya', async () => {
+    akar.className = 'ui-halus';
+    const d = jendela(); d.remove(); await tunggu();
+    expect(d.isConnected).toBe(true);
+    expect(d.getAttribute('aria-hidden')).toBe('true');
+    expect(d.inert).toBe(true);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await tunggu(420);
+    expect(d.isConnected).toBe(false);
+  });
+
+  it('tidak menyentuh tampilan lama dan elemen lain', async () => {
+    const a = jendela(); a.remove(); await tunggu(); expect(a.isConnected).toBe(false);
+    akar.className = 'ui-halus';
+    const b = jendela('card'); b.remove(); await tunggu(); expect(b.isConnected).toBe(false);
   });
 });

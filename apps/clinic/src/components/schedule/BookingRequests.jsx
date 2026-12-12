@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import Memuat from '../ui/Memuat';
 import { useNavigate } from 'react-router-dom';
 import { Check, X, MessageCircle, UserPlus, RefreshCw } from 'lucide-react';
 import { Card, CardContent, Button, Badge } from '@dentiva/ui';
@@ -107,7 +108,7 @@ export default function BookingRequests() {
       </div>
 
       {loading ? (
-        <p className="text-sm text-gray-500">Memuat…</p>
+        <Memuat bentuk="kartu"><p className="text-sm text-gray-500">Memuat…</p></Memuat>
       ) : rows.length === 0 ? (
         <Card><CardContent className="p-8 text-center text-sm text-gray-500">Tidak ada permintaan booking.</CardContent></Card>
       ) : (

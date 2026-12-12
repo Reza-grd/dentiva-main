@@ -196,7 +196,7 @@ const ProfitabilityReport = ({ initialStartDate, initialEndDate } = {}) => {
 
       {loading ? (
         <div className="py-16">
-          <LoadingSpinner />
+          <LoadingSpinner bentuk="isi" />
         </div>
       ) : error ? (
         <div

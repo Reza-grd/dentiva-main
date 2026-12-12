@@ -276,9 +276,9 @@ const DoctorSchedulePage = () => {
 
       {/* Content */}
       {loading ? (
-        <LoadingSpinner />
+        <LoadingSpinner bentuk="kartu" />
       ) : Object.keys(grouped).length === 0 ? (
-        <div className="text-center py-20 text-gray-400">
+        <div className="keadaan-kosong text-center py-20 text-gray-400">
           <Clock size={48} className="mx-auto mb-3 opacity-30" />
           <p className="text-lg font-medium">Belum ada jadwal</p>
           <p className="text-sm mt-1">Klik “Tambah Jadwal” untuk mulai mengatur jadwal praktek.</p>

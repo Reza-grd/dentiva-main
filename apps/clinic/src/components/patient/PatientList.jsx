@@ -106,7 +106,7 @@ const PatientList = () => {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-full min-h-[400px]">
-        <LoadingSpinner />
+        <LoadingSpinner bentuk="halaman" />
       </div>
     );
   }
@@ -211,7 +211,7 @@ const PatientList = () => {
 
         {/* Patient List */}
         {patients.length === 0 ? (
-          <div className="text-center py-16">
+          <div className="keadaan-kosong text-center py-16">
             <Users className="w-16 h-16 text-gray-300 dark:text-gray-700 mx-auto mb-4" />
             <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
               {searchTerm || filterGender !== 'all' || filterStatus !== 'all' 

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Memuat from '../ui/Memuat';
 import { useNavigate } from 'react-router-dom';
 import {
   Receipt, Plus, ScanLine, Pencil, Trash2, Sparkles, AlertTriangle, Image as ImageIcon, X, Loader2,
@@ -259,11 +260,11 @@ export default function ExpensesPage() {
       <Card>
         <CardContent className="p-0 overflow-x-auto">
           {loading ? (
-            <p className="p-6 text-sm text-gray-500">Memuat…</p>
+            <Memuat bentuk="tabel"><p className="p-6 text-sm text-gray-500">Memuat…</p></Memuat>
           ) : loadError ? (
             <p className="p-6 text-sm text-red-600">Gagal memuat: {loadError}</p>
           ) : rows.length === 0 ? (
-            <div className="p-10 text-center space-y-2">
+            <div className="keadaan-kosong p-10 text-center space-y-2">
               <Receipt className="mx-auto text-gray-300" size={36} />
               <p className="text-sm text-gray-500">Belum ada pengeluaran di periode ini.</p>
             </div>

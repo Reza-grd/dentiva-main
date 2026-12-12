@@ -1274,7 +1274,7 @@ const MedicalRecordForm = () => {
     </div>
   );
 
-  if (loading) return <div className="py-20 flex justify-center"><LoadingSpinner /></div>;
+  if (loading) return <div className="py-20 flex justify-center"><LoadingSpinner bentuk="halaman" /></div>;
 
   return (
     <div className="max-w-6xl mx-auto space-y-6">
@@ -2272,7 +2272,7 @@ const MedicalRecordForm = () => {
               </div>
               <div className="p-6">
                 {visits.length === 0 ? (
-                  <div className="text-center py-10 bg-gray-50/50 dark:bg-gray-800/30 rounded-xl border border-dashed border-gray-200 dark:border-gray-700">
+                  <div className="keadaan-kosong text-center py-10 bg-gray-50/50 dark:bg-gray-800/30 rounded-xl border border-dashed border-gray-200 dark:border-gray-700">
                     <Calendar className="w-12 h-12 mx-auto text-gray-300 dark:text-gray-600 mb-3"/>
                     <p className="text-gray-500 dark:text-gray-400 font-medium">Belum ada catatan kunjungan</p>
                   </div>

@@ -215,7 +215,7 @@ const DoctorDashboard = () => {
                       ))}
                     </div>
                   ) : todayVisits.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center py-16 text-gray-400 gap-3">
+                    <div className="keadaan-kosong flex flex-col items-center justify-center py-16 text-gray-400 gap-3">
                       <Calendar size={48} className="opacity-30" />
                       <p className="text-sm font-medium">Tidak ada jadwal untuk hari ini</p>
                       <button

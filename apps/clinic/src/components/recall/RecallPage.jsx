@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import Memuat from '../ui/Memuat';
 import { AlertTriangle, MessageCircle, Search, CalendarCheck, CheckCircle2, XCircle, Pencil, Settings } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { Card, CardContent, Button, Badge, Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@dentiva/ui';
@@ -171,7 +172,7 @@ export default function RecallPage() {
             </div>
           </div>
 
-          {memuat ? <p className="p-6 text-sm text-gray-500">Memuat…</p>
+          {memuat ? <Memuat bentuk="tabel"><p className="p-6 text-sm text-gray-500">Memuat…</p></Memuat>
             : galat ? <p className="p-6 text-sm text-red-600">Gagal memuat: {galat}</p>
             : tampil.length === 0 ? <p className="p-10 text-center text-sm text-gray-500">{rows.length ? 'Tidak ada yang cocok dengan pencarian.' : 'Tidak ada recall di kelompok ini.'}</p>
             : (

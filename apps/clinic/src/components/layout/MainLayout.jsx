@@ -37,7 +37,7 @@ const MainLayout = ({ children }) => {
         >
           <div className="max-w-[1400px] mx-auto w-full">
             <AnnouncementBanner />
-            <Suspense fallback={<LoadingSpinner />}>
+            <Suspense fallback={<LoadingSpinner bentuk="halaman" />}>
               <PageTransition key={location.pathname}>
                 {children ?? <Outlet />}
               </PageTransition>

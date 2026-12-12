@@ -53,6 +53,7 @@ const ConfirmDialog = ({
   return (
     <div
       onClick={onClose}
+      className="fixed inset-0 jendela-tanya"
       style={{
         position: 'fixed',
         inset: 0,
@@ -69,6 +70,7 @@ const ConfirmDialog = ({
     >
       <div
         onClick={e => e.stopPropagation()}
+        className="jendela-tanya__kotak"
         style={{
           background: 'white',
           borderRadius: 20,
@@ -84,6 +86,7 @@ const ConfirmDialog = ({
         <button
           onClick={onClose}
           aria-label="Tutup dialog"
+          className="jendela-tanya__tutup"
           style={{
             position: 'absolute',
             top: 16,
@@ -112,6 +115,7 @@ const ConfirmDialog = ({
         {/* Icon */}
         <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 20 }}>
           <div
+            className={`jendela-tanya__ikon jendela-tanya--${type}`}
             style={{
               width: 72,
               height: 72,
@@ -158,6 +162,7 @@ const ConfirmDialog = ({
         <div style={{ display: 'flex', gap: 12 }}>
           <button
             onClick={onClose}
+            className="jendela-tanya__batal"
             style={{
               flex: 1,
               padding: '12px 0',
@@ -184,6 +189,7 @@ const ConfirmDialog = ({
 
           <button
             onClick={handleConfirm}
+            className={`jendela-tanya__ya jendela-tanya--${type}`}
             style={{
               flex: 1,
               padding: '12px 0',

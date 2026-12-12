@@ -230,7 +230,7 @@ export default function ClinicalAudit5RmPage({
 
         {adminLoading ? (
           <div className="py-16">
-            <LoadingSpinner />
+            <LoadingSpinner bentuk="isi" />
           </div>
         ) : adminError ? (
           <div
@@ -390,7 +390,7 @@ export default function ClinicalAudit5RmPage({
 
       {pjLoading ? (
         <div className="py-16">
-          <LoadingSpinner />
+          <LoadingSpinner bentuk="isi" />
         </div>
       ) : pjError ? (
         <div

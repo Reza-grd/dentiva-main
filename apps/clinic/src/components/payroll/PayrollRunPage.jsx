@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import Memuat from '../ui/Memuat';
 import {
   Calculator,
   CheckCircle2,
@@ -369,10 +370,8 @@ export default function PayrollRunPage() {
       {/* Konten Utama */}
       {loading ? (
         <Card>
-          <CardContent className="p-8 flex items-center justify-center text-gray-500 dark:text-gray-400 gap-2">
-            <Loader2 size={18} className="animate-spin" />
-            Memuat periode penggajian...
-          </CardContent>
+          <CardContent className="p-8 flex items-center justify-center text-gray-500 dark:text-gray-400 gap-2"><Memuat bentuk="baris"><Loader2 size={18} className="animate-spin" />
+            Memuat periode penggajian...</Memuat></CardContent>
         </Card>
       ) : loadError ? (
         <Card>
@@ -385,7 +384,7 @@ export default function PayrollRunPage() {
         </Card>
       ) : !run ? (
         <Card>
-          <CardContent className="p-10 text-center space-y-3">
+          <CardContent className="keadaan-kosong p-10 text-center space-y-3">
             <FileText size={36} className="mx-auto text-gray-400" />
             <h3 className="text-base font-semibold text-gray-900 dark:text-white">
               Belum ada perhitungan untuk {formatPeriodeBulan(month)}
@@ -659,9 +658,9 @@ export default function PayrollRunPage() {
 
             <div className="p-6 overflow-auto space-y-4">
               {loadingDetails ? (
-                <div className="py-8 flex items-center justify-center gap-2 text-gray-500">
+                <Memuat bentuk="baris"><div className="py-8 flex items-center justify-center gap-2 text-gray-500">
                   <Loader2 size={18} className="animate-spin" /> Memuat rincian fee...
-                </div>
+                </div></Memuat>
               ) : details.length === 0 ? (
                 <div className="py-8 text-center text-sm text-gray-500 dark:text-gray-400">
                   Tidak ada rincian tindakan untuk staf ini pada periode terpilih.

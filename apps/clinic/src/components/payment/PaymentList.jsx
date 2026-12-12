@@ -303,7 +303,7 @@ const PaymentList = () => {
             <button type="button" onClick={loadPayments} className="shrink-0 rounded-lg border border-red-300 px-3 py-1 font-medium hover:bg-red-100">Coba lagi</button>
           </div>
         ) : filteredPayments.length === 0 ? (
-          <div className="text-center py-16">
+          <div className="keadaan-kosong text-center py-16">
             <DollarSign size={48} className="mx-auto text-gray-300 dark:text-gray-700 mb-4" />
             <p className="text-gray-600 dark:text-gray-400 font-medium">Tidak ada pembayaran yang ditemukan</p>
           </div>

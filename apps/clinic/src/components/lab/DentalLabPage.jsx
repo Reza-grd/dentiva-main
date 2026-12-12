@@ -241,10 +241,10 @@ export default function DentalLabPage() {
       {/* Daftar Order */}
       {loading ? (
         <div className="glass-panel p-10 flex justify-center">
-          <LoadingSpinner />
+          <LoadingSpinner bentuk="kartu" />
         </div>
       ) : filteredOrders.length === 0 ? (
-        <div className="glass-panel p-10 text-center space-y-2">
+        <div className="keadaan-kosong glass-panel p-10 text-center space-y-2">
           <FlaskConical className="mx-auto text-gray-300 dark:text-gray-600" size={40} />
           <h3 className="text-sm font-semibold text-gray-800 dark:text-gray-200">
             Tidak ada order lab pada filter ini

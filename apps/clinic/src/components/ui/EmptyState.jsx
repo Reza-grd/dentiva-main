@@ -8,7 +8,7 @@ import React from 'react';
  */
 export default function EmptyState({ icon: Icon, title, description, action, compact = false, className = '' }) {
   return (
-    <div className={`flex flex-col items-center justify-center text-center ${compact ? 'py-6' : 'py-10'} ${className}`}>
+    <div className={`keadaan-kosong flex flex-col items-center justify-center text-center ${compact ? 'py-6' : 'py-10'} ${className}`}>
       {Icon && (
         <span className="mb-3 grid h-10 w-10 place-items-center rounded-xl border border-border text-text-muted">
           <Icon size={18} />

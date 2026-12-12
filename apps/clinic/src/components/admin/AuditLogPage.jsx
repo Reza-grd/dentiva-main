@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import Memuat from '../ui/Memuat';
 import { supabase } from '../../services/supabase';
 import { Shield, Clock, User, AlertTriangle, Info, AlertOctagon, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
 
@@ -155,12 +156,12 @@ const AuditLogPage = () => {
       {/* Table */}
       <div className="glass-panel overflow-hidden">
         {loading ? (
-          <div className="flex justify-center items-center py-20 text-text-muted">
+          <Memuat bentuk="tabel"><div className="flex justify-center items-center py-20 text-text-muted">
             <RefreshCw size={24} className="animate-spin mr-2" />
             Memuat log...
-          </div>
+          </div></Memuat>
         ) : logs.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20 text-text-muted gap-2">
+          <div className="keadaan-kosong flex flex-col items-center justify-center py-20 text-text-muted gap-2">
             <Shield size={40} className="opacity-30" />
             <p className="text-sm">Tidak ada log yang sesuai filter</p>
           </div>

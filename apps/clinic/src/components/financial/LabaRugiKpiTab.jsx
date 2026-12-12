@@ -333,7 +333,7 @@ export default function LabaRugiKpiTab({ initialStartDate, initialEndDate } = {}
 
       {loading ? (
         <div className="py-16 flex justify-center">
-          <LoadingSpinner />
+          <LoadingSpinner bentuk="isi" />
         </div>
       ) : pnl && (
         <>

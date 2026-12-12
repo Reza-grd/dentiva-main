@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import Memuat from '../ui/Memuat';
 import { useSearchParams } from 'react-router-dom';
 import { userManagementService } from '../../services/userManagementService';
 import { useToast } from '../common/ToastNotification';
@@ -190,7 +191,7 @@ const UserManagementPage = () => {
             <tbody className="divide-y divide-border">
               {loading ? (
                 <tr>
-                  <td colSpan="4" className="p-8 text-center text-text-muted">Memuat data...</td>
+                  <td colSpan="4" className="p-8 text-center text-text-muted"><Memuat bentuk="baris">Memuat data...</Memuat></td>
                 </tr>
               ) : users.length === 0 ? (
                 <tr>

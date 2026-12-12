@@ -172,7 +172,7 @@ const FinancialDashboard = () => {
       </div>
 
       {loading ? (
-        <LoadingSpinner />
+        <LoadingSpinner bentuk="isi" />
       ) : (
         <>
           {/* Ringkasan angka */}

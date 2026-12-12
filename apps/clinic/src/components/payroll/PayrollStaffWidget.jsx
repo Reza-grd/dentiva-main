@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import Memuat from '../ui/Memuat';
 import {
   Wallet,
   FileText,
@@ -98,10 +99,8 @@ export default function PayrollStaffWidget() {
   if (loading) {
     return (
       <Card>
-        <CardContent className="p-6 flex items-center justify-center gap-2 text-sm text-gray-500 dark:text-gray-400">
-          <Loader2 size={16} className="animate-spin" />
-          Memuat estimasi fee &amp; slip gaji...
-        </CardContent>
+        <CardContent className="p-6 flex items-center justify-center gap-2 text-sm text-gray-500 dark:text-gray-400"><Memuat bentuk="baris"><Loader2 size={16} className="animate-spin" />
+          Memuat estimasi fee &amp; slip gaji...</Memuat></CardContent>
       </Card>
     );
   }

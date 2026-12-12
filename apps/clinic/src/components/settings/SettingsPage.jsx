@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import Memuat from '../ui/Memuat';
 import { Link } from 'react-router-dom';
 import { CreditCard, User, Lock, Database, Save, Check, MessageSquare, Send, Shield, Loader, MapPin, Building, Activity, Palette, BellRing, ArrowRight, FileCheck2, FlaskConical } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
@@ -822,9 +823,9 @@ const SettingsPage = () => {
                 </div>
 
                 {loadingAudit ? (
-                  <div className="flex items-center justify-center py-12">
+                  <Memuat bentuk="tabel"><div className="flex items-center justify-center py-12">
                     <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--color-accent)]"></div>
-                  </div>
+                  </div></Memuat>
                 ) : auditLogs.length === 0 ? (
                   <div className="text-center py-12 border-2 border-dashed border-gray-100 dark:border-gray-800 rounded-xl">
                     <p className="text-sm text-gray-400 font-medium">Belum ada catatan log audit yang tersedia</p>
@@ -890,10 +891,10 @@ const SettingsPage = () => {
                 </h2>
 
                 {loadingSS ? (
-                  <div className="flex flex-col items-center justify-center py-12">
+                  <Memuat bentuk="baris"><div className="flex flex-col items-center justify-center py-12">
                     <Loader className="animate-spin text-blue-500 mb-3" size={32} />
                     <p className="text-sm text-gray-500 dark:text-gray-400">Memuat data SATUSEHAT...</p>
-                  </div>
+                  </div></Memuat>
                 ) : (
                   <div className="space-y-6">
                     {/* Organization Section */}

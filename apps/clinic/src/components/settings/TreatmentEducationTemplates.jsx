@@ -122,7 +122,7 @@ const TreatmentEducationTemplates = () => {
     }
   };
 
-  if (loading) return <LoadingSpinner />;
+  if (loading) return <LoadingSpinner bentuk="kartu" />;
 
   return (
     <div className="space-y-6">

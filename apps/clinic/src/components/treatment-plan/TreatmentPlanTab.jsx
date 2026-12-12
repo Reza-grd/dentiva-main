@@ -58,7 +58,7 @@ export default function TreatmentPlanTab({ patientId, renderTimeline = null }) {
   if (loading) {
     return (
       <div className="glass-panel p-8 flex justify-center">
-        <LoadingSpinner />
+        <LoadingSpinner bentuk="kartu" />
       </div>
     );
   }

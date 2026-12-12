@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import Memuat from '../ui/Memuat';
 import {
   Users,
   UserPlus,
@@ -516,10 +517,8 @@ export default function StaffCompensationSettings() {
       {/* Daftar Staf */}
       {loading ? (
         <Card>
-          <CardContent className="p-8 flex items-center justify-center text-gray-500 dark:text-gray-400 gap-2">
-            <Loader2 size={18} className="animate-spin" />
-            Memuat data kompensasi staf...
-          </CardContent>
+          <CardContent className="p-8 flex items-center justify-center text-gray-500 dark:text-gray-400 gap-2"><Memuat bentuk="baris"><Loader2 size={18} className="animate-spin" />
+            Memuat data kompensasi staf...</Memuat></CardContent>
         </Card>
       ) : loadError ? (
         <Card>

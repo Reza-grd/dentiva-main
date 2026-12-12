@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import Memuat from '../ui/Memuat';
 import { MessageCircle, Phone, Search, Sparkles, Save, RotateCcw, Check } from 'lucide-react';
 import { Card, CardContent, Button, Badge } from '@dentiva/ui';
 import { useAuth } from '../../contexts/AuthContext';
@@ -176,7 +177,7 @@ export default function RecallPasienLama() {
           </div>
 
           {loading ? (
-            <p className="p-6 text-sm text-gray-500">Memuat…</p>
+            <Memuat bentuk="tabel"><p className="p-6 text-sm text-gray-500">Memuat…</p></Memuat>
           ) : loadError ? (
             <p className="p-6 text-sm text-red-600">Gagal memuat: {loadError}</p>
           ) : visible.length === 0 ? (

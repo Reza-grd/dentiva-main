@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { THEME_PALETTES, DEFAULT_PALETTE } from '../config/themePalettes';
 import { UI_HALUS_BAWAAN } from '../config/tampilan';
+import { pasangKeluarJendela } from '../utils/keluarJendela';
 import { supabase } from '../services/supabase';
 
 // Terang/gelap disimpan PER AKUN (komputer klinik sering dipakai bergantian).
@@ -79,6 +80,7 @@ export const ThemeProvider = ({ children }) => {
 
   useEffect(() => {
     document.documentElement.classList.toggle('ui-halus', uiHalus);
+    return uiHalus ? pasangKeluarJendela() : undefined;
   }, [uiHalus]);
 
   useEffect(() => {

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import Memuat from '../ui/Memuat';
 import { Routes, Route, useNavigate } from 'react-router-dom';
 import { financialService } from '../../services/financialService';
 import { dashboardService } from '../../services/dashboardService';
@@ -65,9 +66,9 @@ const ChartCard = ({ title, subtitle, children, loading, action }) => (
     </CardHeader>
     <CardContent className="flex-1 pb-4">
       {loading ? (
-        <div className="h-52 flex items-center justify-center">
+        <Memuat bentuk="grafik"><div className="h-52 flex items-center justify-center">
           <div className="w-7 h-7 border-[3px] border-blue-500 border-t-transparent rounded-full animate-spin" />
-        </div>
+        </div></Memuat>
       ) : children}
     </CardContent>
   </Card>
@@ -331,7 +332,7 @@ const AdminDashboard = () => {
                     loading={loadingTreatments}
                   >
                     {popularTreatments.length === 0 ? (
-                      <div className="h-48 flex flex-col items-center justify-center text-gray-400 gap-2">
+                      <div className="keadaan-kosong h-48 flex flex-col items-center justify-center text-gray-400 gap-2">
                         <BarChart2 size={36} className="opacity-30" />
                         <p className="text-sm">Belum ada data treatment</p>
                       </div>
@@ -368,7 +369,7 @@ const AdminDashboard = () => {
                     loading={loadingRecent}
                   >
                     {recentVisits.length === 0 ? (
-                      <div className="h-48 flex flex-col items-center justify-center text-gray-400 gap-2">
+                      <div className="keadaan-kosong h-48 flex flex-col items-center justify-center text-gray-400 gap-2">
                         <Clock size={36} className="opacity-30" />
                         <p className="text-sm">Belum ada kunjungan hari ini</p>
                       </div>

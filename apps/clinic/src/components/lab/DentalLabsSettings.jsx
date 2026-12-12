@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import Memuat from '../ui/Memuat';
 import { FlaskConical, Plus, Edit3, Power, Save, X, Phone, Clock, MapPin } from 'lucide-react';
 import { dentalLabService, isValidLabPhone } from '../../services/dentalLabService';
 import { useAuth } from '../../contexts/AuthContext';
@@ -276,7 +277,7 @@ export default function DentalLabsSettings() {
       )}
 
       {loading ? (
-        <p className="text-xs text-gray-500 dark:text-gray-400 py-4">Memuat daftar laboratorium...</p>
+        <Memuat bentuk="kartu"><p className="text-xs text-gray-500 dark:text-gray-400 py-4">Memuat daftar laboratorium...</p></Memuat>
       ) : labs.length === 0 ? (
         <div className="text-center py-8 border-2 border-dashed border-gray-200 dark:border-gray-800 rounded-2xl text-xs text-gray-500 dark:text-gray-400">
           Belum ada mitra laboratorium gigi. Klik &ldquo;Tambah Lab&rdquo; untuk menambahkan.

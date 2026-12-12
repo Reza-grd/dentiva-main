@@ -9,6 +9,8 @@
  * Aturan menulis di sini:
  * - Awali selektor dengan :where(.ui-halus) supaya bobotnya sama dengan satu kelas Tailwind. Dengan begitu
  *   varian hover:, focus:, dark:, dan penanda galat (border-red-500) milik halaman tetap menang.
+ * - Tulis daftar kelas satu per satu, jangan `:is(.a, .b)` atau `[class~="x"]` untuk daftar panjang: peramban tidak bisa
+ *   mengindeksnya sehingga setiap elemen diperiksa (pindah halaman terukur lebih lambat).
  * - Pakai properti `translate`/`scale`, bukan `transform`, agar tidak merusak elemen yang digeser Tailwind.
  * - Latar yang HARUS putih di mode gelap (kode QR, logo) diberi kelas "tetap-putih".
  * - Hanya untuk layar: cetakan invoice & rekam medis tidak ikut berubah.
@@ -54,10 +56,7 @@
   :where(.ui-halus) :where(button, a, input, select, textarea, [tabindex]):focus-visible { outline: 2px solid var(--aks-teks); outline-offset: 2px; }
 
   /* ── Kartu: satu garis, satu bayangan ── */
-  :where(.ui-halus) .glass-panel,
-  :where(.ui-halus) .card,
-  :where(.ui-halus) .card-elevated,
-  :where(.ui-halus main .rounded-2xl.border) { box-shadow: var(--bayang-kartu); }
+  :where(.ui-halus) .glass-panel, :where(.ui-halus) .card, :where(.ui-halus) .card-elevated, :where(.ui-halus main .rounded-2xl.border) { box-shadow: var(--bayang-kartu); }
   :where(.ui-halus) main button.rounded-2xl.border:hover { border-color: var(--aks-garis); box-shadow: var(--bayang-angkat); }
 
   /* ── Bingkai ── */
@@ -66,9 +65,8 @@
   :where(.ui-halus) header.sticky { box-shadow: 0 1px 0 rgb(15 27 51 / .02), 0 8px 18px -18px rgb(15 27 51 / .35); }
 
   /* ── Tombol utama & menu aktif: satu rasa. !important hanya pada menu aktif (latarnya ditulis inline). ── */
-  :where(.ui-halus) :is(button, a):is(.bg-accent-primary, [class~="bg-[var(--color-accent)]"]),
-  :where(.ui-halus) .btn-primary,
-  :where(.ui-halus) .btn-gradient {
+  :where(.ui-halus) button.bg-accent-primary, :where(.ui-halus) button.bg-\[var\(--color-accent\)\], :where(.ui-halus) a.bg-accent-primary,
+  :where(.ui-halus) a.bg-\[var\(--color-accent\)\], :where(.ui-halus) .btn-primary, :where(.ui-halus) .btn-gradient {
     background-image: linear-gradient(180deg, rgb(255 255 255 / .07), rgb(255 255 255 / 0) 70%);
     box-shadow: var(--kilau), 0 1px 2px color-mix(in srgb, var(--color-accent) 45%, transparent), 0 6px 14px -8px color-mix(in srgb, var(--color-accent) 70%, transparent);
   }
@@ -76,60 +74,104 @@
     background-image: linear-gradient(180deg, rgb(255 255 255 / .07), rgb(255 255 255 / 0) 70%) !important;
     box-shadow: var(--kilau), 0 1px 2px color-mix(in srgb, var(--color-accent) 45%, transparent), 0 6px 14px -8px color-mix(in srgb, var(--color-accent) 70%, transparent);
   }
-  :where(.ui-halus) :is(button, a):is(.bg-accent-primary, [class~="bg-[var(--color-accent)]"], .btn-primary, .btn-gradient):not(:disabled):hover { filter: brightness(1.07); opacity: 1; }
+  :where(.ui-halus) button.bg-accent-primary:not(:disabled):hover, :where(.ui-halus) button.bg-\[var\(--color-accent\)\]:not(:disabled):hover,
+  :where(.ui-halus) button.btn-primary:not(:disabled):hover, :where(.ui-halus) button.btn-gradient:not(:disabled):hover,
+  :where(.ui-halus) a.bg-accent-primary:not(:disabled):hover, :where(.ui-halus) a.bg-\[var\(--color-accent\)\]:not(:disabled):hover,
+  :where(.ui-halus) a.btn-primary:not(:disabled):hover, :where(.ui-halus) a.btn-gradient:not(:disabled):hover { filter: brightness(1.07); opacity: 1; }
 
   /* ── Tombol kedua: abu-abu → permukaan bergaris ── */
-  :where(.ui-halus) main :is(button, a).bg-gray-100 { background-color: var(--permukaan-2); box-shadow: inset 0 0 0 1px var(--color-border); }
-  :where(.ui-halus) main :is(button, a).bg-gray-100:not(:disabled):hover { background-color: var(--aks-tipis); box-shadow: inset 0 0 0 1px var(--aks-garis); }
+  :where(.ui-halus) main button.bg-gray-100, :where(.ui-halus) main a.bg-gray-100 { background-color: var(--permukaan-2); box-shadow: inset 0 0 0 1px var(--color-border); }
+  :where(.ui-halus) main button.bg-gray-100:not(:disabled):hover, :where(.ui-halus) main a.bg-gray-100:not(:disabled):hover { background-color: var(--aks-tipis); box-shadow: inset 0 0 0 1px var(--aks-garis); }
 
   /* ── Isian ── */
-  :where(.ui-halus) :is(.glass-input, .input-field),
+  :where(.ui-halus) .glass-input, :where(.ui-halus) .input-field,
   :where(.ui-halus :is(main, [role="dialog"], .fixed) :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]), select, textarea)) {
     box-shadow: inset 0 1px 2px rgb(15 27 51 / .035);
     transition: border-color .18s, box-shadow .18s;
   }
-  :where(.ui-halus) :is(.glass-input, .input-field):where(:not([class*="border-red"], .input-error, :disabled)) { background-color: var(--color-card); border-color: var(--garis-isian); color: var(--color-text); }
-  :where(.ui-halus) :is(.glass-input, .input-field):where(:not([class*="border-red"], .input-error, :disabled, :focus)):hover { border-color: var(--aks-garis); }
-  :where(.ui-halus) :is(.glass-input, .input-field):where(:not([class*="border-red"], .input-error)):focus { border-color: var(--color-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 16%, transparent); outline: none; }
+  :where(.ui-halus) .glass-input:where(:not([class*="border-red"], .input-error, :disabled)),
+  :where(.ui-halus) .input-field:where(:not([class*="border-red"], .input-error, :disabled)) { background-color: var(--color-card); border-color: var(--garis-isian); color: var(--color-text); }
+  :where(.ui-halus) .glass-input:where(:not([class*="border-red"], .input-error, :disabled, :focus)):hover,
+  :where(.ui-halus) .input-field:where(:not([class*="border-red"], .input-error, :disabled, :focus)):hover { border-color: var(--aks-garis); }
+  :where(.ui-halus) .glass-input:where(:not([class*="border-red"], .input-error)):focus,
+  :where(.ui-halus) .input-field:where(:not([class*="border-red"], .input-error)):focus { border-color: var(--color-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 16%, transparent); outline: none; }
   :where(.ui-halus) ::placeholder { color: color-mix(in srgb, var(--color-muted) 85%, var(--color-card)); opacity: 1; }
 
   /* ── Tabel ── */
   :where(.ui-halus main) thead:where([class]) { background-color: var(--permukaan-2); border-color: var(--color-border); }
   :where(.ui-halus main) thead th { color: var(--color-muted); }
   :where(.ui-halus main) tbody > tr { border-color: var(--garis-halus); transition: background-color .15s; }
-  :where(.ui-halus main) tbody > tr:hover:where(:not([class*="bg-"])),
-  :where(.ui-halus main) tbody > tr[class*="hover:bg-"]:hover { background-color: color-mix(in srgb, var(--color-accent) 4%, var(--color-card)); }
+  :where(.ui-halus main) tbody > tr:hover:where(:not([class*="bg-"])), :where(.ui-halus main) tbody > tr[class*="hover:bg-"]:hover { background-color: color-mix(in srgb, var(--color-accent) 4%, var(--color-card)); }
   :where(.ui-halus main) td span.font-mono { color: var(--aks-teks); background-color: var(--aks-tipis); }
 
   /* ── Warna makna: satu hijau, satu kuning, satu merah; biru/sky/teal mengikuti aksen ── */
-  :where(.ui-halus) :is(.bg-emerald-50, .bg-emerald-100, .bg-green-50, .bg-green-100, .bg-emerald-500\/15) { background-color: var(--baik-latar); border-color: var(--baik-garis); color: var(--baik-teks); }
-  :where(.ui-halus) :is(.bg-amber-50, .bg-amber-100, .bg-yellow-50, .bg-yellow-100, .bg-orange-50, .bg-orange-100, .bg-amber-500\/15) { background-color: var(--waspada-latar); border-color: var(--waspada-garis); color: var(--waspada-teks); }
-  :where(.ui-halus) :is(.bg-red-50, .bg-red-100, .bg-rose-50, .bg-rose-100, .bg-red-500\/15) { background-color: var(--bahaya-latar); border-color: var(--bahaya-garis); color: var(--bahaya-teks); }
-  :where(.ui-halus) :is(.bg-blue-50, .bg-blue-100, .bg-sky-50, .bg-sky-100, .bg-teal-50, .bg-teal-100, .bg-cyan-50, .bg-indigo-50, .bg-accent-primary\/15) { background-color: var(--aks-tipis); border-color: var(--aks-garis); color: var(--aks-teks); }
-  :where(.ui-halus) :is(.text-emerald-500, .text-emerald-600, .text-emerald-700, .text-emerald-800, .text-green-600, .text-green-700, .text-green-800) { color: var(--baik-teks); }
-  :where(.ui-halus) :is(.text-amber-600, .text-amber-700, .text-amber-800, .text-yellow-600, .text-yellow-700, .text-yellow-800, .text-orange-600, .text-orange-700, .text-orange-800) { color: var(--waspada-teks); }
-  :where(.ui-halus) :is(.text-red-600, .text-red-700, .text-red-800, .text-rose-600, .text-rose-700) { color: var(--bahaya-teks); }
-  :where(.ui-halus) :is(.text-blue-500, .text-blue-600, .text-blue-700, .text-blue-800, .text-sky-600, .text-sky-700, .text-teal-500, .text-teal-600, .text-teal-700, .text-teal-800, .text-cyan-600, .text-primary-600, .text-primary-700, .text-accent-primary, [class~="text-[var(--color-accent)]"]) { color: var(--aks-teks); }
+  :where(.ui-halus) .bg-emerald-50, :where(.ui-halus) .bg-emerald-100, :where(.ui-halus) .bg-green-50, :where(.ui-halus) .bg-green-100,
+  :where(.ui-halus) .bg-emerald-500\/15 { background-color: var(--baik-latar); border-color: var(--baik-garis); color: var(--baik-teks); }
+  :where(.ui-halus) .bg-amber-50, :where(.ui-halus) .bg-amber-100, :where(.ui-halus) .bg-yellow-50, :where(.ui-halus) .bg-yellow-100,
+  :where(.ui-halus) .bg-orange-50, :where(.ui-halus) .bg-orange-100, :where(.ui-halus) .bg-amber-500\/15 { background-color: var(--waspada-latar); border-color: var(--waspada-garis); color: var(--waspada-teks); }
+  :where(.ui-halus) .bg-red-50, :where(.ui-halus) .bg-red-100, :where(.ui-halus) .bg-rose-50, :where(.ui-halus) .bg-rose-100,
+  :where(.ui-halus) .bg-red-500\/15 { background-color: var(--bahaya-latar); border-color: var(--bahaya-garis); color: var(--bahaya-teks); }
+  :where(.ui-halus) .bg-blue-50, :where(.ui-halus) .bg-blue-100, :where(.ui-halus) .bg-sky-50, :where(.ui-halus) .bg-sky-100,
+  :where(.ui-halus) .bg-teal-50, :where(.ui-halus) .bg-teal-100, :where(.ui-halus) .bg-cyan-50, :where(.ui-halus) .bg-indigo-50,
+  :where(.ui-halus) .bg-accent-primary\/15 { background-color: var(--aks-tipis); border-color: var(--aks-garis); color: var(--aks-teks); }
+  :where(.ui-halus) .text-emerald-500, :where(.ui-halus) .text-emerald-600, :where(.ui-halus) .text-emerald-700, :where(.ui-halus) .text-emerald-800,
+  :where(.ui-halus) .text-green-600, :where(.ui-halus) .text-green-700, :where(.ui-halus) .text-green-800 { color: var(--baik-teks); }
+  :where(.ui-halus) .text-amber-600, :where(.ui-halus) .text-amber-700, :where(.ui-halus) .text-amber-800, :where(.ui-halus) .text-yellow-600,
+  :where(.ui-halus) .text-yellow-700, :where(.ui-halus) .text-yellow-800, :where(.ui-halus) .text-orange-600, :where(.ui-halus) .text-orange-700,
+  :where(.ui-halus) .text-orange-800 { color: var(--waspada-teks); }
+  :where(.ui-halus) .text-red-600, :where(.ui-halus) .text-red-700, :where(.ui-halus) .text-red-800, :where(.ui-halus) .text-rose-600,
+  :where(.ui-halus) .text-rose-700 { color: var(--bahaya-teks); }
+  :where(.ui-halus) .text-blue-500, :where(.ui-halus) .text-blue-600, :where(.ui-halus) .text-blue-700, :where(.ui-halus) .text-blue-800,
+  :where(.ui-halus) .text-sky-600, :where(.ui-halus) .text-sky-700, :where(.ui-halus) .text-teal-500, :where(.ui-halus) .text-teal-600,
+  :where(.ui-halus) .text-teal-700, :where(.ui-halus) .text-teal-800, :where(.ui-halus) .text-cyan-600, :where(.ui-halus) .text-primary-600,
+  :where(.ui-halus) .text-primary-700, :where(.ui-halus) .text-accent-primary, :where(.ui-halus) .text-\[var\(--color-accent\)\] { color: var(--aks-teks); }
   :where(.ui-halus) .\!text-accent-primary { color: var(--aks-teks) !important; }
-  :where(.ui-halus) .text-white:is(.bg-emerald-500, .bg-green-500) { background-color: #0B7A5A; } /* putih di atas hijau terang: 2,5:1 */
-  :where(.ui-halus) :is(.bg-teal-500, .bg-teal-600) { background-color: var(--color-accent); }
-  :where(.ui-halus) :is(.border-teal-200, .border-teal-300, .border-teal-400) { border-color: var(--aks-garis); }
-  :where(.ui-halus.dark) [class~="dark:text-[var(--color-accent)]"][class] { color: var(--aks-teks); }
+  :where(.ui-halus) .text-white.bg-emerald-500, :where(.ui-halus) .text-white.bg-green-500 { background-color: #0B7A5A; } /* putih di atas hijau terang: 2,5:1 */
+  :where(.ui-halus) .bg-teal-500, :where(.ui-halus) .bg-teal-600 { background-color: var(--color-accent); }
+  :where(.ui-halus) .border-teal-200, :where(.ui-halus) .border-teal-300, :where(.ui-halus) .border-teal-400 { border-color: var(--aks-garis); }
+  :where(.ui-halus.dark) .dark\:text-\[var\(--color-accent\)\][class] { color: var(--aks-teks); }
   :where(.ui-halus.dark) .text-primary-800 { color: var(--aks-teks); }
-  :where(.ui-halus.dark) :is(.bg-primary-50, .bg-primary-100) { background-color: var(--aks-sedang); }
+  :where(.ui-halus.dark) .bg-primary-50, :where(.ui-halus.dark) .bg-primary-100 { background-color: var(--aks-sedang); }
 
   /* ── Abu-abu langsung → token ── */
-  :where(.ui-halus) :is(.text-gray-400, .text-gray-500, .text-gray-600, .text-slate-400, .text-slate-500, .text-slate-600) { color: var(--color-muted); }
-  :where(.ui-halus.dark) :is(.text-gray-700, .text-gray-800, .text-gray-900, .text-slate-700, .text-slate-800, .text-slate-900) { color: var(--color-text); }
+  :where(.ui-halus) .text-gray-400, :where(.ui-halus) .text-gray-500, :where(.ui-halus) .text-gray-600, :where(.ui-halus) .text-slate-400,
+  :where(.ui-halus) .text-slate-500, :where(.ui-halus) .text-slate-600 { color: var(--color-muted); }
+  :where(.ui-halus.dark) .text-gray-700, :where(.ui-halus.dark) .text-gray-800, :where(.ui-halus.dark) .text-gray-900,
+  :where(.ui-halus.dark) .text-slate-700, :where(.ui-halus.dark) .text-slate-800, :where(.ui-halus.dark) .text-slate-900 { color: var(--color-text); }
   :where(.ui-halus.dark) .dark\:text-gray-500.dark\:text-gray-500 { color: var(--color-muted); }
-  :where(.ui-halus.dark) :is([class~="bg-white/60"], [class~="bg-white/50"]) { background-color: var(--color-card); }
+  :where(.ui-halus.dark) .bg-white\/60, :where(.ui-halus.dark) .bg-white\/50 { background-color: var(--color-card); }
   :where(.ui-halus) .btn-secondary { background-color: var(--permukaan-2); border-color: var(--color-border); color: var(--color-text); }
   :where(.ui-halus) .btn-secondary:not(:disabled):hover { background-color: var(--aks-tipis); border-color: var(--aks-garis); color: var(--color-text); }
   :where(.ui-halus.dark) .bg-white:where(:not(img, canvas, button, .rounded-full, .ring-1, .tetap-putih)) { background-color: var(--color-card); }
-  :where(.ui-halus) :is(.bg-gray-50, [class~="bg-gray-50/50"], .bg-gray-100, .bg-slate-50, .bg-slate-100) { background-color: var(--permukaan-2); }
-  :where(.ui-halus) :is(.border-gray-100, .border-gray-200, .border-slate-100, .border-slate-200) { border-color: var(--color-border); }
-  :where(.ui-halus) :is(.divide-gray-50, .divide-gray-100, .divide-gray-200) > :not([hidden]) ~ :not([hidden]) { border-color: var(--garis-halus); }
-  :where(.ui-halus) main span:is(.rounded-lg, .rounded-full).bg-gray-100:not(.border) { box-shadow: inset 0 0 0 1px var(--color-border); }
+  :where(.ui-halus) .bg-gray-50, :where(.ui-halus) .bg-gray-50\/50, :where(.ui-halus) .bg-gray-100, :where(.ui-halus) .bg-slate-50,
+  :where(.ui-halus) .bg-slate-100 { background-color: var(--permukaan-2); }
+  :where(.ui-halus) .border-gray-100, :where(.ui-halus) .border-gray-200, :where(.ui-halus) .border-slate-100, :where(.ui-halus) .border-slate-200 { border-color: var(--color-border); }
+  :where(.ui-halus) .divide-gray-50 > :not([hidden]) ~ :not([hidden]), :where(.ui-halus) .divide-gray-100 > :not([hidden]) ~ :not([hidden]),
+  :where(.ui-halus) .divide-gray-200 > :not([hidden]) ~ :not([hidden]) { border-color: var(--garis-halus); }
+  :where(.ui-halus) main span.rounded-lg.bg-gray-100:not(.border), :where(.ui-halus) main span.rounded-full.bg-gray-100:not(.border) { box-shadow: inset 0 0 0 1px var(--color-border); }
+
+  /* Latar pucat tembus pandang (bg-…-50/30): di mode gelap menjadi abu-abu terang */
+  :where(.ui-halus.dark) .bg-emerald-50\/50, :where(.ui-halus.dark) .bg-emerald-50\/60, :where(.ui-halus.dark) .bg-green-50\/50 { background-color: var(--baik-latar); border-color: var(--baik-garis); }
+  :where(.ui-halus.dark) .bg-amber-100\/60, :where(.ui-halus.dark) .bg-amber-50\/10, :where(.ui-halus.dark) .bg-amber-50\/50,
+  :where(.ui-halus.dark) .bg-amber-50\/60, :where(.ui-halus.dark) .bg-amber-50\/70 { background-color: var(--waspada-latar); border-color: var(--waspada-garis); }
+  :where(.ui-halus.dark) .bg-red-50\/40, :where(.ui-halus.dark) .bg-rose-50\/40, :where(.ui-halus.dark) .bg-rose-50\/50,
+  :where(.ui-halus.dark) .bg-rose-50\/60, :where(.ui-halus.dark) .bg-rose-50\/80 { background-color: var(--bahaya-latar); border-color: var(--bahaya-garis); }
+  :where(.ui-halus.dark) .bg-blue-50\/30, :where(.ui-halus.dark) .bg-blue-50\/50, :where(.ui-halus.dark) .bg-blue-50\/60,
+  :where(.ui-halus.dark) .bg-blue-50\/70, :where(.ui-halus.dark) .bg-teal-50\/70, :where(.ui-halus.dark) .bg-teal-50\/80 { background-color: var(--aks-tipis); border-color: var(--aks-garis); }
+  :where(.ui-halus.dark) .bg-gray-100\/50, :where(.ui-halus.dark) .bg-gray-100\/80, :where(.ui-halus.dark) .bg-gray-50\/20,
+  :where(.ui-halus.dark) .bg-gray-50\/30, :where(.ui-halus.dark) .bg-gray-50\/40, :where(.ui-halus.dark) .bg-gray-50\/60,
+  :where(.ui-halus.dark) .bg-gray-50\/70, :where(.ui-halus.dark) .bg-gray-50\/80, :where(.ui-halus.dark) .bg-gray-50\/90 { background-color: var(--permukaan-2); }
+  :where(.ui-halus.dark) .tetap-putih .text-gray-400 { color: #586780; } /* tulisan di atas latar yang selalu putih */
+  :where(.ui-halus) button.bg-\[var\(--color-danger\)\] { background-color: #C23934; }
+
+  /* ── Asisten AI ── */
+  :where(.ui-halus) .ai-chip:is(*, .x), :where(.ui-halus) .denti-companion__name:is(*, .x) { color: var(--aks-teks); }
+  :where(.ui-halus) .ai-acts__lead:is(*, .x), :where(.ui-halus) .ai-act__hint:is(*, .x), :where(.ui-halus) .ai-act__badge:is(*, .x), :where(.ui-halus) .ai-msg-tools button:is(*, .x) { color: var(--color-muted); }
+  :where(.ui-halus) .ai-act__risk--low:is(*, .x .x), :where(.ui-halus) .ai-act__badge--ok:is(*, .x .x) { color: var(--baik-teks); }
+  :where(.ui-halus) .ai-act__risk--mid:is(*, .x .x), :where(.ui-halus) .ai-act__warn:is(*, .x .x) { color: var(--waspada-teks); }
+  :where(.ui-halus) .ai-act__risk--high:is(*, .x .x) { color: var(--bahaya-teks); }
+  :where(.ui-halus) .ai-act__warn:is(*, .x .x) { background-color: var(--waspada-latar); }
+  :where(.ui-halus) .ai-act--rejected:is(*, .x .x), :where(.ui-halus) .ai-act--undone:is(*, .x .x), :where(.ui-halus) .ai-act--expired:is(*, .x .x) { opacity: 1; background: var(--permukaan-2); } /* dulu dipudarkan 70%, catatannya sulit dibaca */
 
   /* ── Kartu paket: satu-satunya tempat emas ── */
   :where(.ui-halus) .kartu-paket { background-image: linear-gradient(100deg, color-mix(in srgb, var(--color-accent) 9%, var(--color-card)), var(--color-card) 62%); }
@@ -137,7 +179,7 @@
 
   /* ── Catatan Eira di dashboard ── */
   :where(.ui-halus) .ai-brief.ai-brief { border-color: var(--color-border); box-shadow: var(--bayang-kartu); }
-  :where(.ui-halus) .ai-brief :is(.ai-brief__eyebrow, .ai-brief__link) { color: var(--aks-teks); }
+  :where(.ui-halus) .ai-brief .ai-brief__eyebrow, :where(.ui-halus) .ai-brief .ai-brief__link { color: var(--aks-teks); }
   :where(.ui-halus) .ai-brief .ai-brief__point { background: var(--permukaan-2); border-color: var(--color-border); }
   :where(.ui-halus) .ai-brief .ai-brief__point .opacity-60 { opacity: .8; }
   :where(.ui-halus) .ai-brief .ai-brief__advice { background: var(--aks-tipis); border-left-color: var(--aks-teks); }
@@ -151,13 +193,43 @@
   :where(.ui-halus) .batang-tindakan { background-color: color-mix(in srgb, var(--grafik-1) 10%, var(--color-card)); }
 
   /* ── Jendela: latar navy transparan, tanpa blur (berat di laptop lama). Penampil foto (hitam 70–90%) dibiarkan. ── */
-  :where(.ui-halus) .fixed.inset-0:is([class~="bg-black"], [class*="bg-black/5"], [class*="bg-black/6"], [class*="bg-gray-900/5"], [class*="bg-slate-900/5"]) { background-color: rgb(9 16 32 / .56); -webkit-backdrop-filter: none; backdrop-filter: none; }
-  :where(.ui-halus) .fixed.inset-0 > :is(.bg-card, .bg-white, .glass-panel),
+  :where(.ui-halus) .fixed.inset-0.bg-black, :where(.ui-halus) .fixed.inset-0[class*="bg-black/5"], :where(.ui-halus) .fixed.inset-0[class*="bg-black/6"],
+  :where(.ui-halus) .fixed.inset-0[class*="bg-gray-900/5"], :where(.ui-halus) .fixed.inset-0[class*="bg-slate-900/5"] { background-color: rgb(9 16 32 / .56); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  :where(.ui-halus) .fixed.inset-0 > .bg-card, :where(.ui-halus) .fixed.inset-0 > .bg-white, :where(.ui-halus) .fixed.inset-0 > .glass-panel,
   :where(.ui-halus) [role="dialog"].bg-card { border-color: var(--color-border); box-shadow: var(--bayang-jendela); }
   :where(.ui-halus) .fixed.inset-0 button .opacity-80 { opacity: 1; }
 
+  /* ── Jendela tanya (ConfirmDialog): gayanya ditulis inline, jadi perlu !important ── */
+  .ui-halus .jendela-tanya { background: rgb(9 16 32 / .56) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  .ui-halus .jendela-tanya__kotak { background: var(--color-card) !important; box-shadow: 0 0 0 1px var(--color-border), var(--bayang-jendela) !important; }
+  .ui-halus .jendela-tanya__kotak h3 { color: var(--color-text) !important; }
+  .ui-halus .jendela-tanya__kotak p { color: var(--color-muted) !important; }
+  .ui-halus .jendela-tanya__tutup { background: var(--permukaan-2) !important; color: var(--color-muted) !important; }
+  .ui-halus .jendela-tanya__batal { background: var(--color-card) !important; border-color: var(--color-border) !important; color: var(--color-text) !important; }
+  .ui-halus .jendela-tanya__batal:hover, .ui-halus .jendela-tanya__tutup:hover { background: var(--aks-tipis) !important; }
+  .ui-halus .jendela-tanya__ikon { background: var(--bahaya-latar) !important; color: var(--bahaya-teks) !important; box-shadow: 0 0 0 10px color-mix(in srgb, var(--bahaya-latar) 45%, transparent) !important; }
+  .ui-halus .jendela-tanya__ikon.jendela-tanya--warning { background: var(--waspada-latar) !important; color: var(--waspada-teks) !important; box-shadow: 0 0 0 10px color-mix(in srgb, var(--waspada-latar) 45%, transparent) !important; }
+  .ui-halus .jendela-tanya__ikon.jendela-tanya--info { background: var(--aks-tipis) !important; color: var(--aks-teks) !important; box-shadow: 0 0 0 10px color-mix(in srgb, var(--aks-tipis) 45%, transparent) !important; }
+  .ui-halus .jendela-tanya__ya { background: #C23934 !important; box-shadow: var(--kilau), 0 6px 14px -8px rgb(194 57 52 / .7) !important; }
+  .ui-halus .jendela-tanya__ya.jendela-tanya--warning { background: #9A5B0B !important; box-shadow: var(--kilau), 0 6px 14px -8px rgb(154 91 11 / .7) !important; }
+  .ui-halus .jendela-tanya__ya.jendela-tanya--info { background: var(--color-accent) !important; box-shadow: var(--kilau), 0 6px 14px -8px var(--color-accent) !important; }
+  .ui-halus .jendela-tanya__ya:hover { filter: brightness(1.07); }
+
+  /* ── Keadaan kosong: ikon dalam kotak lembut, ukuran ikon tetap ── */
+  :where(.ui-halus) .keadaan-kosong > svg:first-child { border-radius: 4px; background-color: var(--aks-tipis); box-shadow: 0 0 0 10px var(--aks-tipis); color: var(--aks-teks); opacity: 1; } /* cincin, bukan padding: tidak menggeser */
+  :where(.ui-halus) .keadaan-kosong > span:first-child { background-color: var(--aks-tipis); border-color: var(--aks-garis); color: var(--aks-teks); }
+
+  /* ── Kerangka muat mengisi tempat lingkaran putar ── */
+  :where(.ui-halus) .kerangka-muat.kerangka-muat { text-align: left; }
+  /* Meniadakan padding pembungkus lingkaran putar. Sengaja tanpa :has() — pemeriksaannya berat saat DOM sering berubah. */
+  :where(.ui-halus) .py-12 > .kerangka-muat:only-child { margin-block: -3rem; }
+  :where(.ui-halus) .py-16 > .kerangka-muat:only-child { margin-block: -4rem; }
+  :where(.ui-halus) .py-20 > .kerangka-muat:only-child { margin-block: -5rem; }
+  :where(.ui-halus) .justify-center > .kerangka-muat:only-child { align-self: flex-start; }
+  :where(.ui-halus) .kerangka-muat .skeleton { background: var(--color-border); animation: none; }
+
   /* ── Layar masuk ── */
-  :where(.ui-halus) [class~="bg-[#0E1B31]"] { background-image: radial-gradient(90% 70% at 12% 8%, rgb(98 134 201 / .20), transparent 60%), radial-gradient(70% 60% at 95% 100%, rgb(217 179 107 / .10), transparent 65%); }
+  :where(.ui-halus) .bg-\[\#0E1B31\] { background-image: radial-gradient(90% 70% at 12% 8%, rgb(98 134 201 / .20), transparent 60%), radial-gradient(70% 60% at 95% 100%, rgb(217 179 107 / .10), transparent 65%); }
 
   /* ── Tiga cacat yang dirapikan ── */
   :where(.ui-halus) .fixed.inset-0.inset-0 { margin: 0; }                   /* space-y-* membuat tirai tidak menutup bagian atas layar */
@@ -178,16 +250,13 @@
   @keyframes halus-kilau { to { translate: 100% 0; } }
 
   /* Isi tab yang baru dipasang & isi tabel: satu lapis, bukan per baris */
-  :where(.ui-halus main) :is([role="tablist"], .bilah-tab) ~ *,
-  :where(.ui-halus main) [role="tabpanel"] > *,
-  :where(.ui-halus main) .isi-tab > *,
-  :where(.ui-halus main) tbody { animation: halus-muncul .18s ease backwards; }
+  :where(.ui-halus main) [role="tablist"] ~ *, :where(.ui-halus main) .bilah-tab ~ *, :where(.ui-halus main) [role="tabpanel"] > *,
+  :where(.ui-halus main) .isi-tab > *, :where(.ui-halus main) tbody { animation: halus-muncul .18s ease backwards; }
 
   :where(.ui-halus) .fixed.inset-0 { animation: halus-muncul .14s ease backwards; }
-  :where(.ui-halus) .fixed.inset-0 > :is(.bg-card, .bg-white, .glass-panel),
+  :where(.ui-halus) .fixed.inset-0 > .bg-card, :where(.ui-halus) .fixed.inset-0 > .bg-white, :where(.ui-halus) .fixed.inset-0 > .glass-panel,
   :where(.ui-halus) [role="dialog"][data-state="open"] { animation: halus-jendela .2s var(--gerak) backwards; }
-  :where(.ui-halus) .fixed.inset-0[data-state="closed"],
-  :where(.ui-halus) [role="dialog"][data-state="closed"] { animation: halus-hilang .12s ease forwards; }
+  :where(.ui-halus) .fixed.inset-0[data-state="closed"], :where(.ui-halus) [role="dialog"][data-state="closed"] { animation: halus-hilang .12s ease forwards; }
 
   :where(.ui-halus) .batang-tindakan > div { transform-origin: left; animation: halus-tumbuh .5s var(--gerak) backwards; }
 
@@ -195,7 +264,8 @@
   :where(.ui-halus) :is(main, [role="dialog"], .fixed) button:not(:disabled):active { scale: .975; }
   :where(.ui-halus) main button.rounded-2xl.border:hover { translate: 0 -1px; }
 
+  :where(.ui-halus) .kerangka-muat { animation: halus-muncul .2s ease .08s backwards; } /* muat cepat tidak berkedip */
   /* Kerangka muat: kilau dari satu lapis yang digeser, bukan latar yang dihitung ulang */
-  :where(.ui-halus) :is(.skeleton, [role="status"] .bg-border) { position: relative; overflow: hidden; background: var(--color-border); animation: none; }
-  :where(.ui-halus) :is(.skeleton, [role="status"] .bg-border)::after { content: ""; position: absolute; inset: 0; translate: -100% 0; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--color-card) 70%, transparent), transparent); animation: halus-kilau 1.3s ease-in-out infinite; }
+  :where(.ui-halus) .skeleton:is(*, .x .x), :where(.ui-halus) [role="status"] .bg-border { position: relative; overflow: hidden; background: var(--color-border); animation: none; }
+  :where(.ui-halus) .skeleton:is(*, .x .x)::after, :where(.ui-halus) [role="status"] .bg-border::after { content: ""; position: absolute; inset: 0; translate: -100% 0; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--color-card) 70%, transparent), transparent); animation: halus-kilau 1.3s ease-in-out infinite; }
 }

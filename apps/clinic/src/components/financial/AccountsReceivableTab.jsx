@@ -185,7 +185,7 @@ export default function AccountsReceivableTab({ role: propRole, initialAsOf } = 
 
       {loading ? (
         <div className="py-16">
-          <LoadingSpinner />
+          <LoadingSpinner bentuk="isi" />
         </div>
       ) : error ? (
         <div

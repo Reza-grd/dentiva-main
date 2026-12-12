@@ -1,10 +1,13 @@
 import React from 'react';
+import { uiHalus } from '../../utils/gerak';
+import { Kerangka } from '../ui/Memuat';
 
 const LoadingSpinner = ({
   fullScreen = false,
   size = 'md',
   color = 'primary',
   message = 'Memuat...',
+  bentuk, // bentuk kerangka di tampilan halus; lihat ui/Memuat.jsx
 }) => {
   const sizeMap = {
     sm: { ring: 20, border: 2, text: '12px' },
@@ -29,6 +32,8 @@ const LoadingSpinner = ({
       }}
     />
   );
+
+  if (uiHalus() && color !== 'white' && size !== 'sm' && (bentuk || !fullScreen)) return <Kerangka bentuk={bentuk} />;
 
   if (fullScreen) {
     return (

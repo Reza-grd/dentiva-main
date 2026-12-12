@@ -1,4 +1,5 @@
 import React, { lazy, Suspense } from 'react';
+import Memuat from '../ui/Memuat';
 import { useSearchParams } from 'react-router-dom';
 import { BarChart3, TrendingUp, Clock, Activity } from 'lucide-react';
 
@@ -46,7 +47,7 @@ export default function LaporanPage() {
         ))}
       </div>
       <div role="tabpanel" id={`panel-laporan-${aktif}`} aria-labelledby={`tab-laporan-${aktif}`}>
-        <Suspense fallback={<div className="py-16 text-center text-text-muted">Memuat laporan…</div>}>
+        <Suspense fallback={<Memuat bentuk="halaman"><div className="py-16 text-center text-text-muted">Memuat laporan…</div></Memuat>}>
           {aktif === 'keuangan' ? (
             <FinancialDashboard />
           ) : aktif === 'piutang' ? (

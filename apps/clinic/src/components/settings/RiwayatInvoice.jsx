@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import Memuat from '../ui/Memuat';
 import { Download, Loader2 } from 'lucide-react';
 import { daftarInvoice } from '../../services/invoiceLanggananService';
 import { unduhInvoiceLangganan } from '../../utils/invoiceLanggananPdf';
@@ -40,7 +41,7 @@ export default function RiwayatInvoice() {
         <p className="text-sm text-text-muted mt-0.5">Invoice langganan Dentiva untuk klinik Anda. Unduh untuk arsip atau keperluan pembukuan.</p>
       </div>
       {data.status === 'memuat' ? (
-        <p className="px-5 py-6 text-sm text-text-muted">Memuat invoice…</p>
+        <Memuat bentuk="tabel"><p className="px-5 py-6 text-sm text-text-muted">Memuat invoice…</p></Memuat>
       ) : data.status === 'galat' ? (
         <p className="px-5 py-6 text-sm text-text-muted">Invoice tidak dapat dimuat. {data.error}</p>
       ) : data.invoices.length === 0 ? (

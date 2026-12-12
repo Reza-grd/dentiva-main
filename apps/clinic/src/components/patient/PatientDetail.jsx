@@ -410,7 +410,7 @@ const PatientDetail = () => {
   const handlePhotoUploadSuccess = (path) => setPatient(prev => ({ ...prev, foto_profile: path }));
   const handlePhotoDeleteSuccess = () => setPatient(prev => ({ ...prev, foto_profile: null }));
 
-  if (loading) return <div className="py-20 flex justify-center"><LoadingSpinner /></div>;
+  if (loading) return <div className="py-20 flex justify-center"><LoadingSpinner bentuk="halaman" /></div>;
 
   if (error && !patient) return (
     <div className="max-w-2xl mx-auto py-12">

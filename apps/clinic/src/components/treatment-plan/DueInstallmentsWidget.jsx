@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import Memuat from '../ui/Memuat';
 import { CalendarClock, AlertTriangle, MessageCircle, RefreshCw } from 'lucide-react';
 import { treatmentPlanCaseService } from '../../services/treatmentPlanCaseService';
 import { patientService } from '../../services/patientService';
@@ -111,9 +112,9 @@ export default function DueInstallmentsWidget() {
       </div>
 
       {loading ? (
-        <p className="text-xs text-gray-500 dark:text-gray-400 py-4 text-center">
+        <Memuat bentuk="baris"><p className="text-xs text-gray-500 dark:text-gray-400 py-4 text-center">
           Memuat daftar cicilan jatuh tempo...
-        </p>
+        </p></Memuat>
       ) : items.length === 0 ? (
         <div className="text-center py-6 border border-dashed border-gray-200 dark:border-gray-800 rounded-xl text-xs text-gray-500 dark:text-gray-400">
           Tidak ada cicilan yang jatuh tempo dalam 7 hari ke depan.

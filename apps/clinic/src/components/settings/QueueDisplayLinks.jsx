@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import Memuat from '../ui/Memuat';
 import { Monitor, Copy, Check, Trash2, ExternalLink, ShieldCheck } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, Button, Badge, Input } from '@dentiva/ui';
 import { supabase } from '../../services/supabase';
@@ -141,7 +142,7 @@ export default function QueueDisplayLinks() {
         </CardHeader>
         <CardContent>
           {loading ? (
-            <p className="text-sm text-gray-500">Memuat…</p>
+            <Memuat bentuk="baris"><p className="text-sm text-gray-500">Memuat…</p></Memuat>
           ) : links.length === 0 ? (
             <p className="text-sm text-gray-500">Belum ada tautan layar antrean.</p>
           ) : (

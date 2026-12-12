@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import Memuat from '../ui/Memuat';
 import {
   Gift,
   Plus,
@@ -176,10 +177,8 @@ export default function ClinicBonusRulesSettings() {
 
       {loading ? (
         <Card>
-          <CardContent className="p-8 flex items-center justify-center gap-2 text-gray-500 dark:text-gray-400">
-            <Loader2 size={18} className="animate-spin" />
-            Memuat aturan bonus klinik...
-          </CardContent>
+          <CardContent className="p-8 flex items-center justify-center gap-2 text-gray-500 dark:text-gray-400"><Memuat bentuk="baris"><Loader2 size={18} className="animate-spin" />
+            Memuat aturan bonus klinik...</Memuat></CardContent>
         </Card>
       ) : loadError ? (
         <Card>

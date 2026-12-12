@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import Memuat from '../ui/Memuat';
 import { AlertTriangle, Search, ListChecks, Save, RotateCcw } from 'lucide-react';
 import { Button } from '@dentiva/ui';
 import { supabase } from '../../services/supabase';
@@ -103,7 +104,7 @@ export default function SopRecallSettings() {
         </Button>
       </div>
 
-      {memuat ? <p className="text-sm text-gray-500">Memuat…</p>
+      {memuat ? <Memuat bentuk="baris"><p className="text-sm text-gray-500">Memuat…</p></Memuat>
         : galat ? <p className="text-sm text-red-600">Gagal memuat: {galat}</p>
         : tampil.length === 0 ? <p className="text-sm text-gray-500">Tidak ada perawatan aktif{cari ? ' yang cocok' : ''}.</p>
         : (

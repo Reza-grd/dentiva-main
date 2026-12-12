@@ -1,4 +1,5 @@
 import React from "react";
+import Memuat from '../ui/Memuat';
 import { useNavigate } from "react-router-dom";
 import { usePermission } from "../../contexts/PermissionsContext";
 import {
@@ -45,9 +46,7 @@ export default function BillingSettings() {
   if (loadingSubscription) {
     return (
       <Card>
-        <CardContent className="p-8 text-center text-sm text-gray-500">
-          Memuat status langganan...
-        </CardContent>
+        <CardContent className="p-8 text-center text-sm text-gray-500"><Memuat bentuk="baris">Memuat status langganan...</Memuat></CardContent>
       </Card>
     );
   }

@@ -122,7 +122,7 @@ const VisitDetailModal = ({ visitId, onClose, navigate, role }) => {
         {/* Body */}
         <div className="overflow-y-auto flex-1 px-6 py-5 space-y-5">
           {loading ? (
-            <div className="py-12 flex justify-center"><LoadingSpinner /></div>
+            <div className="py-12 flex justify-center"><LoadingSpinner bentuk="kartu" /></div>
           ) : error ? (
             <div className="text-center py-12 text-rose-500">
               <AlertCircle size={40} className="mx-auto mb-3 opacity-50" />
@@ -755,7 +755,7 @@ const VisitHistory = () => {
         </h2>
 
         {loading ? (
-          <div className="py-16 flex justify-center"><LoadingSpinner /></div>
+          <div className="py-16 flex justify-center"><LoadingSpinner bentuk="kartu" /></div>
         ) : error ? (
           <div className="text-center py-16">
             <AlertCircle size={48} className="mx-auto mb-4 text-rose-500 opacity-80" />

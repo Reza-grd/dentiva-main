@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import Memuat from '../ui/Memuat';
 import { Copy, Plus, Pencil, Power, Save, X, FileCheck2, Info } from 'lucide-react';
 import { consentService } from '../../services/consentService';
 import { useAuth } from '../../contexts/AuthContext';
@@ -270,7 +271,7 @@ export default function ConsentTemplatesSettings() {
       )}
 
       {loading ? (
-        <p className="text-sm text-gray-500">Memuat daftar templat…</p>
+        <Memuat bentuk="kartu"><p className="text-sm text-gray-500">Memuat daftar templat…</p></Memuat>
       ) : templates.length === 0 ? (
         <p className="text-sm text-gray-500">Belum ada templat consent.</p>
       ) : (

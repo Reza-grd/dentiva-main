@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import Memuat from '../ui/Memuat';
 import { FlaskConical, Receipt, CheckCircle2, RefreshCw } from 'lucide-react';
 import {
   dentalLabService,
@@ -124,7 +125,7 @@ export default function AdminLabCostsTable() {
       </div>
 
       {loading ? (
-        <p className="text-xs text-text-muted py-4 text-center">Memuat data biaya lab...</p>
+        <Memuat bentuk="baris"><p className="text-xs text-text-muted py-4 text-center">Memuat data biaya lab...</p></Memuat>
       ) : rows.length === 0 ? (
         <div className="text-center py-6 border border-dashed border-border rounded-xl text-xs text-text-muted">
           Tidak ada order lab pada bulan {month}.

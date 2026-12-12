@@ -578,9 +578,9 @@ const SchedulePage = () => {
 
       {/* ── Visit List ───────────────────────────────────────────────────────── */}
       {loading ? (
-        <LoadingSpinner />
+        <LoadingSpinner bentuk="kartu" />
       ) : filteredVisits.length === 0 ? (
-        <div className="text-center py-16 text-gray-500">
+        <div className="keadaan-kosong text-center py-16 text-gray-500">
           <CalendarIcon size={48} className="mx-auto mb-3 opacity-30" />
           <p className="text-lg font-medium">Tidak ada kunjungan</p>
           <p className="text-sm mt-1">
