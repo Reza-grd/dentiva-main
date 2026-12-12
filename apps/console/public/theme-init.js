@@ -6,6 +6,10 @@
     if (t === "dark" || (!t && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
       document.documentElement.classList.add("dark");
     }
+    // Tampilan halus: bawaan mati; sakelar di kaki menu samping (src/lib/theme.tsx).
+    if (localStorage.getItem("dentiva-console-ui") === "halus") {
+      document.documentElement.classList.add("ui-halus");
+    }
   } catch (e) {
     /* abaikan */
   }

@@ -20,7 +20,7 @@ import { Button, cn } from "@dentiva/ui";
 import type { ActionName } from "@dentiva/shared";
 import { useAuth } from "@/lib/auth";
 import { APP_ENV } from "@/lib/supabase";
-import { useTheme } from "@/lib/theme";
+import { useTampilanHalus, useTheme } from "@/lib/theme";
 import { StatusBadge } from "./StatusBadge";
 
 interface NavItem {
@@ -55,6 +55,7 @@ const NAV: Array<{ heading?: string; items: NavItem[] }> = [
 export function AppShell() {
   const { operator, signOut, can } = useAuth();
   const { theme, toggle } = useTheme();
+  const { halus, ganti } = useTampilanHalus();
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
 
@@ -105,7 +106,7 @@ export function AppShell() {
         })}
       </div>
 
-      <div className="border-t border-border px-5 py-3 text-[11px] text-text-muted">
+      <div className="relative border-t border-border px-5 py-3 text-[11px] text-text-muted">
         <span
           className={cn(
             "inline-flex items-center gap-1.5 rounded px-1.5 py-0.5 font-medium uppercase tracking-wide",
@@ -115,6 +116,15 @@ export function AppShell() {
           <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden />
           {APP_ENV}
         </span>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={halus}
+          onClick={ganti}
+          className="absolute right-3 top-1/2 -translate-y-1/2 rounded px-2 py-1 font-medium hover:bg-background hover:text-text-primary"
+        >
+          Tampilan baru: {halus ? "nyala" : "mati"}
+        </button>
       </div>
     </nav>
   );

@@ -11,6 +11,7 @@ import { queryClient } from "./lib/query";
 import { APP_ENV } from "./lib/supabase";
 import "@dentiva/ui/tokens.css";
 import "./styles.css";
+import "./ui-halus.css";
 
 // Setelah deploy baru, tab lama bisa meminta berkas halaman (chunk) yang sudah tidak ada → layar kosong.
 // Muat ulang sekali agar memakai versi terbaru; dijaga agar tidak berulang tanpa henti.
