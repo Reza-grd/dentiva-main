@@ -31,7 +31,7 @@
       root.classList.add('dark');
     }
     // Tampilan halus per akun (KEEP IN SYNC: src/config/tampilan.js & src/contexts/ThemeContext.jsx).
-    var UI_HALUS_BAWAAN = false;
+    var UI_HALUS_BAWAAN = true;
     var pilihan = uid && localStorage.getItem('ui:' + uid);
     if (pilihan === 'halus' || (!pilihan && UI_HALUS_BAWAAN)) {
       root.classList.add('ui-halus');

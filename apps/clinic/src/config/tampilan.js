@@ -3,4 +3,4 @@
  * Ubah ke true untuk menyalakannya bagi semua akun yang belum memilih.
  * KEEP IN SYNC: public/theme-init.js
  */
-export const UI_HALUS_BAWAAN = false;
+export const UI_HALUS_BAWAAN = true;
