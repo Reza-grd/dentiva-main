@@ -48,6 +48,13 @@ export const aiService = {
     return { success: true, data };
   },
 
+  /** Status Eira AI untuk dokter/resepsionis: { peran, aktif, tersedia_di_paket, kuota_bulanan, terpakai_bulan_ini, batas_harian, terpakai_hari_ini }. */
+  async getStaffStatus() {
+    const { data, error } = await supabase.rpc('ai_staff_chat_status');
+    if (error) return { success: false, error: error.message };
+    return { success: true, data };
+  },
+
   /** Penyedia AI yang aktif: { configured, provider, label, model, free_tier }. Tidak memakai kuota. */
   async getProvider() {
     const { data, error } = await supabase.functions.invoke('ai-assistant', { body: { mode: 'info' } });
@@ -70,7 +77,8 @@ export const aiService = {
    * Hasil: { answer, tools, usage_id, cached?, references?, status }.
    */
   async ask(question, history = [], opts = {}) {
-    const body = { question, history, ...(opts.retry ? { retry: true, retry_note: opts.note || '' } : {}) };
+    // opts.mode 'staff_chat' = Eira untuk dokter/resepsionis (tanpa akses data klinik; lihat staff.ts di server)
+    const body = { question, history, ...(opts.mode ? { mode: opts.mode } : {}), ...(opts.retry ? { retry: true, retry_note: opts.note || '' } : {}) };
     const headers = opts.onDelta ? { Accept: 'text/event-stream' } : undefined;
     const { data, error } = await supabase.functions.invoke('ai-assistant', { body, headers });
     if (error) {

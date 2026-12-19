@@ -87,7 +87,10 @@ export default function DentiGuideWidget() {
   const [moodMod, setMoodMod] = useState(() => moodModCache);
   const toast = useToast();
   const isAdmin = role === 'admin';
-  const aiSiap = Boolean(isAdmin && ai?.aktif && ai?.tersedia_di_paket && ai.terpakai_bulan_ini < ai.kuota_bulanan);
+  // Dokter & resepsionis: Eira AI tanpa akses data (rekam medis/data pribadi pasien tidak pernah dikirim ke AI)
+  const isStaf = role === 'dokter' || role === 'resepsionis';
+  const aiSiap = Boolean((isAdmin || isStaf) && ai?.aktif && ai?.tersedia_di_paket && ai.terpakai_bulan_ini < ai.kuota_bulanan
+    && (!isStaf || ai.terpakai_hari_ini < ai.batas_harian));
   const denti = useDentiDirector('idle');
   const { play } = denti;
   const timers = useRef([]);
@@ -102,9 +105,10 @@ export default function DentiGuideWidget() {
   useEffect(() => { if (draft) endRef.current?.scrollIntoView?.({ block: 'end' }); }, [draft]);
   // Status Asisten AI dibaca sekali saat panel dibuka (tanpa memakai kuota)
   useEffect(() => {
-    if (!open || !isAdmin || ai) return;
-    aiService.getStatus().then((r) => setAi(r.success ? r.data : { aktif: false, gagal: r.error }));
-  }, [open, isAdmin, ai]);
+    if (!open || !(isAdmin || isStaf) || ai) return;
+    (isAdmin ? aiService.getStatus() : aiService.getStaffStatus())
+      .then((r) => setAi(r.success ? r.data : { aktif: false, gagal: r.error }));
+  }, [open, isAdmin, isStaf, ai]);
   // Prefetch otak lokal Eira saat panel dibuka
   useEffect(() => {
     if (!open || moodMod) return undefined;
@@ -135,8 +139,8 @@ export default function DentiGuideWidget() {
     role: 'assistant', local: true, intent: 'welcome', fresh: true,
     content: isAdmin
       ? `${getGreeting()}${name ? `, ${name}` : ''}! 👋 Saya **Eira**. Di halaman mana pun, Anda bisa menanyakan **data klinik** (pendapatan, stok, margin, piutang), meminta **briefing**, atau meminta saya **menyiapkan tindakan** yang baru dijalankan setelah Anda setujui. Saya juga bisa membuka halaman dan mengajarkan fitur. 👇`
-      : `${getGreeting()}${name ? `, ${name}` : ''}! 👋 Saya **Eira**, pemandu Dentiva: bisa membuka halaman, mengajarkan cara memakai fitur, menjelaskan istilah, dan memberi checklist harian. Coba salah satu tombol di bawah, atau ketik bebas. 👇`,
-  }), [name, isAdmin]);
+      : `${getGreeting()}${name ? `, ${name}` : ''}! 👋 Saya **Eira**, pemandu Dentiva: bisa membuka halaman, mengajarkan cara memakai fitur, menjelaskan istilah, dan memberi checklist harian. Coba salah satu tombol di bawah, atau ketik bebas. 👇\n\n🔒 Demi privasi, saya tidak membuka ${role === 'dokter' ? '**rekam medis**' : '**data pribadi pasien**'}; data itu tetap dibuka langsung di menunya.`,
+  }), [name, isAdmin, role]);
 
   const toggle = () => {
     setOpen((v) => !v);
@@ -181,7 +185,11 @@ export default function DentiGuideWidget() {
           play('point', DENTI_DURATIONS.point ?? 2400);
           return;
         }
-        const content = role === 'admin'
+        const content = isStaf
+          ? (ai && ai.aktif && ai.tersedia_di_paket && ai.terpakai_hari_ini >= ai.batas_harian
+            ? `Batas harian **Eira AI** (${ai.batas_harian} pertanyaan) sudah tercapai. Saya tetap bisa membantu soal menu, tutorial, dan istilah. 👇`
+            : 'Hmm, saya belum paham maksudnya. 🤔 Pertanyaan bebas dijawab **Eira AI** bila manajer klinik sudah menyalakan **Asisten AI** (paket Pro/Enterprise). Sementara itu saya bisa membantu soal menu, tutorial, dan istilah. 👇')
+          : role === 'admin'
           ? (ai && !ai.tersedia_di_paket
             ? 'Pertanyaan data klinik dijawab oleh **Asisten AI**, yang tersedia di paket **Pro** dan **Enterprise**. Sementara itu saya bisa membantu soal menu, tutorial, dan istilah. 👇'
             : ai && ai.aktif && ai.terpakai_bulan_ini >= ai.kuota_bulanan
@@ -220,6 +228,7 @@ export default function DentiGuideWidget() {
     setTyping(true);
     play('think', 3200);
     const res = await aiService.ask(text, history, {
+      ...(isStaf ? { mode: 'staff_chat' } : {}),
       onDelta: (t) => { setTyping(false); setDraft((d) => d + t); },
       onReset: () => setDraft(''),
     });
@@ -265,7 +274,7 @@ export default function DentiGuideWidget() {
             <DentiMascot state={denti.state} size={64} track title="Eira, pemandu Dentiva" />
             <div className="denti-widget__title">
               <strong>Eira</strong>
-              <span>{aiSiap ? `Asisten klinik · AI ${ai.terpakai_bulan_ini}/${ai.kuota_bulanan} bulan ini` : 'Pemandu Dentiva'}</span>
+              <span>{aiSiap ? (isStaf ? `Eira AI · ${ai.terpakai_hari_ini}/${ai.batas_harian} hari ini · tanpa akses data pasien` : `Asisten klinik · AI ${ai.terpakai_bulan_ini}/${ai.kuota_bulanan} bulan ini`) : 'Pemandu Dentiva'}</span>
             </div>
             <button type="button" className="denti-widget__icon" onClick={() => setMessages([welcome()])} aria-label="Mulai percakapan baru" title="Mulai baru"><RotateCcw size={15} /></button>
             <button type="button" className="denti-widget__icon" onClick={() => setOpen(false)} aria-label="Tutup Eira"><X size={17} /></button>

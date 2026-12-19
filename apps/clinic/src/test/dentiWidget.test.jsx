@@ -11,6 +11,7 @@ const ai = vi.hoisted(() => ({ status: { aktif: false, tersedia_di_paket: true, 
 vi.mock('../services/aiService', () => ({
   aiService: {
     getStatus: () => Promise.resolve({ success: true, data: ai.status }),
+    getStaffStatus: () => Promise.resolve({ success: true, data: ai.staff }),
     ask: (...a) => ai.ask(...a),
     applyActions: () => Promise.resolve({ success: true, data: { applied: [] } }),
     rejectActions: () => Promise.resolve({ success: true }),
@@ -44,6 +45,7 @@ beforeEach(() => {
   auth.profile = { role: 'admin', full_name: 'Rina Sari' };
   ai.status = { aktif: false, tersedia_di_paket: true, kuota_bulanan: 300, terpakai_bulan_ini: 0 };
   ai.ask = vi.fn();
+  ai.staff = { peran: 'dokter', aktif: false, tersedia_di_paket: true, kuota_bulanan: 300, terpakai_bulan_ini: 0, batas_harian: 30, terpakai_hari_ini: 0 };
 });
 
 describe('Eira Pemandu', () => {
@@ -161,6 +163,31 @@ describe('Eira Pemandu', () => {
     await say('berapa pendapatan bulan ini');
     expect((await screen.findAllByText(/belum paham/)).length).toBeGreaterThan(0);
     expect(screen.queryByRole('button', { name: /Tanya Asisten AI/ })).toBeNull();
+  });
+
+  it('dokter dengan Eira AI aktif: pertanyaan bebas ke jalur staf (tanpa data pasien) + tombol Buka', async () => {
+    auth.profile = { role: 'dokter', full_name: 'Alya' };
+    ai.staff = { ...ai.staff, aktif: true, terpakai_hari_ini: 3 };
+    ai.ask = vi.fn(async () => ({ success: true, data: {
+      answer: 'Pulpitis ireversibel adalah radang pulpa yang tidak pulih. Catat temuan di **Rekam Medis**.',
+      status: { ...ai.staff, terpakai_hari_ini: 4 },
+    } }));
+    wrap('/dokter');
+    openPanel();
+    expect(await screen.findByText(/Eira AI · 3\/30 hari ini/)).toBeInTheDocument();
+    expect((await screen.findAllByText(/tidak membuka/)).length).toBeGreaterThan(0);
+    await say('jelaskan pulpitis ireversibel secara singkat untuk pasien awam');
+    await waitFor(() => expect(ai.ask).toHaveBeenCalledTimes(1));
+    expect(ai.ask.mock.calls[0][2].mode).toBe('staff_chat');
+    fireEvent.click(await screen.findByRole('button', { name: /Buka Rekam Medis/ }));
+    expect(where()).toBe('/dokter/rekam-medis');
+  });
+
+  it('resepsionis: sapaan menyebut aturan privasi data pribadi pasien', () => {
+    auth.profile = { role: 'resepsionis', full_name: 'Dina' };
+    wrap('/resepsionis');
+    openPanel();
+    expect(screen.getAllByText(/data pribadi pasien/).length).toBeGreaterThan(0);
   });
 
   it('bantuan untuk dokter/resepsionis tidak menyebut analisis keuangan admin', async () => {

@@ -47,6 +47,7 @@ import { CLAIM_PREPARED, guardAgentAnswer, isAgentIntent, isBriefingRequest, nee
 import { ALL_TOOLS, READ_TOOLS, runTool, SYSTEM, type Tool } from "./core.ts";
 import { anthropicModels, costUsd, isCreditExhausted, supportsServerFallback } from "./pricing.ts";
 import { buatTokenPengguna, permintaanInternal } from "./waBridge.ts";
+import { mintaDataPasien, staffSystem, tolakDataPasien, type StaffRole } from "./staff.ts";
 
 const MAX_TOOL_ROUNDS = 10;
 const MAX_QUESTION = 1000;
@@ -718,7 +719,7 @@ async function handle(req: Request, emit?: Emit, terpercaya?: { id: string }): P
   let body: any;
   try { body = await req.json(); } catch { return json(req, 400, { error: "Permintaan tidak valid" }); }
   const mode = body?.mode ?? "chat";
-  if (!["chat", "receipt", "recall_template", "brief", "staff_brief", "info", "agent_apply", "agent_reject", "agent_undo"].includes(mode)) return json(req, 400, { error: "Mode tidak dikenal" });
+  if (!["chat", "staff_chat", "receipt", "recall_template", "brief", "staff_brief", "info", "agent_apply", "agent_reject", "agent_undo"].includes(mode)) return json(req, 400, { error: "Mode tidak dikenal" });
 
   // Info penyedia untuk teks persetujuan di aplikasi (tidak memakai kuota)
   if (mode === "info") {
@@ -729,6 +730,8 @@ async function handle(req: Request, emit?: Emit, terpercaya?: { id: string }): P
   // Keputusan atas usulan agen tidak memanggil model AI: tidak butuh penyedia & tidak memakai kuota.
   if (mode === "agent_apply" || mode === "agent_reject" || mode === "agent_undo") return await agentDecision(req, db, mode, body);
   if (!provider) return json(req, 503, { error: "Asisten AI belum dikonfigurasi oleh pengelola Dentiva." });
+  // Eira dokter & resepsionis: jalur terpisah tanpa alat data (lihat staff.ts)
+  if (mode === "staff_chat") return await staffChat(req, db, admin, provider, body, userData.user.id, emit);
 
   // Validasi masukan sebelum memakai kuota
   let question = "";
@@ -963,6 +966,84 @@ async function handle(req: Request, emit?: Emit, terpercaya?: { id: string }): P
   if (outcome === "error") return json(req, 502, { error: errorMsg, status: newStatus });
   if (mode !== "chat" && outcome === "refused") return json(req, 422, { error: errorMsg, status: newStatus });
   return json(req, 200, { ...payload, status: newStatus });
+}
+
+/**
+ * Eira untuk dokter & resepsionis. Tanpa alat data: hanya panduan aplikasi & pengetahuan umum.
+ * Pertanyaan yang meminta/memuat data pasien ditolak sebelum menyentuh model AI. Isi pertanyaan & jawaban TIDAK
+ * disimpan di ai_usage (bisa saja berisi nama pasien yang diketik staf); yang dicatat hanya pemakaian & biaya.
+ */
+// deno-lint-ignore no-explicit-any
+async function staffChat(req: Request, db: SupabaseClient, admin: SupabaseClient, provider: Provider, body: any, userId: string, emit?: Emit): Promise<Response> {
+  const question = typeof body.question === "string" ? body.question.trim() : "";
+  if (!question) return json(req, 400, { error: "Pertanyaan kosong" });
+  if (question.length > MAX_QUESTION) return json(req, 400, { error: `Pertanyaan maksimal ${MAX_QUESTION} karakter` });
+  const { data: status, error: stErr } = await db.rpc("ai_staff_chat_status");
+  if (stErr || !status) return json(req, 403, { error: "Eira AI hanya untuk dokter dan resepsionis." });
+  if (!status.tersedia_di_paket) return json(req, 403, { error: "Eira AI tersedia di paket Pro dan Enterprise.", status });
+  if (!status.aktif) return json(req, 403, { error: "Eira AI belum diaktifkan. Minta manajer klinik menyalakan Asisten AI.", status });
+  const role = status.peran as StaffRole;
+  // Privasi: data pasien tidak pernah dikirim ke penyedia AI dan tidak memakai kuota.
+  if (mintaDataPasien(question)) return json(req, 200, { answer: tolakDataPasien(role), tools: [], blocked: true, status });
+  if (status.terpakai_bulan_ini >= status.kuota_bulanan) return json(req, 429, { error: "Kuota Asisten AI klinik bulan ini sudah habis.", status });
+  if (status.terpakai_hari_ini >= status.batas_harian) return json(req, 429, { error: `Batas harian Eira (${status.batas_harian} pertanyaan) sudah tercapai. Coba lagi besok.`, status });
+  if (provider.name !== "anthropic") return json(req, 503, { error: "Eira AI untuk staf belum tersedia pada penyedia AI ini.", status });
+
+  const { data: clinicId } = await db.rpc("get_user_clinic_id");
+  const model = lightOf(provider);
+  const { data: reservationId, error: reserveErr } = await admin.rpc("ai_reserve_usage", {
+    p_clinic: clinicId, p_user: userId, p_feature: "staff_chat", p_model: model,
+  });
+  if (reserveErr || !reservationId) return json(req, reserveErr?.code === "42501" ? 403 : 429, { error: reserveErr?.message ?? "Pemakaian AI tidak dapat dicatat", status });
+
+  // Riwayat percakapan (teks saja, berselang-seling); giliran yang memuat data pasien dibuang.
+  const raw: HistoryTurn[] = Array.isArray(body.history) ? body.history : [];
+  const turns: ChatTurn[] = [];
+  for (const t of raw.slice(-MAX_HISTORY_TURNS * 2)) {
+    if ((t?.role !== "user" && t?.role !== "assistant") || typeof t?.content !== "string" || !t.content.trim()) continue;
+    if (t.role === "user" && mintaDataPasien(t.content)) continue;
+    const c = { role: t.role, content: t.content.slice(0, 4000) };
+    if (turns.length && turns[turns.length - 1].role === c.role) turns[turns.length - 1] = c; else turns.push(c);
+  }
+  while (turns.length && turns[0].role !== "user") turns.shift();
+  if (turns.length && turns[turns.length - 1].role === "user") turns.pop();
+  turns.push({ role: "user", content: `Tanggal hari ini: ${todayJakarta()} (Asia/Jakarta).\n\nPertanyaan: ${question}` });
+
+  const usage: Usage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
+  let outcome: Outcome = "ok";
+  let answer = "";
+  let errorMsg = "";
+  try {
+    const stream = anthropicClient(provider).beta.messages.stream({
+      ...anthropicCommon(model),
+      max_tokens: 2000,
+      output_config: { effort: "low" },
+      cache_control: { type: "ephemeral" },
+      system: [{ type: "text", text: staffSystem(role), cache_control: { type: "ephemeral" } }],
+      messages: turns.map((t) => ({ role: t.role, content: t.content })),
+    // deno-lint-ignore no-explicit-any
+    } as any);
+    if (emit) stream.on("text", (text: string) => emit({ type: "delta", text }));
+    // deno-lint-ignore no-explicit-any
+    const response: any = await stream.finalMessage();
+    addUsage(usage, response);
+    if (response.stop_reason === "refusal") { outcome = "refused"; answer = REFUSED_CHAT; }
+    else answer = textOf(response) + (response.stop_reason === "max_tokens" ? TRUNCATED : "");
+  } catch (err) {
+    outcome = "error";
+    errorMsg = apiErrorMessage(err);
+  }
+  const { error: logErr } = await admin.from("ai_usage").update({
+    clinic_id: clinicId, user_id: userId, feature: "staff_chat", model, question: null, answer: null,
+    tools_used: [], input_tokens: usage.input, output_tokens: usage.output,
+    cache_read_tokens: usage.cacheRead, cache_write_tokens: usage.cacheWrite,
+    cost_usd: Number(costUsd(model, usage).toFixed(5)), status: outcome,
+  }).eq("id", reservationId).eq("status", "reserved");
+  if (logErr) console.error("ai_usage staff finalize:", logErr.message);
+  const counted = outcome === "ok" ? 1 : 0;
+  const newStatus = { ...status, terpakai_bulan_ini: status.terpakai_bulan_ini + counted, terpakai_hari_ini: status.terpakai_hari_ini + counted };
+  if (outcome === "error") return json(req, 502, { error: errorMsg, status: newStatus });
+  return json(req, 200, { answer, tools: [], status: newStatus });
 }
 
 /** Respons biasa dibungkus jadi peristiwa "done", sehingga semua pemeriksaan & galat di handle() tetap satu jalur. */
