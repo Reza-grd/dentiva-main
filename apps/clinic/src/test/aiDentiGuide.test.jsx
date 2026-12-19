@@ -148,6 +148,8 @@ describe('Konsistensi pemandu dengan aplikasi', () => {
       '/admin/laporan': src('../components/reports/LaporanPage.jsx'),
       '/admin/penggajian': src('../components/payroll/PayrollPage.jsx'),
       '/admin/pengguna': src('../components/admin/UserManagementPage.jsx'),
+      '/admin/costing': src('../components/costing/CostingDashboard.jsx'),
+      '/resepsionis/pembayaran': src('../components/payment/PaymentList.jsx'),
     };
     const tautan = [...new Set(targets().filter((to) => /[?&]tab=/.test(to)))];
     expect(tautan.length).toBeGreaterThan(5);
@@ -155,7 +157,10 @@ describe('Konsistensi pemandu dengan aplikasi', () => {
       const [jalur] = to.split('?'), t = /[?&]tab=([\w-]+)/.exec(to)[1];
       const isi = halaman[jalur] ?? (jalur.endsWith('/pengaturan') ? halaman['/admin/pengaturan'] : undefined);
       expect(isi, `halaman untuk ${to}`).toBeDefined();
-      expect(isi).toContain(`id: '${t}'`);
+      if (jalur === '/resepsionis/pembayaran') expect(isi, to).toContain(`=== '${t}'`);
+      else expect(isi, to).toContain(`id: '${t}'`);
+      const sub = /[?&]sub=([\w-]+)/.exec(to)?.[1];
+      if (sub) expect(isi, to).toContain(`id: '${sub}'`);
     }
   });
 

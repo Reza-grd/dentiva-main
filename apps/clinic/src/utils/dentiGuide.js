@@ -48,12 +48,39 @@ export const PAGES = [
     to: '/admin/laporan?tab=keuangan', roles: ['admin'], deny: { dokter: 'Laporan keuangan dilihat **admin**.', resepsionis: 'Laporan keuangan dilihat **admin**.' }, where: 'Menu samping (admin) → Laporan → tab Keuangan' },
   { id: 'tindakan', label: 'Master Tindakan', aliases: ['tindakan', 'master tindakan', 'daftar tindakan', 'treatment', 'treatments', 'harga tindakan', 'daftar harga', 'price list'],
     to: '/admin/treatments', roles: ['admin'], deny: {}, where: 'Menu samping (admin) → Master Treatment' },
-  { id: 'costing', label: 'Biaya & Modal', aliases: ['biaya dan modal', 'biaya modal', 'costing', 'modal', 'hpp', 'hp', 'harga pokok', 'overhead', 'biaya operasional'],
+  { id: 'costing', label: 'Biaya & Modal', aliases: ['biaya dan modal', 'biaya modal', 'costing', 'modal', 'hpp', 'hp', 'harga pokok'],
     to: '/admin/costing', roles: ['admin'], deny: {}, where: 'Menu samping (admin) → Biaya & Modal' },
+  // ── Bagian di Biaya & Modal (admin)
+  { id: 'gudang', label: 'Gudang › Daftar Bahan', aliases: ['bahan', 'daftar bahan', 'data bahan', 'master bahan', 'bahan baku', 'bahan habis pakai', 'gudang', 'stok bahan', 'persediaan bahan', 'inventori', 'inventory', 'fitur bahan', 'menu bahan', 'tambah bahan'],
+    // `hints`: hanya untuk tawaran tombol dari kalimat bebas, bukan perintah "buka …" ("tampilkan stok" = pertanyaan data untuk AI)
+    hints: ['stok', 'persediaan', 'bahan'],
+    to: '/admin/costing?tab=gudang&sub=bahan', roles: ['admin'], deny: { dokter: 'Gudang bahan dikelola **admin** di **Biaya & Modal**.', resepsionis: 'Gudang bahan dikelola **admin** di **Biaya & Modal**.' }, where: 'Menu samping (admin) → Biaya & Modal → Gudang → Daftar Bahan' },
+  { id: 'stok-masuk', label: 'Gudang › Stok Masuk', aliases: ['stok masuk', 'catat stok masuk', 'pembelian bahan', 'beli bahan', 'belanja bahan', 'penerimaan bahan', 'tambah stok', 'restock', 'restok'],
+    to: '/admin/costing?tab=gudang&sub=masuk', roles: ['admin'], deny: {}, where: 'Biaya & Modal → Gudang → Stok Masuk' },
+  { id: 'kartu-stok', label: 'Gudang › Kartu Stok', aliases: ['kartu stok', 'riwayat stok', 'pergerakan stok', 'mutasi stok', 'keluar masuk bahan', 'riwayat bahan'],
+    to: '/admin/costing?tab=gudang&sub=kartu', roles: ['admin'], deny: {}, where: 'Biaya & Modal → Gudang → Kartu Stok' },
+  { id: 'opname', label: 'Gudang › Stok Opname', aliases: ['stok opname', 'opname', 'opname stok', 'hitung stok', 'cek stok fisik', 'stock opname'],
+    to: '/admin/costing?tab=gudang&sub=opname', roles: ['admin'], deny: {}, where: 'Biaya & Modal → Gudang → Stok Opname' },
+  { id: 'resep-bahan', label: 'Resep & HPP › Resep Bahan', aliases: ['resep bahan', 'resep', 'resep dan hpp', 'resep hpp', 'bom', 'bahan per tindakan', 'hpp per tindakan', 'hpp tindakan'],
+    to: '/admin/costing?tab=resep&sub=bom', roles: ['admin'], deny: {}, where: 'Biaya & Modal → Resep & HPP → Resep Bahan' },
+  { id: 'profitabilitas', label: 'Resep & HPP › Profitabilitas', aliases: ['profitabilitas', 'laporan profitabilitas', 'margin tindakan', 'laba per tindakan', 'untung per tindakan', 'keuntungan per tindakan'],
+    to: '/admin/costing?tab=resep&sub=profit', roles: ['admin'], deny: {}, where: 'Biaya & Modal → Resep & HPP → Profitabilitas' },
+  { id: 'biaya-operasional', label: 'Biaya Operasional', aliases: ['biaya operasional', 'overhead', 'biaya overhead', 'biaya tetap', 'biaya bulanan', 'sewa listrik'],
+    to: '/admin/costing?tab=operasional', roles: ['admin'], deny: {}, where: 'Biaya & Modal → Biaya Operasional' },
   { id: 'pengeluaran', label: 'Pengeluaran', aliases: ['pengeluaran', 'expenses', 'biaya keluar', 'catat pengeluaran'],
     to: '/admin/pengeluaran', roles: ['admin'], deny: {}, where: 'Menu samping (admin) → Pengeluaran' },
   { id: 'laporan', label: 'Laporan', aliases: ['laporan', 'report', 'reports', 'laporan bulanan'],
-    to: '/admin/laporan', roles: ['admin'], deny: {}, where: 'Menu samping (admin) → Laporan (tab Keuangan atau Tahunan & Kunjungan)' },
+    to: '/admin/laporan', roles: ['admin'], deny: {}, where: 'Menu samping (admin) → Laporan (tab Keuangan, Piutang, Laba Rugi & KPI, Tahunan & Kunjungan)' },
+  { id: 'piutang', label: 'Piutang', aliases: ['piutang', 'piutang ar', 'umur piutang', 'ar aging', 'aging piutang', 'tunggakan', 'tagihan belum lunas', 'belum lunas', 'piutang pasien', 'cicilan menunggak', 'termin menunggak', 'tagihan menunggak'],
+    to: { admin: '/admin/laporan?tab=piutang', resepsionis: '/resepsionis/pembayaran?tab=piutang' }, roles: ['admin', 'resepsionis'], deny: { dokter: 'Piutang dipantau **admin** (Laporan) dan **resepsionis** (Pembayaran → Piutang).' },
+    where: 'Admin: Laporan → tab Piutang (AR). Resepsionis: Pembayaran → tab Piutang' },
+  { id: 'cicilan', label: 'Rencana Perawatan & Cicilan', aliases: ['cicilan', 'angsuran', 'termin', 'termin pembayaran', 'bayar cicilan', 'rencana perawatan', 'perawatan bertahap', 'paket perawatan', 'treatment plan', 'jadwal cicilan'],
+    to: { dokter: '/pasien', resepsionis: '/resepsionis/pembayaran', admin: '/admin/laporan?tab=piutang' }, roles: ['admin', 'dokter', 'resepsionis'],
+    where: 'Dokter: Data Pasien → pilih pasien → tab Rencana Perawatan (menyusun paket & jadwal cicilan). Resepsionis: Pembayaran → panel cicilan saat menerima bayar. Admin: Laporan → tab Piutang' },
+  { id: 'laba-rugi', label: 'Laporan › Laba Rugi & KPI', aliases: ['laba rugi', 'laporan laba rugi', 'laba rugi dan kpi', 'kpi', 'kpi klinik', 'indikator klinik', 'kesehatan klinik', 'profit and loss'],
+    to: '/admin/laporan?tab=laba-rugi-kpi', roles: ['admin'], deny: {}, where: 'Laporan → tab Laba Rugi & KPI' },
+  { id: 'tahunan', label: 'Laporan › Tahunan & Kunjungan', aliases: ['laporan tahunan', 'tahunan', 'tahunan dan kunjungan', 'laporan kunjungan', 'statistik kunjungan', 'tindakan terpopuler', 'laporan pdf'],
+    to: '/admin/laporan?tab=tahunan', roles: ['admin'], deny: {}, where: 'Laporan → tab Tahunan & Kunjungan' },
   { id: 'asisten', label: 'Asisten AI', aliases: ['asisten ai', 'asisten', 'chat ai', 'ngobrol dengan ai'],
     to: '/admin/asisten-ai', roles: ['admin'], deny: {}, where: 'Menu samping (admin) → Asisten AI' },
   { id: 'penggajian', label: 'Penggajian & Fee', aliases: ['penggajian', 'gaji', 'fee dokter', 'slip gaji', 'penggajian dan fee', 'payroll'],
@@ -61,6 +88,16 @@ export const PAGES = [
     where: 'Menu samping → Penggajian & Fee (atau Fee & Slip Gaji untuk staf)' },
   { id: 'simulator', label: 'Simulator Gaji', aliases: ['simulator', 'simulator gaji', 'simulasi gaji', 'simulator keuangan'],
     to: '/admin/penggajian?tab=simulator', roles: ['admin'], deny: {}, where: 'Menu samping (admin) → Penggajian & Fee → tab Simulator' },
+  { id: 'kompensasi', label: 'Penggajian › Kompensasi Staf', aliases: ['kompensasi', 'kompensasi staf', 'pengaturan kompensasi', 'gaji pokok', 'atur gaji', 'persen fee', 'fee per tindakan'],
+    to: '/admin/penggajian?tab=kompensasi', roles: ['admin'], deny: {}, where: 'Penggajian & Fee → tab Pengaturan Kompensasi Staf' },
+  { id: 'bonus', label: 'Penggajian › Aturan Bonus', aliases: ['bonus', 'aturan bonus', 'bonus klinik', 'bonus staf', 'insentif'],
+    to: '/admin/penggajian?tab=bonus', roles: ['admin'], deny: {}, where: 'Penggajian & Fee → tab Aturan Bonus Klinik' },
+  { id: 'lab-gigi', label: 'Order Lab Gigi', aliases: ['lab gigi', 'order lab', 'order lab gigi', 'pesanan lab', 'laboratorium', 'kirim ke lab', 'lab'],
+    to: { dokter: '/dokter/lab-gigi', resepsionis: '/resepsionis/lab-gigi', admin: '/admin/pengaturan?tab=dental-labs' }, roles: ['admin', 'dokter', 'resepsionis'],
+    where: 'Dokter/resepsionis: Menu samping → Order Lab Gigi. Admin: Pengaturan → tab Laboratorium Gigi' },
+  { id: 'audit-klinis', label: 'Audit Klinis 5 RM', aliases: ['audit klinis', 'audit rekam medis', 'audit rm', 'audit 5 rm', 'kelengkapan rekam medis', 'mutu klinis', 'mutu rekam medis'],
+    to: { admin: '/admin/audit-klinis', dokter: '/dokter/audit-klinis' }, roles: ['admin', 'dokter'], deny: { resepsionis: 'Audit klinis dikerjakan **admin** dan **dokter**.' },
+    where: 'Menu samping → Audit Klinis 5 RM' },
   { id: 'pengguna', label: 'Pengguna & Akses', aliases: ['pengguna', 'user', 'users', 'staf', 'karyawan', 'akun pengguna', 'kelola pengguna', 'pengguna dan akses', 'kelola staf', 'daftar staf', 'pegawai'],
     to: '/admin/pengguna', roles: ['admin'], deny: {}, where: 'Menu samping (admin) → Pengguna & Akses' },
   { id: 'audit', label: 'Log Aktivitas', aliases: ['audit', 'log audit', 'audit log', 'riwayat aktivitas', 'jejak audit', 'log aktivitas'],
@@ -76,6 +113,9 @@ export const PAGES = [
     to: '/admin/pengaturan?tab=whatsapp', roles: ['admin'], deny: {}, where: 'Pengaturan → tab WhatsApp' },
   { id: 'tab-edukasi', label: 'Pengaturan › Edukasi Perawatan', aliases: ['edukasi perawatan', 'edukasi pasien', 'edukasi tindakan', 'template edukasi', 'edukasi pasca tindakan'], to: '/admin/pengaturan?tab=treatment-education', roles: ['admin'], deny: {}, where: 'Pengaturan → tab Edukasi Perawatan' },
   { id: 'tab-soap', label: 'Pengaturan › Template SOAP', aliases: ['template soap', 'soap template', 'template rekam medis'], to: '/admin/pengaturan?tab=soap-templates', roles: ['admin'], deny: {}, where: 'Pengaturan → tab Template SOAP' },
+  { id: 'tab-sop-recall', label: 'Pengaturan › SOP Recall', aliases: ['sop recall', 'aturan recall', 'pengaturan recall', 'jadwal recall', 'recall otomatis', 'template recall'], to: '/admin/pengaturan?tab=sop-recall', roles: ['admin'], deny: { dokter: 'SOP recall diatur **admin**. Daftar pasien recall ada di **Recall Pasien**.', resepsionis: 'SOP recall diatur **admin**. Daftar pasien recall ada di **Recall Pasien**.' }, where: 'Pengaturan → tab SOP Recall' },
+  { id: 'tab-consent', label: 'Pengaturan › Templat Consent', aliases: ['templat consent', 'template consent', 'consent', 'informed consent', 'persetujuan tindakan', 'surat persetujuan'], to: { admin: '/admin/pengaturan?tab=consent-templates', dokter: '/pengaturan?tab=consent-templates' }, roles: ['admin', 'dokter'], deny: { resepsionis: 'Templat consent diatur **admin** dan **dokter**.' }, where: 'Pengaturan → tab Templat Consent' },
+  { id: 'tab-data', label: 'Pengaturan › Data & Cadangan', aliases: ['data dan cadangan', 'cadangan', 'backup', 'cadangan data', 'ekspor data', 'export data', 'unduh data'], to: '/admin/pengaturan?tab=database', roles: ['admin'], deny: {}, where: 'Pengaturan → tab Data & Cadangan' },
   { id: 'tab-satusehat', label: 'Pengaturan › SATUSEHAT', aliases: ['satusehat', 'satu sehat', 'pengaturan satusehat', 'integrasi satusehat'], to: '/admin/pengaturan?tab=satusehat', roles: ['admin'], deny: {}, where: 'Pengaturan → tab SATUSEHAT' },
   { id: 'tab-qris', label: 'Pengaturan › Pembayaran & QRIS', aliases: ['qris', 'pengaturan pembayaran', 'pembayaran qris', 'rekening', 'metode pembayaran'], to: '/admin/pengaturan?tab=payments', roles: ['admin'], deny: {}, where: 'Pengaturan → tab Pembayaran & QRIS' },
   { id: 'tab-booking', label: 'Pengaturan › Booking Online', aliases: ['pengaturan booking', 'booking online', 'tautan booking', 'link booking'], to: '/admin/pengaturan?tab=booking', roles: ['admin'], deny: {}, where: 'Pengaturan → tab Booking Online' },
@@ -144,12 +184,12 @@ const toFor = (p, role) => (typeof p.to === 'string' ? p.to : p.to[role]);
 const allowed = (p, role) => p.roles.includes(role);
 
 const VERBS = '(?:buka(?:kan|in|lah|nya)?|membuka|melihat|menampilkan|mengakses|mengunjungi|ke|pergi ke|pindah ke|pindah|masuk ke|masuk|tampilkan|tunjukkan|tunjukin|lihat(?:kan|in)?|liat(?:in)?|arahkan(?: saya| aku)? ke|antar(?: saya| aku)? ke|menuju|navigasi ke|go to|open|show|akses|kunjungi|bawa(?: saya| aku)? ke|loncat ke|lompat ke)';
-const LEAD = '(?:(?:tolong|coba|bisa|boleh|mau|ingin|pengen|pingin|aku|saya|dong|ya|bantu|bantuin|sekarang|langsung|aja|saja|kita|yuk|ayo) )*';
+const LEAD = '(?:(?:halo|hai|hi|hallo|permisi|eira|kak|tolong|coba|bisa|boleh|mau|ingin|pengen|pingin|aku|saya|dong|ya|bantu|bantuin|sekarang|langsung|aja|saja|kita|yuk|ayo) )*';
 const NAV_G = new RegExp(`^${LEAD}${VERBS}(?: (?:halaman|menu|tab|page|fitur|bagian))? (.+)$`);
 const WHERE_G = /^(?:dimana|di mana|letak|lokasi|posisi|ada dimana|menu)\s+(?:letak |lokasi |menu |halaman |tab |fitur )?(.+?)(?:\s+(?:ada dimana|dimana|di mana|itu dimana))?$/;
 const WHERE_END = /^(?:letak |lokasi |posisi )?(?:(?:halaman|menu|tab|fitur) )?(.+?) (?:ada )?(?:dimana|di mana)$/;
 
-const YES = /^(?:(?:ya|iya|oke|ok|okee|baik|boleh|silakan|silahkan|tentu|sip|yup|yap|siap|ayo|yuk|gas|tolong|langsung|mau) )*(?:ya|iya|yap|yup|yoi|boleh|oke|ok|okee|siap|silakan|silahkan|lanjut|lanjutkan|lanjutin|gas|gaskeun|yuk|ayo|hayuk|hayu|mau|sip|buka|bukakan|bukain|tampilkan|tentu|tentu saja|pasti|jelas|baik|setuju|betul|benar|bawa(?: aku| saya)? ke sana|antar(?: aku| saya)? ke sana|ke sana|boleh banget)(?: (?:dong|aja|saja|deh|sekarang|banget|kak|ya|buka|bukakan|halamannya|tolong|dong))*$/;
+const YES = /^(?:(?:ya|iya|oke|ok|okee|baik|boleh|silakan|silahkan|tentu|sip|yup|yap|siap|ayo|yuk|gas|tolong|langsung|mau|coba|bisa|please) )*(?:ya|iya|yap|yup|yoi|boleh|oke|ok|okee|siap|silakan|silahkan|lanjut|lanjutkan|lanjutin|gas|gaskeun|yuk|ayo|hayuk|hayu|mau|sip|buka|bukakan|bukain|tampilkan|tentu|tentu saja|pasti|jelas|baik|setuju|betul|benar|bawa(?: aku| saya)? ke sana|antar(?: aku| saya)? ke sana|ke sana|boleh banget)(?: (?:dong|aja|saja|deh|sekarang|banget|kak|ya|buka|bukakan|halamannya|tolong|dong))*$/;
 const NO = /^(?:tidak|nggak|enggak|gak|ga|jangan|nanti|nanti aja|belum|tidak usah|gak usah|ga usah|tak usah|batal|batalkan|skip|lewati|lain kali|tidak jadi|tidak perlu)(?: (?:dulu|usah|perlu|dong|deh|terima kasih|makasih|buka|dibuka|saja|aja|jadi|ya|kali))*$/;
 const BACK = /^(?:kembali|balik|mundur|ke belakang|halaman sebelumnya|kembali ke halaman sebelumnya|balik ke halaman sebelumnya|back|go back|kembali dong|sebelumnya)$/;
 const FORWARD = /^(?:maju|ke depan|halaman berikutnya|halaman selanjutnya|forward|go forward|berikutnya halaman)$/;
@@ -371,6 +411,12 @@ export function guideReply(t0, { role = 'admin', offer = null } = {}) {
   if (offer && NO.test(t)) {
     return { intent: 'offerNo', state: 'nod', reply: 'Oke, tidak saya buka. Kalau butuh, tinggal bilang saja. 😊' };
   }
+  // "di mana?" / "letaknya?" setelah tawaran → sebut letaknya dan tawarkan lagi
+  if (offer && WHERE_ONLY.test(t)) {
+    const p = PAGES.find((x) => toFor(x, role) === offer.to);
+    const letak = p?.where ? `**${offer.label}** ada di: ${p.where}. 🗺️` : `Letaknya di **${offer.label}**. 🗺️`;
+    return { intent: 'where', state: 'point', reply: `${letak} Mau saya buka sekarang? Ketik *"ya"* atau klik tombol di bawah. 👇`, action: { type: 'offer', to: offer.to, label: offer.label } };
+  }
   if (BACK.test(t)) return { intent: 'back', state: 'point', reply: 'Siap, kembali ke halaman sebelumnya. ⬅️', action: { type: 'back' } };
   if (FORWARD.test(t)) return { intent: 'forward', state: 'point', reply: 'Siap, maju ke halaman berikutnya. ➡️', action: { type: 'forward' } };
   if (RELOAD.test(t)) return { intent: 'reload', state: 'spin', reply: 'Siap, saya muat ulang halamannya. 🔄', action: { type: 'reload' } };
@@ -414,6 +460,60 @@ export function guideReply(t0, { role = 'admin', offer = null } = {}) {
 }
 
 export { TUTORIALS };
+
+const WHERE_ONLY = /^(?:(?:terus|lalu|jadi|trus|itu|nah) )?(?:dimana|di mana|mana|yang mana|letaknya|letaknya dimana|letaknya di mana|lokasinya|ada dimana|ada di mana|dimana itu|di mana itu|dimana ya|di mana ya|dimana tuh|menunya dimana|menu nya dimana|tabnya dimana|halamannya dimana)$/;
+
+// Kata yang terlalu umum untuk dijadikan tawaran dari kalimat bebas (tetap bisa dibuka lewat "buka …").
+const GENERIC = new Set(['tindakan', 'treatment', 'treatments', 'modal', 'asisten', 'riwayat', 'paket', 'tampilan', 'warna', 'user', 'users', 'staf',
+  'pegawai', 'karyawan', 'home', 'report', 'reports', 'finance', 'agenda', 'transaksi', 'pengingat', 'notifikasi', 'profil', 'profile', 'setting',
+  'settings', 'setelan', 'resep', 'bonus', 'pasien', 'jadwal', 'kalender', 'schedule', 'booking', 'tahunan', 'audit', 'keamanan']);
+
+const segOf = (p) => clean(String(p.label).split('›').pop());
+/** Cocok persis (alias atau nama tab) tanpa koreksi salah ketik — untuk menu yang disebut AI. */
+function exactPage(seg, role) {
+  const x = tidy(seg);
+  if (!x) return null;
+  return PAGES.find((p) => allowed(p, role) && (p.aliases.some((a) => clean(a) === x) || segOf(p) === x || clean(p.label) === x)) || null;
+}
+
+/** Menu yang ditebalkan AI ("**Biaya & Modal → Gudang → Daftar Bahan**"): bagian paling rinci; tab (alamat ber-?) diutamakan. */
+export function pageInAnswer(answer, role = 'admin') {
+  const found = [];
+  for (const b of String(answer || '').match(/\*\*([^*\n]{2,90})\*\*/g) || []) {
+    const segs = b.replace(/\*\*/g, '').split(/\s*(?:→|›|»|->|>)\s*/).map((x) => x.trim()).filter(Boolean);
+    for (let i = segs.length - 1; i >= 0; i -= 1) {
+      const p = exactPage(segs[i], role);
+      if (p) { found.push(p); break; }
+    }
+  }
+  const isTab = (p) => String(toFor(p, role) || '').includes('?');
+  return found.find(isTab) || found[0] || null;
+}
+
+/** Menu yang disebut di kalimat bebas: alias terpanjang yang muncul utuh (alias umum dilewati). */
+export function pageInText(text, role = 'admin', { multiWordOnly = false } = {}) {
+  const hay = ` ${clean(text)} `;
+  let best = null; let bestLen = 0;
+  for (const p of PAGES) {
+    if (!allowed(p, role)) continue;
+    for (const a of [...p.aliases, ...(p.hints || [])]) {
+      const al = clean(a);
+      if (al.length < 4 || GENERIC.has(al) || (multiWordOnly && !al.includes(' '))) continue;
+      if (al.length > bestLen && hay.includes(` ${al} `)) { best = p; bestLen = al.length; }
+    }
+  }
+  return best;
+}
+
+/**
+ * Tawaran "Buka …" untuk jawaban Asisten AI: menu yang disebut jawaban, lalu yang ditanyakan.
+ * Hasil berupa aksi { type: 'offer' } sehingga tombolnya tampil dan jawaban "ya"/"bukain" langsung membuka.
+ */
+export function offerFor(question, answer, role = 'admin') {
+  const p = pageInAnswer(answer, role) || pageInText(question, role) || pageInText(answer, role, { multiWordOnly: true });
+  const to = p && toFor(p, role);
+  return to ? { type: 'offer', to, label: p.label } : null;
+}
 
 /** Kata perintah/halaman/tutorial (≥ 4 huruf) — bahan koreksi salah ketik di normalizeChat. */
 const wordsOf = (re) => String(re.source || re).replace(/\\./g, ' ').match(/[a-z]{4,}/g) || [];

@@ -20,7 +20,7 @@ import { useDentiDirector, DENTI_DURATIONS } from '../mascot/DentiMascot';
 import DentiCompanion from './DentiCompanion';
 import { useSpeech, useDictation } from './useDentiVoice';
 import { useTheme } from '../../contexts/ThemeContext';
-import { smallTalk, topicOf, moodForAnswer, POKE_REACTIONS, greetLine, followUps, lineForQuestion } from '../../utils/dentiMood';
+import { smallTalk, offerFor, topicOf, moodForAnswer, POKE_REACTIONS, greetLine, followUps, lineForQuestion } from '../../utils/dentiMood';
 import './ai-assistant.css';
 
 const SUGGESTION_GROUPS = [
@@ -302,7 +302,9 @@ export default function AiAssistantPage() {
   const toAssistant = (data, question, extra = {}) => ({
     role: 'assistant', content: data.answer, tools: data.tools || [], question, topic: topicOf(question), fresh: true,
     usageId: data.usage_id || null, cached: Boolean(data.cached), fast: Boolean(data.fast), references: data.references || 0,
-    actions: (data.actions || []).map((a) => ({ ...a, state: 'pending', at: Date.now(), error: '' })), ...extra,
+    actions: (data.actions || []).map((a) => ({ ...a, state: 'pending', at: Date.now(), error: '' })),
+    // Menu yang disebut jawaban/pertanyaan → tombol "Buka …"; jawaban "ya"/"bukain" berikutnya langsung membuka
+    action: offerFor(question, data.answer, userProfile?.role || 'admin'), ...extra,
   });
 
   // Jawaban tampil bertahap di draft; animasi masuk dilewati bila teksnya sudah terlihat.

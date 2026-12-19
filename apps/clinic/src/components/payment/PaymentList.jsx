@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { DollarSign, Search, Calendar, Filter, CheckCircle, Clock, XCircle, Wallet } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import LoadingSpinner from '../common/LoadingSpinner';
 import { paymentService } from '../../services/paymentService';
 import { cashierShiftService } from '../../services/cashierShiftService';
@@ -22,7 +22,12 @@ const PaymentList = () => {
   const [pageSize, setPageSize] = useState(20);
   const [totalCount, setTotalCount] = useState(0);
   const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [activeTab, setActiveTab] = useState('pembayaran');
+  // ?tab=piutang dipakai Eira untuk langsung membuka tab Piutang
+  const [searchParams] = useSearchParams();
+  const tabUrl = searchParams.get('tab') === 'piutang' ? 'piutang' : null;
+  const [activeTab, setActiveTab] = useState(tabUrl || 'pembayaran');
+  const { key: kunciLokasi } = useLocation();
+  useEffect(() => { if (tabUrl) setActiveTab(tabUrl); }, [tabUrl, kunciLokasi]);
   const [cashierModalOpen, setCashierModalOpen] = useState(false);
   const [hasOpenShift, setHasOpenShift] = useState(false);
 

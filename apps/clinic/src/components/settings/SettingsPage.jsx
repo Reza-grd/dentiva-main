@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Memuat from '../ui/Memuat';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { CreditCard, User, Lock, Database, Save, Check, MessageSquare, Send, Shield, Loader, MapPin, Building, Activity, Palette, BellRing, ArrowRight, FileCheck2, FlaskConical } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../common/ToastNotification';
@@ -29,14 +29,22 @@ const SettingsPage = () => {
   const isDoctor = userProfile?.role === 'dokter';
   const canManageConsentTemplates = isAdmin || isDoctor;
   const canManageDentalLabs = ['admin', 'dokter', 'resepsionis'].includes(userProfile?.role);
-  const [activeTab, setActiveTab] = useState(() => {
-    // ?tab= dipakai tautan panduan onboarding; non-admin hanya boleh membuka tab umum.
-    const fromUrl = new URLSearchParams(window.location.search).get('tab');
+  const location = useLocation();
+  // ?tab= dipakai tautan panduan onboarding & Eira; non-admin hanya boleh membuka tab umum.
+  const tabDariUrl = (search) => {
+    const fromUrl = new URLSearchParams(search).get('tab');
     const validAdminTabs = ['appearance', 'profile', 'whatsapp', 'treatment-education', 'soap-templates', 'consent-templates', 'dental-labs', 'sop-recall', 'satusehat', 'payments', 'booking', 'security', 'audit-logs', 'billing', 'database'];
     const validNonAdminTabs = ['appearance', 'security', 'audit-logs', ...(isDoctor ? ['consent-templates'] : []), ...(canManageDentalLabs ? ['dental-labs'] : [])];
     const allowed = isAdmin ? validAdminTabs.includes(fromUrl) : validNonAdminTabs.includes(fromUrl);
-    return (fromUrl && allowed ? fromUrl : null) || (isAdmin ? 'profile' : 'security');
-  });
+    return fromUrl && allowed ? fromUrl : null;
+  };
+  const [activeTab, setActiveTab] = useState(() => tabDariUrl(location.search) || (isAdmin ? 'profile' : 'security'));
+  // Eira/tautan membuka tab lain saat halaman Pengaturan sudah terbuka → ikuti alamat baru
+  useEffect(() => {
+    const t = tabDariUrl(location.search);
+    if (t) setActiveTab(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.key, location.search, isAdmin, isDoctor]);
   const [saved, setSaved] = useState(false);
   const [errors, setErrors] = useState({});
   const [testPhone, setTestPhone] = useState('');

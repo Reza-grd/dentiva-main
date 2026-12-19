@@ -173,6 +173,14 @@ export default function DentiGuideWidget() {
     later(() => {
       setTyping(false);
       if (!chat) {
+        // Pertanyaan menyebut menu/tab yang dikenal → tawarkan langsung membukanya
+        const tawaran = mod.offerFor?.(text, '', role);
+        if (tawaran) {
+          setMessages((m) => [...m, { role: 'assistant', local: true, intent: 'where', fresh: true, action: tawaran,
+            content: `Sepertinya yang Anda cari ada di **${tawaran.label}**. 🗺️ Mau saya buka sekarang? Ketik *"ya"* atau klik tombol di bawah. 👇` }]);
+          play('point', DENTI_DURATIONS.point ?? 2400);
+          return;
+        }
         const content = role === 'admin'
           ? (ai && !ai.tersedia_di_paket
             ? 'Pertanyaan data klinik dijawab oleh **Asisten AI**, yang tersedia di paket **Pro** dan **Enterprise**. Sementara itu saya bisa membantu soal menu, tutorial, dan istilah. 👇'
@@ -221,7 +229,9 @@ export default function DentiGuideWidget() {
       const d = res.data;
       if (d.status) setAi(d.status);
       const actions = (d.actions || []).map((a) => ({ ...a, state: 'pending', at: Date.now(), error: '' }));
-      setMessages((m) => [...m, { role: 'assistant', content: d.answer, ai: true, actions, fresh: true }]);
+      // Menu yang disebut jawaban/pertanyaan → tombol "Buka …" (dan "ya"/"bukain" langsung membuka)
+      const action = (moodModCache || (await loadDentiMood())).offerFor?.(text, d.answer, role) || null;
+      setMessages((m) => [...m, { role: 'assistant', content: d.answer, ai: true, actions, fresh: true, action }]);
       play(actions.length ? 'point' : 'nod', 2400);
     } else {
       setMessages((m) => [...m, { role: 'assistant', content: res.error || 'Asisten AI belum dapat dihubungi. Coba lagi sebentar.', error: true }]);

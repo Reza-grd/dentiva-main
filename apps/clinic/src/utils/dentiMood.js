@@ -10,7 +10,9 @@ import {
   pctChange, marginCalc, bepCalc, installment, terbilang, dateDiff, themeCommand, isSpeakCommand,
 } from './dentiSkills.js';
 import * as L from './dentiLines.js';
-import { guideReply, PAGES, TUTORIALS, GUIDE_WORDS } from './dentiGuide.js';
+import { guideReply, PAGES, TUTORIALS, GUIDE_WORDS, offerFor, pageInText } from './dentiGuide.js';
+
+export { offerFor, pageInText };
 import { funReply, FUN_WORDS } from './dentiFun.js';
 import { glossaryReply, GLOSSARY_WORDS } from './dentiGlossary.js';
 import { buildEmpatiIndex, empatiReply, crisisReply, empatiEntry, EMPATI_WORDS } from './dentiEmpati.js';
