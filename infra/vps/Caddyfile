@@ -3,6 +3,27 @@
 {$PROXY_DOMAIN} {
     @supabase_api path /auth/v1/* /rest/v1/* /realtime/v1/* /storage/v1/* /functions/v1/*
 
+    # Alamat cadangan app2/console2 (salin-situs.py): fungsi server hanya mengenal asal app/console, jadi asalnya diterjemahkan di sini.
+    @fungsi_app2 {
+        path /functions/v1/*
+        header Origin https://app2.dentiva.id
+    }
+    handle @fungsi_app2 {
+        reverse_proxy api-gw:8000 {
+            header_up Origin https://app.dentiva.id
+            header_down Access-Control-Allow-Origin "^https://app\.dentiva\.id$" "https://app2.dentiva.id"
+        }
+    }
+    @fungsi_console2 {
+        path /functions/v1/*
+        header Origin https://console2.dentiva.id
+    }
+    handle @fungsi_console2 {
+        reverse_proxy api-gw:8000 {
+            header_up Origin https://console.dentiva.id
+            header_down Access-Control-Allow-Origin "^https://console\.dentiva\.id$" "https://console2.dentiva.id"
+        }
+    }
     handle @supabase_api {
         reverse_proxy api-gw:8000
     }
@@ -26,3 +47,6 @@
     @bukan_storage not path /storage/v1/*
     header @bukan_storage Content-Security-Policy "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
 }
+
+# Salinan cadangan app2.dentiva.id & console2.dentiva.id, dibuat otomatis oleh bin/salin-situs.py.
+import /etc/caddy/situs/*.caddy

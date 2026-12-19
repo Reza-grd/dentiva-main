@@ -1,0 +1,54 @@
+# Glosarium istilah Dentiva & kedokteran gigi
+
+- **Dashboard** (juga: dashboard, dasbor, beranda, isi dashboard, halaman utama): Halaman pertama setelah masuk, isinya menyesuaikan peran. **Manajer** melihat ringkasan kunjungan, pendapatan, dan hal yang perlu ditindaklanjuti; **dokter** melihat pasien dan antrean hari ini; **resepsionis** melihat antrean, kunjungan, dan pembayaran hari ini.
+- **STR (Surat Tanda Registrasi)** (juga: str, surat tanda registrasi, nomor str): Bukti dokter gigi terdaftar dan berwenang berpraktik. Nomor dan masa berlakunya dicatat di **Profil Dokter**, dan dipakai sebagai data tenaga kesehatan untuk SATUSEHAT.
+- **SIP (Surat Izin Praktik)** (juga: sip, surat izin praktik, surat izin praktek, nomor sip): Izin dari dinas kesehatan untuk berpraktik di fasilitas tertentu. Nomornya dicatat di **Profil Dokter** sebagai identitas resmi dokter di klinik.
+- **Booking online** (juga: booking online, janji online, reservasi online, halaman booking): Halaman publik klinik tempat pasien memilih dokter, tanggal, dan jam sendiri. Permintaannya masuk ke menu **Booking Online** untuk dikonfirmasi resepsionis. Jam yang tersedia mengikuti **Jadwal Dokter**.
+- **Asisten AI** (juga: asisten ai, eira ai, ai klinik, kartu usulan): Tempat manajer bertanya kondisi klinik dengan bahasa sehari-hari, misalnya pendapatan atau stok. Bila Eira mengusulkan perubahan data, usulan tampil sebagai **kartu** dan data **baru berubah setelah Anda setujui**.
+- **SOAP** (juga: soap, catatan soap, format soap): Format catatan rekam medis: **S**ubjective (keluhan pasien), **O**bjective (hasil pemeriksaan), **A**ssessment (diagnosis), dan **P**lan (rencana perawatan). Template SOAP bisa diatur admin di Pengaturan.
+- **Odontogram** (juga: odontogram, peta gigi, bagan gigi): Peta gigi pasien (32 gigi permanen atau 20 gigi susu) untuk mencatat kondisi tiap gigi: sehat, berlubang, tambalan, hilang, dan lainnya. Diisi **dokter** di Rekam Medis.
+- **Rekam Medis & No. RM** (juga: rekam medis, rekam medik, emr, no rm, nomor rm): Rekam medis adalah catatan lengkap pemeriksaan dan perawatan pasien. **No. RM** adalah nomor unik pasien di klinik. Isinya data rahasia — hanya dokter yang menangani yang dapat membukanya.
+- **Recall** (juga: recall, recall pasien): Mengingatkan pasien lama untuk kontrol kembali (misalnya tiap 6 bulan). Daftarnya ada di **Recall Pasien** dan dikelola resepsionis.
+- **HPP** (juga: hpp, hp, harga pokok, harga pokok penjualan, harga pokok produksi): **Harga Pokok Penjualan**: total biaya untuk satu tindakan — bahan, tenaga, dan bagian biaya overhead. Harga jual dikurangi HPP = margin.
+- **Margin** (juga: margin, margin keuntungan, laba kotor): Selisih harga jual dan HPP. Dalam persen: (harga jual − HPP) ÷ harga jual × 100%. Makin besar margin, makin besar keuntungan per tindakan.
+- **BEP (titik impas)** (juga: bep, titik impas, break even, break even point): Jumlah pasien/tindakan per bulan yang dibutuhkan agar pendapatan **sama dengan** biaya (belum untung, belum rugi). Rumus: biaya tetap ÷ (harga − biaya variabel per tindakan).
+- **Biaya overhead** (juga: overhead, biaya overhead, biaya tetap): Biaya tetap bulanan di luar bahan: sewa, listrik, gaji, internet, dan sejenisnya. Diisi di **Biaya & Modal**, lalu dibagi ke tiap tindakan.
+- **SATUSEHAT** (juga: satusehat, satu sehat): Platform integrasi data kesehatan nasional dari Kemenkes. Dentiva dapat mengirim data kunjungan ke sana setelah klinik terhubung.
+- **QRIS** (juga: qris): Kode QR standar pembayaran nasional dari Bank Indonesia. Kasir menampilkannya di halaman pembayaran.
+- **Verifikasi dua langkah (MFA)** (juga: mfa, 2fa, verifikasi dua langkah, otentikasi dua faktor): Lapisan keamanan tambahan: selain kata sandi, login meminta kode dari aplikasi autentikator. Akun tetap aman walau kata sandi bocor.
+- **Audit log** (juga: audit log, log audit, jejak audit): Catatan siapa melakukan apa dan kapan (pembayaran, pengguna, rekam medis). Kata sandi dan rahasia lain tidak pernah dicatat.
+- **Izin WhatsApp (consent)** (juga: izin whatsapp, consent, izin wa, persetujuan whatsapp): Persetujuan pasien untuk dikirimi pesan WhatsApp (pengingat, invoice, edukasi). Dicentang saat pendaftaran — tanpa izin, pesan tidak dikirim.
+- **Lunas** (juga: lunas, status lunas): Status pembayaran yang sudah penuh. Bersifat **final**; setelah disimpan, invoice WhatsApp terkirim otomatis.
+- **Snapshot biaya** (juga: snapshot, snapshot biaya, snapshot stok): Salinan biaya dan stok tindakan yang dicatat saat kunjungan selesai, agar laporan lama tidak berubah walau harga atau bahan berubah kemudian.
+- **E-Prescription** (juga: e resep, eresep, e prescription, resep elektronik, resep obat): Resep obat elektronik yang diisi dokter di Rekam Medis: nama obat, dosis, frekuensi, jumlah, dan aturan pakai.
+- **Informed consent** (juga: informed consent, persetujuan tindakan, surat persetujuan): Persetujuan tindakan: pasien menyatakan sudah paham dan setuju atas tindakan yang akan dilakukan. Tersedia di Rekam Medis (Informed Consents).
+- **Scaling** (juga: scaling, skeling, scalling): Pembersihan **karang gigi** dengan alat ultrasonik. Dianjurkan tiap ±6 bulan agar gusi tetap sehat.
+- **Karang gigi (kalkulus)** (juga: karang gigi, kalkulus, tartar, calculus): Plak yang mengeras di permukaan gigi dan sela gusi. **Tidak bisa dihilangkan dengan sikat** — dibersihkan dokter lewat scaling.
+- **Plak** (juga: plak, plak gigi, plaque): Lapisan lengket berisi bakteri yang terbentuk di permukaan gigi. Dibersihkan dengan menyikat gigi dan dental floss.
+- **Karies** (juga: karies, caries, gigi berlubang): Gigi berlubang akibat asam yang dihasilkan bakteri dari sisa makanan manis, merusak email lalu dentin. Makin dini ditambal, makin mudah perawatannya.
+- **Gingivitis** (juga: gingivitis, radang gusi): Radang gusi tahap awal: gusi merah, bengkak, mudah berdarah. Biasanya bisa pulih bila kebersihan gigi membaik dan karang gigi dibersihkan.
+- **Periodontitis** (juga: periodontitis): Radang gusi tingkat lanjut yang merusak jaringan dan tulang penyangga gigi sehingga gigi bisa goyah. Perlu penanganan dokter gigi.
+- **Pulpa** (juga: pulpa, pulp): Jaringan lunak di dalam gigi yang berisi saraf dan pembuluh darah. Bila terinfeksi, gigi terasa nyeri berdenyut.
+- **Dentin** (juga: dentin, dentine): Lapisan di bawah email gigi; lebih lunak dan berpori. Bila terbuka, gigi terasa ngilu terhadap dingin, manis, atau asam.
+- **Email gigi (enamel)** (juga: email gigi, enamel, email): Lapisan terluar gigi — jaringan **paling keras** di tubuh. Tidak tumbuh kembali bila rusak, tetapi bisa diperkuat lewat remineralisasi (mis. fluoride).
+- **Perawatan saluran akar** (juga: saluran akar, perawatan saluran akar, root canal, endodontik, endodonti): Perawatan untuk menyelamatkan gigi yang pulpanya terinfeksi: saluran akar dibersihkan lalu ditutup, kemudian gigi ditambal atau dipasang mahkota.
+- **Tambal gigi** (juga: tambal, tambalan, tambal gigi, resin komposit, komposit): Menutup gigi berlubang dengan bahan tambal, misalnya **resin komposit** yang warnanya menyerupai gigi asli.
+- **Pencabutan gigi (ekstraksi)** (juga: cabut gigi, pencabutan gigi, ekstraksi, ekstraksi gigi): Mencabut gigi dari soketnya oleh dokter, umumnya dengan bius lokal. Dilakukan bila gigi tidak dapat dipertahankan.
+- **Mahkota gigi (crown)** (juga: crown, mahkota, mahkota gigi, dental crown): Tutup buatan yang membungkus seluruh bagian gigi yang terlihat — untuk gigi rapuh atau yang sudah dirawat saluran akar.
+- **Veneer** (juga: veneer, veneer gigi): Lapisan tipis (porselen atau komposit) di permukaan depan gigi untuk memperbaiki warna atau bentuk.
+- **Bleaching** (juga: bleaching, whitening, pemutihan gigi, tooth whitening): Pemutihan gigi dengan bahan pemutih di bawah pengawasan dokter. Hasil dan lamanya bergantung pada kebiasaan makan dan minum.
+- **Ortodonti (behel)** (juga: ortodonti, orthodonti, ortodontik, behel, kawat gigi): Perawatan merapikan susunan gigi dan rahang memakai kawat dan braket (behel) atau alat lepasan. Perlu kontrol berkala.
+- **Fissure sealant** (juga: sealant, fissure sealant, pit and fissure sealant): Pelapis alur gigi geraham (terutama anak) agar sisa makanan tidak menumpuk dan gigi tidak mudah berlubang.
+- **Fluoride** (juga: fluoride, fluor, flouride): Mineral yang menguatkan email dan membantu remineralisasi. Ada di pasta gigi dan dapat diaplikasikan dokter sebagai perawatan topikal.
+- **Gigi bungsu** (juga: gigi bungsu, geraham bungsu, impaksi, gigi impaksi, wisdom tooth): Geraham ketiga yang tumbuh pada usia ±17–25 tahun. Bisa tumbuh miring atau tertahan (**impaksi**) dan kadang perlu dicabut — dokter yang menilai.
+- **Abses gigi** (juga: abses, abses gigi): Kantung nanah akibat infeksi pada gigi atau gusi. Tandanya bengkak dan nyeri berdenyut — **perlu penanganan dokter segera**.
+- **Bruxism** (juga: bruxism, bruksisme, bruxisme): Kebiasaan menggertakkan atau mengatupkan gigi, sering saat tidur. Dapat mengikis gigi; dokter bisa membuatkan pelindung gigi (night guard).
+- **Implan gigi** (juga: implan, implan gigi, dental implant, implant): Akar gigi tiruan dari titanium yang ditanam di tulang rahang, lalu dipasangi mahkota di atasnya sebagai pengganti gigi yang hilang.
+- **Gigi tiruan** (juga: gigi tiruan, denture, protesa, gigi palsu): Pengganti gigi yang hilang, bisa lepasan atau cekat, dibuat sesuai bentuk rahang pasien.
+- **Anestesi lokal** (juga: anestesi, anestesi lokal, bius lokal, bius gigi): Obat bius yang membuat area gigi mati rasa sementara agar tindakan tidak terasa sakit.
+- **Rontgen gigi** (juga: rontgen gigi, rontgen, panoramik, periapikal, foto rontgen): Foto sinar-X untuk melihat akar dan tulang. **Periapikal** memotret satu-dua gigi beserta akarnya; **panoramik** memotret seluruh rahang.
+- **Dental floss** (juga: dental floss, floss, benang gigi, flos): Benang pembersih sela gigi yang tak terjangkau sikat. Dipakai sekali sehari, pelan agar gusi tidak terluka.
+- **Bau mulut (halitosis)** (juga: halitosis, bau mulut): Bau mulut paling sering berasal dari sisa makanan dan bakteri di lidah serta sela gigi; bisa juga tanda masalah gusi. Bersihkan lidah dan lakukan scaling berkala.
+- **Gigi ngilu (hipersensitivitas)** (juga: hipersensitivitas, gigi ngilu, gigi sensitif, ngilu): Rasa ngilu terhadap dingin, manis, atau asam karena dentin terbuka. Pasta gigi untuk gigi sensitif atau perawatan dokter dapat membantu.
+- **Gigi susu** (juga: gigi susu, gigi sulung, gigi anak): 20 gigi sementara pada anak. Mulai tumbuh ±6 bulan dan tanggal bertahap sekitar usia 6–12 tahun digantikan gigi tetap.
+- **Mulut kering (xerostomia)** (juga: xerostomia, mulut kering, kering mulut): Kurangnya air liur. Karena air liur melindungi gigi, mulut kering membuat gigi lebih mudah berlubang dan gusi bermasalah.

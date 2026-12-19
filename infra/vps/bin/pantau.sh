@@ -45,6 +45,13 @@ else MASALAH+=("tidak bisa membaca sertifikat api.dentiva.id"); fi
 # 6) reboot kernel tertunda (> 14 hari)
 if [ -f /var/run/reboot-required ]; then r=$(( ( $(date +%s) - $(stat -c %Y /var/run/reboot-required) ) / 86400 )); [ "$r" -le 14 ] || MASALAH+=("reboot kernel tertunda ${r} hari"); INFO+=("reboot_tertunda=${r}h"); fi
 
+# 6b) server cadangan (101.50.2.184: tarik backup harian + agen Hermes) masih hidup — saling awasi
+CADANGAN="${CADANGAN_IP:-101.50.2.184}"
+if timeout 8 bash -c "</dev/tcp/$CADANGAN/22" 2> /dev/null; then INFO+=("cadangan=hidup"); else MASALAH+=("server cadangan $CADANGAN tidak bisa dihubungi (port 22)"); fi
+
+# 6c) salinan cadangan app2/console2 (salin-situs.py tiap 10 menit): keberhasilan terakhir ≤ 26 jam
+if [ -f "$D/situs.txt" ]; then js=$(( ( $(date +%s) - $(stat -c %Y "$D/situs.txt") ) / 3600 )); INFO+=("salinan_situs=${js}j"); [ "$js" -le 26 ] || MASALAH+=("salinan cadangan app2/console2 tidak diperbarui ${js} jam (lihat pantau/situs.log)"); fi
+
 # 7) keamanan login (10 menit terakhir; angka saja, tanpa identitas) — kunci bertingkat & batas per IP (rencana keamanan A1/B8)
 SQLK="select coalesce(keamanan.ringkasan(10)::text,'{}') || '|' || (select count(*) from auth.audit_log_entries where created_at > now() - interval '10 minutes' and payload->>'action' in ('factor_unenrolled','factor_deleted'))"
 k=$(docker exec supabase-db psql -X -At -U postgres -d postgres -c "$SQLK" < /dev/null 2> /dev/null || true)
