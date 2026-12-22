@@ -297,6 +297,13 @@ export const visitService = {
       return { success: true, data: decryptedData };
     } catch (error) {
       console.error('Error creating visit:', error);
+      // Uji SATUSEHAT 22 Des 2026: role_id staf kosong → RLS menolak tanpa penjelasan.
+      if (/row-level security|permission denied/i.test(error?.message || '')) {
+        return {
+          success: false,
+          error: 'Akun Anda belum berizin membuat kunjungan (peran/izin akun belum lengkap). Minta admin klinik atau tim Dentiva memeriksa peran akun Anda.',
+        };
+      }
       return { success: false, error: error.message };
     }
   },

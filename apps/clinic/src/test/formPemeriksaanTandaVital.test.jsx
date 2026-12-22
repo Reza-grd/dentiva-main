@@ -425,6 +425,10 @@ describe('F-1 / F-2 / F-3 · Helper Pemeriksaan, Tanda Vital, MedicalRecordForm 
     // Klik Simpan Rekam Medis
     fireEvent.click(screen.getByRole('button', { name: /Simpan Rekam Medis/i }));
 
+    // Uji SATUSEHAT 22 Des 2026: P terisi tanpa tindakan dari daftar → konfirmasi dulu.
+    expect(await screen.findByText('Tindakan Belum Dipilih')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Tetap Simpan' }));
+
     await waitFor(() => {
       expect(patientServiceMock.saveExtraOralData).toHaveBeenCalledTimes(1);
       expect(patientServiceMock.saveIntraOralData).toHaveBeenCalledTimes(1);

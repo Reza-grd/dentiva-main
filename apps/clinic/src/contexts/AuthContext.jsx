@@ -24,6 +24,26 @@ export function aalSesi(session) {
 export const sesiPerluMfa = (session) =>
   Boolean(session?.user?.factors?.some((f) => f.status === 'verified')) && aalSesi(session) !== 'aal2';
 
+/**
+ * Waktu aktivitas terakhir dibagi antar-tab (localStorage). Tanpa ini, tab yang
+ * menganggur 15 menit mengeluarkan pengguna yang sedang aktif bekerja di tab lain
+ * (uji SATUSEHAT 22 Des 2026: simpan RM gagal karena sesi diakhiri tab lain).
+ */
+export const KUNCI_AKTIVITAS_TERAKHIR = 'dentiva-aktivitas-terakhir';
+export function bacaAktivitasTerakhir(store = typeof window !== 'undefined' ? window.localStorage : null) {
+  try {
+    const n = Number(store?.getItem(KUNCI_AKTIVITAS_TERAKHIR));
+    return Number.isFinite(n) ? n : 0;
+  } catch {
+    return 0;
+  }
+}
+export function catatAktivitas(waktu = Date.now(), store = typeof window !== 'undefined' ? window.localStorage : null) {
+  try {
+    store?.setItem(KUNCI_AKTIVITAS_TERAKHIR, String(waktu));
+  } catch { /* storage penuh / diblokir: abaikan */ }
+}
+
 export const useAuth = () => {
   const context = useContext(AuthContext);
   if (!context) {
@@ -106,6 +126,18 @@ export const AuthProvider = ({ children }) => {
         const sessionUserId = session?.user?.id || null;
         const prevUserId = state.currentUserId || null;
 
+        // Akun berganti di tab lain (keluar lalu masuk sebagai pengguna lain). Form yang
+        // terbuka di tab ini milik akun lama: jangan biarkan tersimpan atas nama akun baru.
+        if (prevUserId && sessionUserId && sessionUserId !== prevUserId) {
+          logger.info('🔁 Akun berganti di tab lain — memuat ulang halaman');
+          bersihkanDataSesi();
+          state.currentUserId = sessionUserId;
+          try {
+            window.location.reload();
+          } catch { /* lingkungan tanpa navigasi (tes) */ }
+          return;
+        }
+
         if (sessionUserId === prevUserId && sessionUserId !== null) {
           logger.debug('⏭️ User ID is unchanged. Skipping loading screen and profile refetch.');
           if (mounted && session?.user) {
@@ -159,7 +191,15 @@ export const AuthProvider = ({ children }) => {
     const INACTIVITY_TIMEOUT = 15 * 60 * 1000; // 15 menit
     let timeoutId;
 
+    let terakhirDicatat = 0;
+
     const logoutUser = async () => {
+      // Tab lain masih dipakai? Jadwalkan ulang alih-alih mengakhiri sesi bersama.
+      const sisa = INACTIVITY_TIMEOUT - (Date.now() - bacaAktivitasTerakhir());
+      if (sisa > 1000) {
+        timeoutId = setTimeout(logoutUser, sisa);
+        return;
+      }
       logger.info('🔄 Session timeout due to inactivity');
       await signOut();
       toast.warning('Sesi Anda telah berakhir karena tidak ada aktivitas.');
@@ -168,6 +208,11 @@ export const AuthProvider = ({ children }) => {
     const resetTimeout = () => {
       if (timeoutId) clearTimeout(timeoutId);
       timeoutId = setTimeout(logoutUser, INACTIVITY_TIMEOUT);
+      const kini = Date.now();
+      if (kini - terakhirDicatat > 5000) {
+        terakhirDicatat = kini;
+        catatAktivitas(kini);
+      }
     };
 
     // Event listeners untuk mendeteksi aktivitas pengguna
@@ -385,7 +430,10 @@ export const AuthProvider = ({ children }) => {
   const signOut = async () => {
     try {
       setLoading(true);
-      const { error } = await supabase.auth.signOut();
+      // Cakupan lokal: hanya sesi perangkat/tab ini yang diakhiri. Cakupan global (bawaan)
+      // mencabut SEMUA sesi pengguna, sehingga tab/perangkat lain gagal diam-diam di tengah
+      // penyimpanan RM (403 dari /auth/v1/user) — uji SATUSEHAT 22 Des 2026.
+      const { error } = await supabase.auth.signOut({ scope: 'local' });
       if (error) throw error;
 
       // Bersihkan draf RM, riwayat chat Eira/AI, dan cache pengaturan klinik agar tidak terbawa ke pengguna berikutnya.
@@ -404,9 +452,11 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  // Tidak menyalakan `loading` global: App menggantinya dengan layar muat penuh sehingga
+  // halaman pemanggil (Profil Dokter) ter-unmount dan isian yang belum tersimpan hilang
+  // bila simpan gagal. Halaman pemanggil memakai indikator muatnya sendiri.
   const updateProfile = async (updates) => {
     try {
-      setLoading(true);
       const updatesCopy = { ...updates };
       if (updatesCopy.nik !== undefined && updatesCopy.nik !== null) {
         const encrypted = await encryptionService.encryptBatch([updatesCopy.nik]);
@@ -424,8 +474,6 @@ export const AuthProvider = ({ children }) => {
     } catch (error) {
       setError(error.message);
       return { success: false, error: error.message };
-    } finally {
-      setLoading(false);
     }
   };
 

@@ -56,6 +56,7 @@ import {
   gabungKeluhan,
   pisahKeluhan,
   cariKunjunganAktif,
+  perluPeringatanTindakan,
   formatDiagnosaDariDaftar,
   diagnosisListKeDaftarDiagnosa,
   daftarDiagnosaKeDiagnosisList,
@@ -63,6 +64,7 @@ import {
   getTanggalHariIniWIB,
 } from '../../utils/pemeriksaanHelper';
 import { catatAksesRekamMedis, useCatatLihatRekamMedis } from '../../lib/catatAksesRekamMedis';
+import { periksaSesiSebelumSimpan } from '../../utils/sesiSebelumSimpan';
 
 /** Pasien anonim untuk latihan (tur pengenalan dokter). Tidak ada identitas & tidak ada baris di database. */
 export const ID_SIMULASI = 'simulasi';
@@ -924,7 +926,22 @@ const MedicalRecordForm = () => {
     toast.success('Kunjungan dihapus');
   };
 
-  const handleSaveAll = async () => {
+  /** Gulir ke pemilih "Perawatan (Tindakan)" dan fokuskan kotak pencariannya. */
+  const bukaPemilihTindakan = () => {
+    if (typeof document === 'undefined') return;
+    const kolom = document.getElementById('pemilih-tindakan');
+    if (kolom && typeof kolom.scrollIntoView === 'function') {
+      kolom.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    const cari = document.getElementById('cari-tindakan');
+    if (cari && typeof cari.focus === 'function') {
+      setTimeout(() => cari.focus({ preventScroll: true }), 350);
+    }
+  };
+
+  const handleSaveAll = async (opsi) => {
+    // onClick tombol mengirim event; hanya objek opsi eksplisit yang dihitung.
+    const lewatiCekTindakan = opsi?.lewatiCekTindakan === true;
     setValidationErrors({});
     const errors = {};
     const activeVisit = cariKunjunganAktif(visits);
@@ -1006,12 +1023,27 @@ const MedicalRecordForm = () => {
       if (galatRecall) { toast.error('Rencana Recall: ' + galatRecall); return; }
     }
 
+    // Uji SATUSEHAT 22 Des 2026: P terisi tetapi tindakan tidak dipilih dari daftar
+    // → tidak ada visit_treatments, kasir kosong & Procedure SATUSEHAT tidak terkirim.
+    if (!lewatiCekTindakan && !isTreatmentLocked && perluPeringatanTindakan(visits, clinicalData.treatment_list)) {
+      setConfirmDialog({ isOpen: true, action: 'tindakanBelumDipilih', data: null });
+      return;
+    }
+
     if (simulasi) {
       toast.success('Simulasi berhasil — semua bidang wajib sudah terisi. Data latihan tidak disimpan.');
       return;
     }
 
+    // Sesi dicabut / akun berganti di tab atau perangkat lain → hentikan sebelum ada data
+    // yang tersimpan setengah (uji SATUSEHAT 22 Des 2026).
     setSaving(true);
+    const cekSesi = await periksaSesiSebelumSimpan(userProfile?.id);
+    if (!cekSesi.ok) {
+      toast.error(cekSesi.pesan);
+      setSaving(false);
+      return;
+    }
     try {
       const results = await Promise.all([
         patientService.saveMedicalHistory(patientId, medicalHistory),
@@ -2681,26 +2713,32 @@ const MedicalRecordForm = () => {
           else if (confirmDialog.action === 'deleteVisit') handleConfirmDeleteVisit();
           else if (confirmDialog.action === 'applySoapTemplate') handleConfirmApplySoapTemplate(confirmDialog.data);
           else if (confirmDialog.action === 'lockVisit') executeToggleLock(confirmDialog.data, true, '');
+          else if (confirmDialog.action === 'tindakanBelumDipilih') handleSaveAll({ lewatiCekTindakan: true });
         }}
+        onCancel={confirmDialog.action === 'tindakanBelumDipilih' ? bukaPemilihTindakan : undefined}
+        cancelText={confirmDialog.action === 'tindakanBelumDipilih' ? 'Pilih Tindakan' : 'Batal'}
         title={
+          confirmDialog.action === 'tindakanBelumDipilih' ? 'Tindakan Belum Dipilih' :
           confirmDialog.action === 'clearTooth' ? 'Hapus Kondisi Gigi?' :
           confirmDialog.action === 'applySoapTemplate' ? 'Terapkan Template SOAP?' :
           confirmDialog.action === 'lockVisit' ? 'Kunci Catatan Rekam Medis?' :
           'Hapus Kunjungan?'
         }
         message={
+          confirmDialog.action === 'tindakanBelumDipilih' ? 'Terapi/Tindakan (P) sudah diisi, tetapi tindakan belum dipilih dari daftar "Perawatan (Tindakan)". Tanpa itu tindakan tidak tercatat di kasir dan tidak terkirim ke SATUSEHAT. Tetap simpan?' :
           confirmDialog.action === 'clearTooth' ? `Apakah Anda yakin ingin menghapus kondisi gigi ${confirmDialog.data}?` :
           confirmDialog.action === 'applySoapTemplate' ? `Ganti isi SOAP dengan template "${confirmDialog.data?.template?.treatment_type || ''}"? Isi yang ada saat ini akan tertimpa.` :
           confirmDialog.action === 'lockVisit' ? 'Apakah Anda yakin ingin mengunci catatan ini? Catatan yang dikunci akan menjadi read-only.' :
           'Apakah Anda yakin ingin menghapus catatan kunjungan ini?'
         }
         confirmText={
+          confirmDialog.action === 'tindakanBelumDipilih' ? 'Tetap Simpan' :
           confirmDialog.action === 'applySoapTemplate' ? 'Ya, Terapkan' :
           confirmDialog.action === 'lockVisit' ? 'Ya, Kunci' :
           'Ya, Hapus'
         }
         type={
-          confirmDialog.action === 'applySoapTemplate' || confirmDialog.action === 'lockVisit'
+          confirmDialog.action === 'applySoapTemplate' || confirmDialog.action === 'lockVisit' || confirmDialog.action === 'tindakanBelumDipilih'
             ? 'warning'
             : 'danger'
         }

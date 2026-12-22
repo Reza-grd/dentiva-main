@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../common/ToastNotification';
 import LoadingSpinner from '../common/LoadingSpinner';
@@ -49,6 +49,8 @@ const DoctorProfilePage = () => {
   const [strBerlakuHingga, setStrBerlakuHingga] = useState('');
   
   const [errors, setErrors] = useState({});
+  const fullNameRef = useRef(null);
+  const nikRef = useRef(null);
 
   useEffect(() => {
     if (userProfile) {
@@ -137,7 +139,12 @@ const DoctorProfilePage = () => {
     
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
-      toast.error('Harap lengkapi formulir dengan benar.');
+      toast.error(newErrors.fullName || newErrors.nik || 'Harap lengkapi formulir dengan benar.');
+      // Di ponsel tombol Simpan jauh di bawah kolom yang salah: tunjukkan kolomnya.
+      const kolom = newErrors.fullName ? fullNameRef.current : nikRef.current;
+      if (kolom && typeof kolom.scrollIntoView === 'function') {
+        kolom.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
       return;
     }
 
@@ -158,8 +165,15 @@ const DoctorProfilePage = () => {
       str_berlaku_hingga: strBerlakuHingga || null
     };
 
-    const { success, error } = await updateProfile(profileUpdates);
-    setLoading(false);
+    let success = false;
+    let error = null;
+    try {
+      ({ success, error } = await updateProfile(profileUpdates));
+    } catch (err) {
+      error = err?.message || String(err);
+    } finally {
+      setLoading(false);
+    }
 
     if (success) {
       toast.success('Profil dokter berhasil diperbarui!');
@@ -277,7 +291,10 @@ const DoctorProfilePage = () => {
         {/* Right Column: Profile Edit Form */}
         <div className="md:col-span-2">
           <div className="glass-panel p-6 sm:p-8 rounded-2xl">
-            <form onSubmit={handleSave} className="space-y-6">
+            {/* noValidate: validasi bawaan browser (mis. maxLength saat IME Android melebihi 16
+                karakter) memblokir submit tanpa pesan yang terlihat dan tanpa permintaan ke
+                server — uji 22 Des 2026. Semua validasi dilakukan di handleSave. */}
+            <form onSubmit={handleSave} noValidate className="space-y-6">
               
               {/* Kredensial Nama */}
               <div>
@@ -296,6 +313,7 @@ const DoctorProfilePage = () => {
                   <div className="sm:col-span-2">
                     <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1.5">Nama Lengkap <span className="text-rose-500">*</span></label>
                     <input
+                      ref={fullNameRef}
                       type="text"
                       value={fullName}
                       onChange={(e) => { setFullName(e.target.value); setErrors(p => ({ ...p, fullName: null })); }}
@@ -319,9 +337,12 @@ const DoctorProfilePage = () => {
                   <div>
                     <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1.5">NIK (No. Induk Kependudukan)</label>
                     <input
+                      ref={nikRef}
                       type="text"
+                      inputMode="numeric"
+                      autoComplete="off"
                       value={nik}
-                      onChange={(e) => { setNik(e.target.value); setErrors(p => ({ ...p, nik: null })); }}
+                      onChange={(e) => { setNik(e.target.value.replace(/\D/g, '').slice(0, 16)); setErrors(p => ({ ...p, nik: null })); }}
                       className={`glass-input w-full px-4 py-2.5 rounded-xl text-sm ${errors.nik ? 'border-rose-500 ring-rose-500' : ''}`}
                       placeholder="16 digit NIK..."
                       maxLength="16"

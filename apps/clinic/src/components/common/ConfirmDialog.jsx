@@ -10,6 +10,7 @@ const ConfirmDialog = ({
   confirmText = 'Ya, Lanjutkan',
   cancelText = 'Batal',
   type = 'warning', // warning | danger | info
+  onCancel, // opsional: dipanggil hanya saat tombol Batal (cancelText) diklik
 }) => {
   if (!isOpen) return null;
 
@@ -161,7 +162,10 @@ const ConfirmDialog = ({
         {/* Buttons */}
         <div style={{ display: 'flex', gap: 12 }}>
           <button
-            onClick={onClose}
+            onClick={() => {
+              onClose();
+              if (typeof onCancel === 'function') onCancel();
+            }}
             className="jendela-tanya__batal"
             style={{
               flex: 1,

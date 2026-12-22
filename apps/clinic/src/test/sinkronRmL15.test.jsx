@@ -440,6 +440,10 @@ describe('L15 · Sinkronisasi Rekam Medis, Hapus Kunjungan Jujur, ICD-10 Primer,
 
     fireEvent.click(saveBtn);
 
+    // Uji SATUSEHAT 22 Des 2026: P terisi tanpa tindakan dari daftar → konfirmasi dulu.
+    expect(await screen.findByText('Tindakan Belum Dipilih')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Tetap Simpan' }));
+
     await waitFor(() => {
       expect(visitServiceMock.createVisit).toHaveBeenCalledTimes(1);
     });
@@ -486,7 +490,22 @@ describe('L15 · Sinkronisasi Rekam Medis, Hapus Kunjungan Jujur, ICD-10 Primer,
     const newTerapiInput = terapiLabels[terapiLabels.length - 1].parentElement.querySelector('input');
     fireEvent.change(newTerapiInput, { target: { value: 'Tambal komposit' } });
 
+    // "Pilih Tindakan" menutup peringatan, menggulir ke pemilih tindakan, dan TIDAK menyimpan.
+    const gulir = vi.fn();
+    Element.prototype.scrollIntoView = gulir;
     fireEvent.click(screen.getByRole('button', { name: /Simpan Rekam Medis/i }));
+    expect(await screen.findByText('Tindakan Belum Dipilih')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Pilih Tindakan' }));
+    expect(gulir).toHaveBeenCalled();
+    expect(gulir.mock.contexts[0].id).toBe('pemilih-tindakan');
+    expect(screen.queryByText('Tindakan Belum Dipilih')).not.toBeInTheDocument();
+    expect(visitServiceMock.createVisit).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: /Simpan Rekam Medis/i }));
+
+    // Uji SATUSEHAT 22 Des 2026: P terisi tanpa tindakan dari daftar → konfirmasi dulu.
+    expect(await screen.findByText('Tindakan Belum Dipilih')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Tetap Simpan' }));
 
     await waitFor(() => {
       expect(visitServiceMock.createVisit).toHaveBeenCalledTimes(1);

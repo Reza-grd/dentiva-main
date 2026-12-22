@@ -7,6 +7,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.8";
 import { getCorsHeaders } from "../_shared/corsHelper.ts";
 import { getAccessToken } from "../_shared/satusehatAuth.ts";
 import { fhirRequest } from "../_shared/fhirClient.ts";
+import { jalurCekOrganisasi, nilaiCekOrganisasi } from "../_shared/cekOrganisasi.ts";
 
 serve(async (req) => {
   const corsHeaders = getCorsHeaders(req);
@@ -67,10 +68,12 @@ serve(async (req) => {
       throw new Error('Retrieved access token is empty');
     }
 
-    // Step 2: Test basic Organization query (GET Organization?identifier=...)
+    // Step 2: Baca Organization berdasarkan ID resource (GET Organization/{id}).
+    // Pencarian Organization?identifier=<UUID> selalu total 0 (uji sandbox 22 Des 2026).
     const orgId = Deno.env.get('SATUSEHAT_ORGANIZATION_ID') || '10000004';
-    console.log(`Testing query against Organization with ID/identifier: ${orgId}...`);
-    const fhirRes = await fhirRequest(supabaseAdmin, 'GET', `Organization?identifier=${orgId}`);
+    console.log(`Testing read of Organization/${orgId}...`);
+    const fhirRes = await fhirRequest(supabaseAdmin, 'GET', jalurCekOrganisasi(orgId));
+    const cekOrg = nilaiCekOrganisasi(fhirRes, orgId);
 
     return new Response(
       JSON.stringify({
@@ -82,9 +85,10 @@ serve(async (req) => {
           cached: true
         },
         fhir: {
-          status: fhirRes.ok ? 'ok' : 'failed',
-          httpStatus: fhirRes.status,
-          response: fhirRes.data
+          status: cekOrg.status,
+          httpStatus: cekOrg.httpStatus,
+          organisasi: cekOrg.organisasi,
+          pesan: cekOrg.pesan,
         }
       }),
       {

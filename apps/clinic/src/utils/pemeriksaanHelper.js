@@ -617,6 +617,22 @@ export function cariKunjunganAktif(visits = [], hariIniWib = getTanggalHariIniWI
 }
 
 /**
+ * Uji sandbox SATUSEHAT 22 Des 2026: kolom teks "Terapi/Tindakan (P)" wajib,
+ * tetapi `visit_treatments` (kasir & Procedure SATUSEHAT) hanya terisi dari
+ * pemilih "Perawatan (Tindakan)". Kembalikan `true` bila ada kunjungan yang
+ * akan disimpan/diselesaikan dengan P terisi sementara daftar tindakan kosong.
+ */
+export function perluPeringatanTindakan(visits = [], treatmentList = []) {
+  if (Array.isArray(treatmentList) && treatmentList.length > 0) return false;
+  if (!Array.isArray(visits)) return false;
+  return visits.some((v) => {
+    if (!v) return false;
+    const akanDisimpan = Boolean(v._isNew || (v.status !== 'completed' && !v.is_locked));
+    return akanDisimpan && htmlKeTeksPolos(v.terapi || '').length > 0;
+  });
+}
+
+/**
  * Format daftar diagnosis ICD-10 kunjungan ke ringkasan Diagnosa (A),
  * mis. "K02.1 Karies dentin; K04.0 Pulpitis".
  */

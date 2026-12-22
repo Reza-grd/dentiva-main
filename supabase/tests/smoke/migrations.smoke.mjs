@@ -708,5 +708,25 @@ await expectError(`insert into public.visit_obat (clinic_id, visit_id, nama_obat
 const av = await one(`select file_size_limit, allowed_mime_types from storage.buckets where id = 'avatars'`).catch(() => null);
 ok(!av || (Number(av.file_size_limit) === 2097152 && av.allowed_mime_types.includes("image/png")), "bucket avatars dibatasi gambar 2 MB");
 
+// Uji SATUSEHAT 22 Des 2026: staf baru ber-role_id NULL → has_permission() selalu false.
+await db.exec("reset role");
+{
+  const rid = async (nama) => (await one(`select id from public.roles where name = $1`, [nama]))?.id;
+  const [ridDentist, ridManager, ridOwner] = [await rid("Dentist"), await rid("Manager"), await rid("Clinic Owner")];
+  const uR1 = "e1000000-0000-4000-8000-0000000000e1", uR2 = "e2000000-0000-4000-8000-0000000000e2";
+  await q(`insert into auth.users (id, email, raw_app_meta_data) values ($1, 'r1@x.test', $3::jsonb), ($2, 'r2@x.test', $3::jsonb)`,
+    [uR1, uR2, JSON.stringify({ clinic_id: B })]);
+  await q(`insert into public.users (id, email, full_name, role, clinic_id) values ($1, 'r1@x.test', 'Dokter Baru', 'dokter', $2)`, [uR1, B]);
+  ok((await one(`select role_id from public.users where id = $1`, [uR1])).role_id === ridDentist, "staf dokter baru otomatis ber-role_id Dentist");
+  await q(`insert into public.users (id, email, full_name, role, clinic_id, role_id) values ($1, 'r2@x.test', 'Pemilik', 'admin', $2, $3)`, [uR2, B, ridOwner]);
+  ok((await one(`select role_id from public.users where id = $1`, [uR2])).role_id === ridOwner, "role_id eksplisit (Clinic Owner) tidak ditimpa");
+  await q(`update public.users set role = 'admin' where id = $1`, [uR1]);
+  ok((await one(`select role_id from public.users where id = $1`, [uR1])).role_id === ridManager, "ganti peran tanpa role_id → role_id ikut disinkronkan");
+  await q(`update public.users set full_name = 'Pemilik Klinik' where id = $1`, [uR2]);
+  ok((await one(`select role_id from public.users where id = $1`, [uR2])).role_id === ridOwner, "ubah kolom lain tidak menyentuh role_id");
+  const nNull = (await one(`select count(*)::int as n from public.users where role_id is null and role in ('admin', 'dokter')`)).n;
+  ok(nNull === 0, "backfill: tidak ada staf admin/dokter ber-role_id NULL", nNull);
+}
+
 console.log(`\nHasil: ${pass} lulus, ${fail} gagal`);
 process.exit(fail ? 1 : 0);

@@ -190,7 +190,7 @@ const DiagnosisTreatment = ({ clinicalData, setClinicalData, isLocked, onDiagnos
           </div>
 
           {/* COLUMN 2: PERAWATAN */}
-          <div className="flex flex-col h-full border border-gray-100 rounded-xl bg-gray-50/30 overflow-visible">
+          <div id="pemilih-tindakan" className="flex flex-col h-full border border-gray-100 rounded-xl bg-gray-50/30 overflow-visible">
             <div className="px-4 py-3 border-b border-gray-100 bg-green-50/50 flex items-center gap-2 rounded-t-xl">
               <Tag size={18} className="text-green-600" />
               <h4 className="font-semibold text-gray-800">Perawatan (Tindakan)</h4>
@@ -211,9 +211,10 @@ const DiagnosisTreatment = ({ clinicalData, setClinicalData, isLocked, onDiagnos
                 <div className="relative mb-4 z-10 print:hidden">
                   <div className="relative">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
-                    <input 
-                      type="text" 
-                      placeholder="Cari nama tindakan/perawatan..." 
+                    <input
+                      id="cari-tindakan"
+                      type="text"
+                      placeholder="Cari nama tindakan/perawatan..."
                       className="w-full pl-9 pr-4 py-2 text-sm border border-gray-200 rounded-lg focus:border-green-400 focus:ring-1 focus:ring-green-400 outline-none"
                       value={treatSearch}
                       onChange={(e) => setTreatSearch(e.target.value)}
