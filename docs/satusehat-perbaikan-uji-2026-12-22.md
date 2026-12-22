@@ -52,7 +52,7 @@ Semua perubahan ada di cabang `fix/satusehat-uji-22des` (commit lokal, belum di-
    DENTIVA_VPS=dentiva@177.202.255.171 bash infra/vps/terapkan-migrasi.sh --uji    # transaksi + ROLLBACK
    DENTIVA_VPS=dentiva@177.202.255.171 bash infra/vps/terapkan-migrasi.sh --terapkan
    ```
-   (`DENTIVA_VPS` wajib diisi: bawaan skrip masih menunjuk VPS lama 202.74.74.163.)
+   (Sejak e179429 bawaan skrip sudah VPS Hostinger; `DENTIVA_VPS` boleh dihilangkan.)
    Periksa sesudahnya:
    ```sql
    select role, count(*) filter (where role_id is null) as kosong, count(*) from public.users group by role;
