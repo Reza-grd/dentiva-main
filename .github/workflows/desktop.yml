@@ -97,7 +97,9 @@ jobs:
             args: ''
             rust_targets: ''
           - name: macOS (universal)
-            os: macos-latest
+            # Runner Intel: runner arm64 (macos-latest) sering gagal didapat karena kapasitas GitHub
+            # (22 Des 2026). Rust tetap membuat .dmg universal (Intel + Apple Silicon).
+            os: macos-15-intel
             args: '--target universal-apple-darwin'
             rust_targets: 'aarch64-apple-darwin,x86_64-apple-darwin'
     runs-on: ${{ matrix.os }}
