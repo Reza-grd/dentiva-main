@@ -35,14 +35,15 @@ _Diperbarui 17 Okt 2026 (Ketua Tim). Dokumen ini hanya memuat yang benar-benar a
 Backup yang belum pernah dipulihkan belum bisa disebut backup. Di laptop pemilik (punya kunci age) atau VPS uji:
 1. Unduh backup terbaru (offsite bila aktif), buka: `age -d -i ~/.ssh/dentiva_backup dentiva-<waktu>.tar.age | tar -x`.
 2. Periksa `files.sha256` (manifest) dan `hitungan.tsv` (jumlah baris per tabel) — cocokkan dengan `terakhir.txt`.
-3. Pulihkan ke database **uji** (bukan produksi): `pg_restore` dari `lengkap.dump` (atau `pulihkan-ke-vps.sh` pada VPS uji).
+3. Pulihkan ke database **uji** (bukan produksi): unggah `lengkap.dump`, `hitungan.tsv`, `sidik-acl.tsv` ke `~/dr-uji` di server lalu `bash /opt/dentiva/bin/uji-pulih-db.sh` (PostgreSQL bersih tanpa jaringan, cocokkan baris/hak akses/enkripsi, lalu hapus semua). Pemulihan layanan lengkap: `pulihkan-ke-vps.sh` pada VPS uji. Di laptop Windows tanpa `age`, buka backup dengan Python `pyrage` (`pyrage.ssh.Identity`).
 4. Jalankan `npm run db:smoke`-setara: login uji, hitung baris tabel utama, buka satu halaman klinik terhadap database pulihan.
 5. Catat hasil & durasi (RTO nyata) di tabel gladi di bawah.
 
 | Tanggal | Sumber | Hasil | Durasi | Catatan |
 |---|---|---|---|---|
 | 2026-10-11 | Gladi migrasi (dari nol, diulang) | Lolos | — | tercatat di `migrasi-vps-indonesia.md` |
-| _berikutnya: Nov 2026_ | | | | |
+| 2026-12-22 | Backup harian 19.57 dari server cadangan offsite (Jagoan) | Lolos — 0 galat, 116 tabel/673 baris cocok, sidik hak akses identik, 35 nilai terenkripsi terbuka semua | 35 detik (unduh → terverifikasi, basis data saja) | `dokumen-resmi/07-laporan-uji-dr-2026-12-22.md`; skrip `infra/vps/bin/uji-pulih-db.sh` |
+| _berikutnya: Jan 2027_ | | | | |
 
 ## 5. Kegagalan umum & tindakan
 
