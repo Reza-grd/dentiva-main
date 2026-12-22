@@ -13,16 +13,17 @@
  * Pemeriksaan password memakai service role agar tidak terhalang CAPTCHA login (Turnstile).
  */
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.8"
+import { ASAL_BAWAAN, ASAL_LOKAL } from "../_shared/asalLokal.ts"
 
 const ALLOWED_ORIGINS = [
-  "http://localhost:3000", "http://localhost:3001", "http://localhost:5173",
+  ...ASAL_LOKAL,
   "https://dentiva-main.vercel.app", "https://dentiva.id", "https://app.dentiva.id",
   "http://tauri.localhost", "https://tauri.localhost", "tauri://localhost",
 ]
 const cors = (req: Request) => {
   const origin = req.headers.get("Origin") ?? ""
   return {
-    "Access-Control-Allow-Origin": ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[3],
+    "Access-Control-Allow-Origin": ALLOWED_ORIGINS.includes(origin) ? origin : ASAL_BAWAAN,
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Vary": "Origin",

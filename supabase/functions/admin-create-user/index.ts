@@ -3,15 +3,16 @@ import { kunciAnon } from "../_shared/kunciAnon.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.8"
 import { galatAman } from "../_shared/galatAman.ts"
 import { cekPassword, klinikAktif, mfaTerpenuhi } from "../_shared/aksesStaf.ts"
+import { ASAL_BAWAAN, ASAL_LOKAL } from "../_shared/asalLokal.ts"
 
 const ALLOWED_ORIGINS = [
-  "http://localhost:3000", "http://localhost:3001", "http://localhost:5173",
+  ...ASAL_LOKAL,
   "https://dentiva-main.vercel.app", "https://dentiva.id", "https://app.dentiva.id",
   "http://tauri.localhost", "https://tauri.localhost", "tauri://localhost",
 ]
 const asalDiizinkan = (req: Request) => {
   const o = req.headers.get("Origin") ?? ""
-  return ALLOWED_ORIGINS.includes(o) ? o : ALLOWED_ORIGINS[3]
+  return ALLOWED_ORIGINS.includes(o) ? o : ASAL_BAWAAN
 }
 const corsHeaders = (req: Request) => ({
   'Access-Control-Allow-Origin': asalDiizinkan(req),

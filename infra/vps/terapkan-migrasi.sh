@@ -11,7 +11,7 @@
 # Setiap berkas dijalankan sebagai role `postgres` dalam SATU transaksi (gagal = tidak ada yang berubah).
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
-HOST="${DENTIVA_VPS:-dentiva@202.74.74.163}"
+HOST="${DENTIVA_VPS:-dentiva@177.202.255.171}"
 KEY="${DENTIVA_VPS_KEY:-$HOME/.ssh/dentiva_vps}"
 MODE="${1:-}"
 remote() { ssh -i "$KEY" -o BatchMode=yes "$HOST" "docker exec -i supabase-db psql -X -q -v ON_ERROR_STOP=1 -U postgres -d postgres $*"; }

@@ -4,13 +4,12 @@
  * Replaces wildcard '*' with strict origin validation to satisfy SATUSEHAT security guidelines.
  */
 
+import { ASAL_BAWAAN, ASAL_LOKAL, izinkanOriginLokal } from './asalLokal.ts';
+
 const DEFAULT_ALLOWED_ORIGINS = [
-  'http://localhost:5173',
-  'http://localhost:3000',
-  'https://dentiva.app',
-  'https://app.dentiva.id',
+  ASAL_BAWAAN,
   'https://dentiva-main.vercel.app',
-  'https://neurodent.vercel.app'
+  ...ASAL_LOKAL,
 ];
 
 export function getCorsHeaders(req: Request): Record<string, string> {
@@ -24,7 +23,7 @@ export function getCorsHeaders(req: Request): Record<string, string> {
   const isDentivaPreview = !!origin && /^https:\/\/dentiva-main[a-z0-9-]*-reza-grds-projects\.vercel\.app$/.test(origin);
   if (origin && (allowedOrigins.includes(origin) || isDentivaPreview)) {
     matchedOrigin = origin;
-  } else if (Deno.env.get('SATUSEHAT_ENVIRONMENT') === 'sandbox' && origin && origin.startsWith('http://localhost:')) {
+  } else if (izinkanOriginLokal() && origin && origin.startsWith('http://localhost:')) {
     matchedOrigin = origin;
   }
 

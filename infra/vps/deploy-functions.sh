@@ -4,7 +4,7 @@
 #   bash infra/vps/deploy-functions.sh ai-assistant    # fungsi tertentu
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
-HOST="${DENTIVA_VPS:-dentiva@202.74.74.163}"
+HOST="${DENTIVA_VPS:-dentiva@177.202.255.171}"
 KEY="${DENTIVA_VPS_KEY:-$HOME/.ssh/dentiva_vps}"
 
 if ! git diff --quiet HEAD -- supabase/functions infra/vps/functions-main; then

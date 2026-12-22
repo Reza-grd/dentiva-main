@@ -48,6 +48,7 @@ import { ALL_TOOLS, READ_TOOLS, runTool, SYSTEM, type Tool } from "./core.ts";
 import { anthropicModels, costUsd, isCreditExhausted, supportsServerFallback } from "./pricing.ts";
 import { buatTokenPengguna, permintaanInternal } from "./waBridge.ts";
 import { mintaDataPasien, staffSystem, tolakDataPasien, type StaffRole } from "./staff.ts";
+import { ASAL_BAWAAN, ASAL_LOKAL } from "../_shared/asalLokal.ts";
 
 const MAX_TOOL_ROUNDS = 10;
 const MAX_QUESTION = 1000;
@@ -62,14 +63,14 @@ export const EXPENSE_CATEGORIES = [
 ];
 
 const ALLOWED_ORIGINS = [
-  "http://localhost:3000", "http://localhost:5173",
+  ...ASAL_LOKAL,
   "https://dentiva-main.vercel.app", "https://dentiva.id", "https://app.dentiva.id",
   "http://tauri.localhost", "https://tauri.localhost", "tauri://localhost",
 ];
 function cors(req: Request): Record<string, string> {
   const origin = req.headers.get("Origin") ?? "";
   return {
-    "Access-Control-Allow-Origin": ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[2],
+    "Access-Control-Allow-Origin": ALLOWED_ORIGINS.includes(origin) ? origin : ASAL_BAWAAN,
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Vary": "Origin",
