@@ -4,7 +4,7 @@
 #  mengirim peringatan WhatsApp (sidecar POST /send, header x-api-key) ke pemilik BILA ada masalah baru (tidak spam: satu pesan per jenis masalah per 6 jam).
 #
 #  Yang diperiksa: kontainer inti sehat · API publik menjawab · disk · memori · umur backup lokal & offsite · sertifikat HTTPS ·
-#  reboot kernel tertunda · keamanan login (lonjakan login gagal, akun terkunci lama, MFA dimatikan, kena batas per IP). Tidak ada rahasia dalam berkas ini; kanal peringatan dikonfigurasi di /opt/dentiva/pantau/pantau.env (600):
+#  reboot kernel tertunda · keamanan login (lonjakan login gagal, akun terkunci lama, MFA dimatikan, kena batas per IP) · akses rekam medis tidak wajar. Tidak ada rahasia dalam berkas ini; kanal peringatan dikonfigurasi di /opt/dentiva/pantau/pantau.env (600):
 #      WA_NOMOR=62812xxxxxxx          # nomor pemilik (format internasional tanpa +)
 #      WA_SIDECAR_URL=http://127.0.0.1:3002   WA_SIDECAR_KEY=…   (sidecar WhatsApp yang sudah ada; kosongkan = hanya tulis status)
 #  Pasang: */5 * * * * /opt/dentiva/bin/pantau.sh >> /opt/dentiva/pantau/pantau.log 2>&1
@@ -67,6 +67,21 @@ else MASALAH+=("keamanan: ringkasan login tidak terbaca dari database"); fi
 rl=$(docker logs --since 10m supabase-auth 2>&1 | grep -c 'over_request_rate_limit' || true)
 [ "${rl:-0}" -lt "${BATAS_KENA_LIMIT:-20}" ] || MASALAH+=("keamanan: $rl permintaan login ditolak batas per IP dalam 10 menit")
 
+# 8) akses rekam medis tidak wajar (kontrol #22 asesmen SATUSEHAT) — private.deteksi_akses_massal,
+#    tanpa identitas pasien: hanya 8 karakter awal id akun, peran, kode klinik, dan angka.
+menit_rm="${MENIT_AKSES_RM:-60}"; ambang_pasien="${AMBANG_PASIEN_RM:-50}"; ambang_ekspor="${AMBANG_EKSPOR_RM:-5}"
+if rm_out=$(docker exec supabase-db psql -X -At -F '|' -v ON_ERROR_STOP=1 -U postgres -d postgres -c \
+     "select kode_klinik, user_id, peran, jumlah_pasien, jumlah_ekspor from private.deteksi_akses_massal(${menit_rm}, ${ambang_pasien}, ${ambang_ekspor})" \
+     < /dev/null 2> /dev/null); then
+  n_rm=0
+  while IFS='|' read -r kode_klinik user_id peran jml_pasien jml_ekspor; do
+    [ -n "${user_id:-}" ] || continue
+    MASALAH+=("Akses rekam medis tidak wajar: akun ${user_id:0:8} (${peran:-?}) klinik ${kode_klinik} membuka ${jml_pasien} pasien / ${jml_ekspor} cetak-ekspor dalam ${menit_rm} menit")
+    n_rm=$((n_rm + 1))
+  done <<< "$rm_out"
+  INFO+=("akses_rm_anomali=${n_rm}")
+else MASALAH+=("keamanan: deteksi akses rekam medis tidak terbaca dari database"); fi
+
 printf '{"waktu":"%s","masalah":[%s],"info":"%s"}\n' "$(date -Is)" "$(printf '"%s",' "${MASALAH[@]:-}" | sed 's/,$//; s/^"",\?$//')" "${INFO[*]:-}" > "$D/status.json"
 if [ "$UJI" = 1 ]; then echo "info: ${INFO[*]:-}"; [ ${#MASALAH[@]} -eq 0 ] && echo "✓ tidak ada masalah" || printf '✗ %s\n' "${MASALAH[@]}"; exit 0; fi
 
@@ -78,7 +93,12 @@ kirim() {
 }
 for m in "${MASALAH[@]:-}"; do
   [ -n "$m" ] || continue
-  h=$(printf '%s' "$m" | tr -d '0-9' | sha1sum | cut -c1-12); f="$D/.kirim-$h"  # angka diabaikan: jenis masalah sama tidak dikirim ulang
+  case "$m" in
+    "Akses rekam medis tidak wajar: akun "*)  # satu peringatan per akun per 6 jam (id akun dipertahankan)
+      k=${m#"Akses rekam medis tidak wajar: akun "}; h=$(printf 'akses-rm:%s' "${k%% *}" | sha1sum | cut -c1-12) ;;
+    *) h=$(printf '%s' "$m" | tr -d '0-9' | sha1sum | cut -c1-12) ;;  # angka diabaikan: jenis masalah sama tidak dikirim ulang
+  esac
+  f="$D/.kirim-$h"
   if [ ! -f "$f" ] || [ $(( $(date +%s) - $(stat -c %Y "$f") )) -gt 21600 ]; then kirim "⚠️ Dentiva server: $m"; : > "$f"; fi
 done
 find "$D" -name '.kirim-*' -mtime +2 -delete 2> /dev/null || true
