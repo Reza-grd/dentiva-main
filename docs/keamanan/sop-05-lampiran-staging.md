@@ -18,9 +18,10 @@ Lingkungan **staging** disediakan terpisah penuh dari produksi (`api.dentiva.id`
 
 ## 2. Arsitektur Staging
 
-| Komponen | Produksi | Staging (Aktif ≥ 9 Des 2026) |
+| Komponen | Produksi | Staging (aktif, diperbarui 23 Des 2026) |
 |---|---|---|
-| **Database & Auth (Supabase)** | VPS Biznet Gio (`api.dentiva.id`) | Proyek Supabase terpisah (`bpbgqillwkuhknjqzyfi`, dijadwalkan diaktifkan Ketua setelah demo lomba 8 Des 2026) |
+| **Database & Auth (Supabase)** | VPS Hostinger Indonesia (`api.dentiva.id`) | Proyek Supabase Cloud terpisah (`bpbgqillwkuhknjqzyfi`), kredensial & kunci API berbeda, hanya data fiktif |
+| **Edge Functions** | 18 fungsi di VPS (rahasia produksi) | 18 fungsi yang sama, **tanpa** rahasia produksi; webhook & integrasi menolak permintaan (fail closed) |
 | **Aplikasi Klinik (`apps/clinic`)** | Vercel Production (`app.dentiva.id`) | Vercel Preview Environment dengan `VITE_SUPABASE_URL` & `VITE_SUPABASE_ANON_KEY` staging |
 | **Aplikasi Console (`apps/console`)** | Vercel Production (`console.dentiva.id`) | Vercel Preview Environment dengan kredensial staging |
 | **Integrasi Eksternal** | Midtrans Prod, WA Prod, SATUSEHAT Prod | Midtrans Sandbox, WA nonaktif/uji, SATUSEHAT Sandbox (`api-satusehat-stg.dto.kemkes.go.id`) |
@@ -69,3 +70,18 @@ Untuk menguji isolasi multi-tenant (RLS/IDOR), staging diisi tepat **dua klinik 
 **Catatan keamanan kredensial staging:**
 - Kata sandi akun fixture staging tidak boleh ditulis di repositori Git; simpan di pengelola rahasia tim atau GitHub Secrets (`STAGING_*`).
 - Setelah siklus uji keamanan selesai, data uji tambahan dapat di-reset ulang dari skrip seed fiktif.
+
+---
+
+## Status Staging per 23 Desember 2026
+
+| Butir | Status | Bukti |
+|---|---|---|
+| Skema = produksi | ✅ Semua migrasi s.d. `20261230090000_isi_role_id_staf` | `riset_lab.berkas_diterapkan` |
+| Data acuan RBAC = produksi | ✅ 8 peran, 32 izin, 135 pasangan (bukan data klinik/pasien) | kueri hitung 23 Des |
+| Edge Functions | ✅ 18 fungsi terpasang (`supabase functions deploy --project-ref bpbgqillwkuhknjqzyfi`) | daftar fungsi di dasbor staging |
+| Data | ✅ 100% fiktif: Klinik Uji A/B/C (C ditangguhkan), akun `*@staging.dentiva.test` | fixture |
+| Uji fungsional | ✅ Login fixture; dokter membuat kunjungan (201); fungsi tanpa token → 401; healthcheck → "kredensial SATUSEHAT belum diisi"; webhook tanpa rahasia → 500/503 | `uji-staging` 23 Des |
+| Uji keamanan | ✅ Pentest aktif 22 Des dijalankan di staging (`laporan-pentest-aktif-2026-12.md`) | |
+| Vercel Preview | 🔒 Dilindungi login Vercel (Deployment Protection) | ⏳ Perlu cek `VITE_SUPABASE_URL` environment *Preview* = staging |
+
