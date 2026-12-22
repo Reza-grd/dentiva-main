@@ -14,7 +14,8 @@ const path = require('path');
 const { createClient } = require('@supabase/supabase-js');
 
 // Load environment variables
-const SUPABASE_URL = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || 'https://ggwratzhpukgsiduqely.supabase.co';
+const SUPABASE_URL = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL;
+if (!SUPABASE_URL) { console.error('Set VITE_SUPABASE_URL / SUPABASE_URL dulu.'); process.exit(1); }
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 if (!SUPABASE_SERVICE_ROLE_KEY) {
