@@ -13,6 +13,13 @@ const K1_OPTIONAL_FIELDS = [
   'kode_kabupaten',
   'kode_kecamatan',
   'kode_desa',
+  // Pilihan opsional: '' dari <select> kosong harus jadi NULL, karena kolom ini
+  // dijaga CHECK constraint (mis. chk_status_pernikahan) yang menolak string kosong.
+  'status_pernikahan',
+  'agama',
+  'pendidikan_terakhir',
+  'golongan_darah',
+  'pekerjaan',
 ];
 
 function normalisasiKolomK1(data) {
