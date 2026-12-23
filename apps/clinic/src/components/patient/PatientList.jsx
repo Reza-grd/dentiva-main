@@ -122,7 +122,8 @@ const PatientList = () => {
           </div>
         </div>
         <div className="flex gap-2">
-        {userProfile?.role === 'admin' && (
+        {/* Manajer tidak punya akses data pasien (halaman & RLS), jadi impor dilakukan resepsionis. */}
+        {userProfile?.role === 'resepsionis' && (
           <button
             onClick={() => setShowImport(true)}
             className="px-4 py-2.5 text-sm font-semibold rounded-xl border border-border text-text-primary hover:bg-background transition-colors"
@@ -139,7 +140,7 @@ const PatientList = () => {
         </button>
         </div>
       </div>
-      {showImport && <PatientImportModal onClose={() => setShowImport(false)} onImported={loadPatients} />}
+      {showImport && <PatientImportModal onClose={() => setShowImport(false)} onImported={() => { loadPatients(); loadStats(); }} />}
 
       {/* Statistics */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
