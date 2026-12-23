@@ -254,6 +254,16 @@ export function buildOhisObservations(s: OhisScores, ctx: ObsContext): BuiltObse
  * Kirim Observation odontogram & OHIS untuk satu kunjungan. Mengembalikan ID Observation SATUSEHAT
  * (yang baru dibuat maupun yang sudah ada). existingOutboxIds: identifier.value → outbox id (percobaan ulang).
  */
+/**
+ * SATUSEHAT menolak POST ganda dengan OperationOutcome code "duplicate" (RuleNumber 20002).
+ * Artinya data sudah tersimpan di SATUSEHAT: jangan dicoba ulang terus, cari id-nya.
+ */
+export function isDuplicateOutcome(data: any): boolean {
+  return data?.resourceType === 'OperationOutcome'
+    && Array.isArray(data.issue)
+    && data.issue.some((i: any) => i?.code === 'duplicate');
+}
+
 export async function buildAndSyncDentalObservations(
   supabaseAdmin: any,
   visitId: string,
@@ -335,6 +345,16 @@ export async function buildAndSyncDentalObservations(
       await recordOutboxSuccess(supabaseAdmin, outboxId, res.data.id);
       ids.push(res.data.id);
     } else {
+      if (res.status === 400 && isDuplicateOutcome(res.data)) {
+        const cari = await fhirRequest(supabaseAdmin, 'GET',
+          `Observation?identifier=${encodeURIComponent(`${ctx.identifierSystem}|${idValue}`)}`);
+        const dupId = cari.ok ? cari.data?.entry?.[0]?.resource?.id : undefined;
+        if (dupId) {
+          await recordOutboxSuccess(supabaseAdmin, outboxId, dupId);
+          ids.push(dupId);
+          continue;
+        }
+      }
       const errText = JSON.stringify(res.data);
       console.error(`Failed to create Observation ${o.key}: HTTP ${res.status} - ${errText}`);
       await recordOutboxFailure(supabaseAdmin, outboxId, res.status, errText);

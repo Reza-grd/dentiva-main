@@ -1,6 +1,6 @@
 import { assertEquals } from "https://deno.land/std@0.168.0/testing/asserts.ts";
 import {
-  buildOdontogramObservations, buildOhisObservations, DENTAL_CODE_FACTS, odontogramFindings, ohisTotals, parseOhis, toothBodySite,
+  buildOdontogramObservations, buildOhisObservations, DENTAL_CODE_FACTS, isDuplicateOutcome, odontogramFindings, ohisTotals, parseOhis, toothBodySite,
 } from "./dentalObservation.ts";
 
 const ctx = {
@@ -111,4 +111,12 @@ Deno.test("OHIS: Observation per gigi indeks (skor 1–3) + total DI/CI/OHIS den
   assertEquals(total.code.coding[0].code, "OC000058");
   assertEquals(total.valueQuantity, { value: 0.83, unit: "score", system: "http://unitsofmeasure.org", code: "{score}" });
   assertEquals(total.interpretation[0].coding[0].code, "OI000029");
+});
+
+Deno.test("duplicate: OperationOutcome code 'duplicate' (RuleNumber 20002) dikenali; galat lain tidak", () => {
+  const dup = { resourceType: "OperationOutcome", issue: [{ severity: "error", code: "duplicate", details: { text: "duplicate", coding: [{ code: "20002" }] } }] };
+  assertEquals(isDuplicateOutcome(dup), true);
+  assertEquals(isDuplicateOutcome({ resourceType: "OperationOutcome", issue: [{ code: "invalid" }] }), false);
+  assertEquals(isDuplicateOutcome({ resourceType: "Observation", id: "x" }), false);
+  assertEquals(isDuplicateOutcome(null), false);
 });
