@@ -322,12 +322,14 @@ const PaymentForm = () => {
   const addObat = (obat) => {
     const exists = selectedObat.find(o => o.obat_id === obat.id);
     if (!exists) {
+      // Jumlah bawaan dari pengaturan obat (Master Bahan), bila ada; tetap bisa diubah.
+      const qtyBawaan = Number.parseInt(obat.qty_default, 10) > 0 ? Number.parseInt(obat.qty_default, 10) : 1;
       setSelectedObat([...selectedObat, {
         obat_id: obat.id,
         nama_obat: obat.nama_obat,
-        qty: 1,
+        qty: qtyBawaan,
         harga_satuan: obat.harga_satuan,
-        subtotal: obat.harga_satuan,
+        subtotal: (Number(obat.harga_satuan) || 0) * qtyBawaan,
         dosis: obat.dosis_default || '',
         frekuensi: obat.frekuensi_default || ''
       }]);

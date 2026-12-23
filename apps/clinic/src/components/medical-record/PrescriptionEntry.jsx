@@ -2,34 +2,16 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Search, X, Plus, Trash2, Pill, AlertTriangle, CheckCircle2, Clock, Sparkles, Lock, Info } from 'lucide-react';
 import { prescriptionService } from '../../services/prescriptionService';
 import { useAuth } from '../../contexts/AuthContext';
+import {
+  SEDIAAN_OPTIONS,
+  RUTE_OPTIONS,
+  UNIT_DOSIS_OPTIONS,
+  aturanPakaiBawaan,
+  ringkasanAturanPakai,
+} from '../../utils/aturanPakaiObat';
 
-export const SEDIAAN_OPTIONS = [
-  'tablet',
-  'kapsul',
-  'sirup',
-  'salep',
-  'obat kumur',
-  'gel',
-  'lainnya',
-];
-
-export const RUTE_OPTIONS = [
-  'oral',
-  'topikal',
-  'kumur',
-  'sublingual',
-  'injeksi',
-  'lainnya',
-];
-
-export const UNIT_DOSIS_OPTIONS = [
-  'mg',
-  'ml',
-  'tablet',
-  'tetes',
-  'oles',
-  'lainnya',
-];
+// Pilihan isian dipindah ke utils/aturanPakaiObat.js (dipakai juga di Master Bahan); tetap diekspor dari sini.
+export { SEDIAAN_OPTIONS, RUTE_OPTIONS, UNIT_DOSIS_OPTIONS };
 
 export const DENTAL_PRESCRIPTION_PRESETS = [
   {
@@ -231,9 +213,15 @@ const PrescriptionEntry = ({
     setPresetLuarStok(null);
     setSelectedDrug(obat);
     setQuery(obat.nama_obat);
-    setDosis(obat.dosis_default || '');
-    setFrekuensi(obat.frekuensi_default || '');
-    setQty('');
+    // Aturan pakai bawaan dari pengaturan obat (Inventori → Master Bahan), tetap bisa diubah dokter.
+    const bawaan = aturanPakaiBawaan(obat);
+    setDosis(bawaan.dosis);
+    setUnitDosis(bawaan.unit_dosis);
+    setSediaan(bawaan.sediaan);
+    setRute(bawaan.rute);
+    setFrekuensi(bawaan.frekuensi);
+    setAturanTambahan(bawaan.aturan_tambahan);
+    setQty(bawaan.qty);
     setIsOpen(false);
     checkForAllergy(obat.nama_obat);
   };
@@ -249,13 +237,19 @@ const PrescriptionEntry = ({
     };
     setSelectedDrug(drugObj);
     setQuery(drugObj.nama_obat);
-    setDosis(preset.dosis);
-    setUnitDosis(preset.unit_dosis);
-    setSediaan(preset.sediaan);
-    setRute(preset.rute);
-    setFrekuensi(preset.frekuensi);
-    setAturanTambahan(preset.aturan_tambahan);
-    setQty(preset.qty);
+    // Pengaturan bawaan klinik untuk obat itu (bila diisi) lebih diutamakan daripada preset bawaan aplikasi.
+    const klinik = matched || {};
+    const pilih = (kolomKlinik, nilaiPreset) => {
+      const v = klinik[kolomKlinik];
+      return v === null || v === undefined || String(v).trim() === '' ? nilaiPreset : String(v).trim();
+    };
+    setDosis(pilih('dosis_default', preset.dosis));
+    setUnitDosis(pilih('unit_dosis_default', preset.unit_dosis));
+    setSediaan(pilih('sediaan_default', preset.sediaan));
+    setRute(pilih('rute_default', preset.rute));
+    setFrekuensi(pilih('frekuensi_default', preset.frekuensi));
+    setAturanTambahan(pilih('aturan_tambahan_default', preset.aturan_tambahan));
+    setQty(pilih('qty_default', preset.qty));
     setIsOpen(false);
     checkForAllergy(drugObj.nama_obat);
   };
@@ -421,7 +415,9 @@ const PrescriptionEntry = ({
                         className="px-3 py-2.5 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
                       >
                         <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{obat.nama_obat}</p>
-                        <p className="text-xs text-gray-500">{obat.satuan} • {obat.dosis_default}</p>
+                        <p className="text-xs text-gray-500">
+                          {[obat.satuan, ringkasanAturanPakai(obat)].filter(Boolean).join(' • ')}
+                        </p>
                       </li>
                     ))}
                   </ul>

@@ -794,5 +794,19 @@ await db.exec("reset role");
   await db.exec("reset role");
 }
 
+// Revisi pemilik 23 Des 2026: aturan pakai bawaan per obat (master_bahan).
+await db.exec("reset role");
+{
+  // Baseline sintetis hanya punya kolom inti master_bahan; cukup untuk menguji kolom & batasan baru.
+  const ob = await one(`insert into public.master_bahan (kode_bahan, clinic_id,
+      dosis_default, unit_dosis_default, sediaan_default, rute_default, frekuensi_default, aturan_tambahan_default, qty_default)
+    values ('OBT-RK1', $1, '500', 'mg', 'kapsul', 'oral', '3×1', 'Sesudah makan', 15)
+    returning qty_default, sediaan_default`, [B]);
+  ok(ob.qty_default === 15 && ob.sediaan_default === 'kapsul', "master_bahan: aturan pakai bawaan tersimpan");
+  await expectError(`update public.master_bahan set qty_default = 0 where kode_bahan = 'OBT-RK1'`, /master_bahan_aturan_pakai_bawaan_chk/, "master_bahan: jumlah bawaan 0 ditolak");
+  await q(`update public.master_bahan set qty_default = null, aturan_tambahan_default = null where kode_bahan = 'OBT-RK1'`);
+  ok(true, "master_bahan: aturan pakai bawaan boleh dikosongkan");
+}
+
 console.log(`\nHasil: ${pass} lulus, ${fail} gagal`);
 process.exit(fail ? 1 : 0);

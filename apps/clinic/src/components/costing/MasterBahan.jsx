@@ -6,6 +6,33 @@ import { useToast } from '../common/ToastNotification';
 import { inventoryService } from '../../services/inventoryService';
 import { supabase } from '../../services/supabase';
 import KfaPicker from './KfaPicker';
+import {
+  SEDIAAN_OPTIONS,
+  RUTE_OPTIONS,
+  UNIT_DOSIS_OPTIONS,
+  normalisasiAturanPakaiBawaan,
+  validasiAturanPakaiBawaan,
+} from '../../utils/aturanPakaiObat';
+
+// Isian "Aturan pakai bawaan" (revisi pemilik 23 Des 2026): terisi otomatis di form resep saat obat dipilih.
+const ATURAN_BAWAAN_KOSONG = {
+  dosis_default: '',
+  unit_dosis_default: '',
+  sediaan_default: '',
+  rute_default: '',
+  frekuensi_default: '',
+  aturan_tambahan_default: '',
+  qty_default: '',
+};
+const aturanBawaanDari = (item) => ({
+  dosis_default: item?.dosis_default || '',
+  unit_dosis_default: item?.unit_dosis_default || '',
+  sediaan_default: item?.sediaan_default || '',
+  rute_default: item?.rute_default || '',
+  frekuensi_default: item?.frekuensi_default || '',
+  aturan_tambahan_default: item?.aturan_tambahan_default || '',
+  qty_default: item?.qty_default ? String(item.qty_default) : '',
+});
 
 const MasterBahan = () => {
   const toast = useToast();
@@ -29,7 +56,8 @@ const MasterBahan = () => {
     stok_minimum: 0,
     supplier: '',
     is_active: true,
-    kode_kfa: ''
+    kode_kfa: '',
+    ...ATURAN_BAWAAN_KOSONG,
   });
 
   // Produk KFA yang dipilih di formulir; diverifikasi server setelah item disimpan.
@@ -61,13 +89,22 @@ const MasterBahan = () => {
       setError('Kode, nama, dan satuan dasar wajib diisi');
       return;
     }
+    const galatAturan = formData.kategori === 'Obat' ? validasiAturanPakaiBawaan(formData) : null;
+    if (galatAturan) {
+      setError(galatAturan);
+      return;
+    }
     setSaving(true);
     const payload = {
       ...formData,
       id: editTarget?.id,
       faktor_konversi: Number(formData.faktor_konversi) || 1,
       stok_minimum: Number(formData.stok_minimum) || 0,
-      kode_kfa: formData.kode_kfa || null
+      kode_kfa: formData.kode_kfa || null,
+      // Aturan pakai bawaan hanya untuk obat; bahan lain disimpan tanpa bawaan.
+      ...(formData.kategori === 'Obat'
+        ? normalisasiAturanPakaiBawaan(formData)
+        : normalisasiAturanPakaiBawaan(ATURAN_BAWAAN_KOSONG)),
     };
 
     const res = await inventoryService.upsertMasterBahan(payload);
@@ -122,7 +159,8 @@ const MasterBahan = () => {
       stok_minimum: 5,
       supplier: '',
       is_active: true,
-      kode_kfa: ''
+      kode_kfa: '',
+      ...ATURAN_BAWAAN_KOSONG,
     });
     setShowModal(true);
   };
@@ -139,7 +177,8 @@ const MasterBahan = () => {
       stok_minimum: item.stok_minimum,
       supplier: item.supplier || '',
       is_active: item.is_active,
-      kode_kfa: item.kode_kfa || ''
+      kode_kfa: item.kode_kfa || '',
+      ...aturanBawaanDari(item),
     });
     setShowModal(true);
   };
@@ -314,6 +353,55 @@ const MasterBahan = () => {
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Supplier / Merek</label>
                   <input type="text" value={formData.supplier} onChange={e => setFormData({...formData, supplier: e.target.value})} className="w-full border rounded-lg px-3 py-2 dark:bg-gray-700 dark:border-gray-600 dark:text-white" />
                 </div>
+                {formData.kategori === 'Obat' && (
+                  <div className="md:col-span-2 p-4 bg-gray-50 dark:bg-gray-900/50 rounded-lg space-y-3">
+                    <div>
+                      <h4 className="text-sm font-semibold text-gray-800 dark:text-gray-200">Aturan Pakai Bawaan (Resep)</h4>
+                      <p className="text-xs text-gray-500 mt-0.5">
+                        Terisi otomatis saat dokter memilih obat ini di resep, dan tetap bisa diubah dokter. Kosongkan bila tidak perlu.
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                      <div>
+                        <label htmlFor="mb-dosis" className="block text-xs font-medium text-gray-500 mb-1">Dosis</label>
+                        <input id="mb-dosis" type="text" placeholder="500" value={formData.dosis_default} onChange={e => setFormData({...formData, dosis_default: e.target.value})} className="w-full border rounded-lg px-3 py-2 text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white" />
+                      </div>
+                      <div>
+                        <label htmlFor="mb-unit-dosis" className="block text-xs font-medium text-gray-500 mb-1">Satuan Dosis</label>
+                        <select id="mb-unit-dosis" value={formData.unit_dosis_default} onChange={e => setFormData({...formData, unit_dosis_default: e.target.value})} className="w-full border rounded-lg px-3 py-2 text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+                          <option value="">—</option>
+                          {UNIT_DOSIS_OPTIONS.map((opt) => <option key={opt} value={opt}>{opt}</option>)}
+                        </select>
+                      </div>
+                      <div>
+                        <label htmlFor="mb-sediaan" className="block text-xs font-medium text-gray-500 mb-1">Sediaan</label>
+                        <select id="mb-sediaan" value={formData.sediaan_default} onChange={e => setFormData({...formData, sediaan_default: e.target.value})} className="w-full border rounded-lg px-3 py-2 text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+                          <option value="">—</option>
+                          {SEDIAAN_OPTIONS.map((opt) => <option key={opt} value={opt}>{opt}</option>)}
+                        </select>
+                      </div>
+                      <div>
+                        <label htmlFor="mb-rute" className="block text-xs font-medium text-gray-500 mb-1">Rute</label>
+                        <select id="mb-rute" value={formData.rute_default} onChange={e => setFormData({...formData, rute_default: e.target.value})} className="w-full border rounded-lg px-3 py-2 text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+                          <option value="">—</option>
+                          {RUTE_OPTIONS.map((opt) => <option key={opt} value={opt}>{opt}</option>)}
+                        </select>
+                      </div>
+                      <div>
+                        <label htmlFor="mb-frekuensi" className="block text-xs font-medium text-gray-500 mb-1">Aturan Minum</label>
+                        <input id="mb-frekuensi" type="text" placeholder="3×1" value={formData.frekuensi_default} onChange={e => setFormData({...formData, frekuensi_default: e.target.value})} className="w-full border rounded-lg px-3 py-2 text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white" />
+                      </div>
+                      <div>
+                        <label htmlFor="mb-qty" className="block text-xs font-medium text-gray-500 mb-1">Jumlah</label>
+                        <input id="mb-qty" type="number" min="1" max="999" step="1" placeholder="10" value={formData.qty_default} onChange={e => setFormData({...formData, qty_default: e.target.value})} className="w-full border rounded-lg px-3 py-2 text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white" />
+                      </div>
+                      <div className="col-span-2">
+                        <label htmlFor="mb-aturan" className="block text-xs font-medium text-gray-500 mb-1">Aturan Tambahan</label>
+                        <input id="mb-aturan" type="text" placeholder="Sesudah makan, habiskan" value={formData.aturan_tambahan_default} onChange={e => setFormData({...formData, aturan_tambahan_default: e.target.value})} className="w-full border rounded-lg px-3 py-2 text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white" />
+                      </div>
+                    </div>
+                  </div>
+                )}
                 <div className="md:col-span-2">
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     Kode KFA SatuSehat (Kamus Farmasi dan Alat Kesehatan)
