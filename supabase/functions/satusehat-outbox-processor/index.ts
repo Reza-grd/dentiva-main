@@ -15,6 +15,8 @@ import { buildAndSyncProcedures } from "../_shared/resources/procedure.ts";
 import { buildAndSyncDentalObservations } from "../_shared/resources/dentalObservation.ts";
 import { buildAndSyncMedicationRequests } from "../_shared/resources/medicationRequest.ts";
 import { buildAndSyncComposition } from "../_shared/resources/composition.ts";
+import { putuskanItemAntrean } from "../_shared/outboxTutup.ts";
+import { recordOutboxSuccess } from "../_shared/outboxHelper.ts";
 
 serve(async (req) => {
   const corsHeaders = getCorsHeaders(req);
@@ -131,6 +133,37 @@ serve(async (req) => {
               `)
               .eq('id', item.related_visit_id)
               .maybeSingle();
+
+            // Item duplikat (identifier sama sudah sukses) atau milik kunjungan terhapus: tutup, jangan berputar.
+            let kembaranSuksesId: string | null = null;
+            const idKembar = item.resource_type === 'Observation' ? item.payload?.identifier?.[0]?.value : null;
+            if (idKembar) {
+              const { data: kembar } = await supabaseAdmin
+                .from('satusehat_outbox')
+                .select('satusehat_resource_id')
+                .eq('related_visit_id', item.related_visit_id)
+                .eq('resource_type', 'Observation')
+                .eq('status', 'success')
+                .neq('id', item.id)
+                .eq('payload->identifier->0->>value', idKembar)
+                .not('satusehat_resource_id', 'is', null)
+                .limit(1)
+                .maybeSingle();
+              kembaranSuksesId = kembar?.satusehat_resource_id ?? null;
+            }
+            const keputusan = putuskanItemAntrean(visit, kembaranSuksesId);
+            if (keputusan.aksi === 'sukses') {
+              await recordOutboxSuccess(supabaseAdmin, item.id, keputusan.resourceId);
+              break;
+            }
+            if (keputusan.aksi === 'tutup') {
+              const kini = new Date().toISOString();
+              await supabaseAdmin.from('satusehat_outbox').update({
+                status: 'failed_permanent', last_error: keputusan.alasan, next_retry_at: null,
+                last_attempt_at: kini, updated_at: kini,
+              }).eq('id', item.id);
+              break;
+            }
 
             if (vErr || !visit || !visit.satusehat_encounter_id || !visit.patient?.satusehat_patient_id) {
               console.warn(`Outbox item ${item.id}: Visit or prerequisite Encounter not ready for ${item.resource_type} retry.`);
