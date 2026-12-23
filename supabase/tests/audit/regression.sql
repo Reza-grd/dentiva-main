@@ -90,10 +90,11 @@ select pg_temp.login_as('ee000000-0000-4000-8000-00000000000c','eeaaaaaa-0000-40
 select pg_temp.expect_error($q$select public.replace_visit_treatments('ee200000-0000-4000-8000-000000000001','[]')$q$,'42501');
 reset role;
 select set_config('request.jwt.claims','',true),set_config('request.jwt.claim.sub','',true);
-select pg_temp.assert_ok((select stok_saat_ini=96 from public.master_bahan where id='ee400000-0000-4000-8000-000000000001'),'quantity consumes BOM twice');
+-- 100 - 4 (BOM 2 x 2 tindakan) - 1 (obat yang sama terjual; sejak 20261231130300 obat lunas mengurangi stok) = 95.
+select pg_temp.assert_ok((select stok_saat_ini=95 from public.master_bahan where id='ee400000-0000-4000-8000-000000000001'),'quantity consumes BOM twice and sold medicine once');
 select pg_temp.assert_ok((select overhead_allocated=40 and harga_jual_saat_itu=200 from public.treatment_cost_snapshot where visit_treatment_id=(select id from public.visit_treatments where visit_id='ee200000-0000-4000-8000-000000000001')),'costing uses own tenant and quantity');
 select public.fn_proses_stok_dan_snapshot_visit_treatment(id) from public.visit_treatments where visit_id='ee200000-0000-4000-8000-000000000001';
-select pg_temp.assert_ok((select stok_saat_ini=96 from public.master_bahan where id='ee400000-0000-4000-8000-000000000001'),'snapshot processing is idempotent');
+select pg_temp.assert_ok((select stok_saat_ini=95 from public.master_bahan where id='ee400000-0000-4000-8000-000000000001'),'snapshot processing is idempotent');
 -- AI cache provenance and reservation at the quota boundary.
 insert into public.ai_usage(id,clinic_id,user_id,feature,model,question,question_norm,answer,status) values
  ('ee500000-0000-4000-8000-000000000001','eeaaaaaa-0000-4000-8000-000000000001','ee000000-0000-4000-8000-00000000000a','finance_chat','synthetic-model','Bagaimana pendapatan bulan ini?','bagaimana pendapatan bulan ini','Synthetic numeric answer','cached');
