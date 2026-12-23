@@ -83,5 +83,5 @@ Untuk menguji isolasi multi-tenant (RLS/IDOR), staging diisi tepat **dua klinik 
 | Data | ✅ 100% fiktif: Klinik Uji A/B/C (C ditangguhkan), akun `*@staging.dentiva.test` | fixture |
 | Uji fungsional | ✅ Login fixture; dokter membuat kunjungan (201); fungsi tanpa token → 401; healthcheck → "kredensial SATUSEHAT belum diisi"; webhook tanpa rahasia → 500/503 | `uji-staging` 23 Des |
 | Uji keamanan | ✅ Pentest aktif 22 Des dijalankan di staging (`laporan-pentest-aktif-2026-12.md`) | |
-| Vercel Preview | 🔒 Dilindungi login Vercel (Deployment Protection) | ⏳ Perlu cek `VITE_SUPABASE_URL` environment *Preview* = staging |
+| Vercel Preview | 🔒 Dilindungi login Vercel (Deployment Protection) | ✅ 23 Des 2026: `VITE_SUPABASE_URL` & `VITE_SUPABASE_ANON_KEY` Preview (klinik & console) = staging `bpbgqillwkuhknjqzyfi`; Production tetap `api.dentiva.id` |
 
