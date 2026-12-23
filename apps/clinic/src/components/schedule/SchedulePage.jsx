@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Calendar as CalendarIcon, Clock, Users, Filter, RefreshCw, Plus, X, Search, UserCheck, AlertCircle, CheckCircle2, Stethoscope } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import LoadingSpinner from '../common/LoadingSpinner';
 import { visitService } from '../../services/visitService';
 import { useToast } from '../common/ToastNotification';
@@ -34,6 +34,7 @@ const dayOfWeek = (dateStr) => new Date(dateStr + 'T00:00:00').getDay();
 const initForm = (dateStr) => ({
   patient_id:        '',
   patient_name:      '',
+  patient_no_rm:     '',
   tanggal_kunjungan: dateStr,
   jam_kunjungan:     '',
   keluhan:           '',
@@ -46,6 +47,7 @@ const initForm = (dateStr) => ({
 const SchedulePage = () => {
   const { userProfile } = useAuth();
   const navigate        = useNavigate();
+  const location        = useLocation();
   const toast           = useToast();
 
   // ── State utama ─────────────────────────────────────────────────────────────
@@ -241,7 +243,7 @@ const SchedulePage = () => {
   };
 
   const selectPatient = (patient) => {
-    setFormData(prev => ({ ...prev, patient_id: patient.id, patient_name: patient.nama_lengkap }));
+    setFormData(prev => ({ ...prev, patient_id: patient.id, patient_name: patient.nama_lengkap, patient_no_rm: patient.no_rm || '' }));
     setPatientSearch('');
     setSearchResults([]);
   };
@@ -319,6 +321,23 @@ const SchedulePage = () => {
     setAvailableSlots([]);
     setShowModal(true);
   };
+
+  // "Buat Jadwal" dari Daftar Pasien membawa pasien terpilih (audit 23 Des 2026, U3): buka formulir dengan
+  // pasien itu sudah terisi, lalu hapus state navigasi agar muat ulang tidak membuka formulir lagi.
+  const pasienDariDaftar = location.state?.jadwalkanPasien;
+  useEffect(() => {
+    if (!pasienDariDaftar?.id) return;
+    setFormData({
+      ...initForm(selectedDate),
+      patient_id: pasienDariDaftar.id,
+      patient_name: pasienDariDaftar.nama_lengkap || '',
+      patient_no_rm: pasienDariDaftar.no_rm || '',
+    });
+    setAvailableSlots([]);
+    setShowModal(true);
+    navigate(location.pathname, { replace: true, state: null });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pasienDariDaftar?.id]);
 
   // ─── RENDER ─────────────────────────────────────────────────────────────────
   return (
@@ -730,9 +749,12 @@ const SchedulePage = () => {
                     <Users size={16} className="text-[var(--color-accent)]" />
                     <span className="text-sm font-medium text-[var(--color-accent)] flex-1">
                       {formData.patient_name}
+                      {formData.patient_no_rm && (
+                        <span className="font-normal text-text-muted"> · {formData.patient_no_rm}</span>
+                      )}
                     </span>
                     <button
-                      onClick={() => setFormData(prev => ({ ...prev, patient_id: '', patient_name: '' }))}
+                      onClick={() => setFormData(prev => ({ ...prev, patient_id: '', patient_name: '', patient_no_rm: '' }))}
                       className="text-gray-400 hover:text-red-500 transition-colors"
                     >
                       <X size={16} />

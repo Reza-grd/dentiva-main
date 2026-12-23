@@ -759,5 +759,40 @@ await db.exec("reset role");
   ok(nLuar === 1, "T11: resep luar stok tetap tersimpan (tidak dihapus kasir)", nLuar);
 }
 
+// Audit fungsional 23 Des 2026 (U1/U1b/U1c): ringkasan kasir atas seluruh hasil saringan, tanpa tagihan
+// batal, sisa cicilan masuk piutang, penerimaan bersih (tanpa kembalian), saringan tanggal_pembayaran.
+await db.exec("reset role");
+{
+  const uK = "e3000000-0000-4000-8000-0000000000e3";
+  const pas = await one(`insert into public.patients (nama_lengkap, clinic_id) values ('Pasien Ringkasan', $1) returning id`, [B]);
+  const bayar = (inv, total, jumlah, status, tgl) => q(`insert into public.payments
+      (clinic_id, patient_id, invoice_number, total_treatment, total_bayar, jumlah_bayar, metode_pembayaran, status_pembayaran, tanggal_pembayaran, created_at)
+      values ($1, $2, $3, $4, $4, $5, 'cash', $6, $7::timestamptz, $7::timestamptz)`, [B, pas.id, inv, total, jumlah, status, tgl]);
+  await bayar('INV-RK-LUNAS', 350000, 400000, 'paid', '2026-12-23T03:00:00Z');      // tunai 400rb, kembali 50rb
+  await bayar('INV-RK-CICIL', 450000, 100000, 'partial', '2026-12-23T04:00:00Z');
+  await bayar('INV-RK-BATAL', 200000, 0, 'cancelled', '2026-12-23T05:00:00Z');
+  await bayar('INV-RK-LAMA', 50000, 50000, 'paid', '2025-11-01T03:00:00Z');          // di luar rentang tanggal
+  await loginAs(uK);
+  const rk = async (args) => (await one(`select public.ringkasan_pembayaran($1, $2::timestamptz, $3::timestamptz, $4, $5::uuid[]) as r`, args)).r;
+  const r1 = await rk([null, '2026-12-22T17:00:00Z', '2026-12-23T17:00:00Z', null, [pas.id]]);
+  ok(r1.jumlah === 3 && r1.dibatalkan === 1, "ringkasan: 3 tagihan (1 batal) sesuai saringan tanggal", JSON.stringify(r1));
+  ok(Number(r1.tagihan_aktif) === 800000, "ringkasan: tagihan aktif tanpa yang batal = 800.000", r1.tagihan_aktif);
+  ok(Number(r1.diterima) === 450000, "ringkasan: diterima bersih (tanpa kembalian) = 450.000", r1.diterima);
+  ok(Number(r1.piutang) === 350000, "ringkasan: sisa cicilan masuk piutang = 350.000", r1.piutang);
+  const r2 = await rk([null, null, null, null, [pas.id]]);
+  ok(r2.jumlah === 4 && Number(r2.diterima) === 500000, "ringkasan: Semua Waktu mencakup tagihan lama", JSON.stringify(r2));
+  const r3 = await rk(['paid', null, null, 'INV-RK', null]);
+  ok(r3.jumlah === 2, "ringkasan: saringan status + nomor invoice", JSON.stringify(r3));
+  await logout();
+  await db.exec("reset role");
+  const uDok = "e4000000-0000-4000-8000-0000000000e4";
+  await q(`insert into auth.users (id, email, raw_app_meta_data) values ($1, 'dok-rk@x.test', $2::jsonb)`, [uDok, JSON.stringify({ clinic_id: B })]);
+  await q(`insert into public.users (id, email, full_name, role, clinic_id) values ($1, 'dok-rk@x.test', 'Dokter RK', 'dokter', $2)`, [uDok, B]);
+  await loginAs(uDok);
+  await expectError(`select public.ringkasan_pembayaran()`, /Hanya admin atau resepsionis|42501/, "ringkasan: dokter ditolak");
+  await logout();
+  await db.exec("reset role");
+}
+
 console.log(`\nHasil: ${pass} lulus, ${fail} gagal`);
 process.exit(fail ? 1 : 0);

@@ -48,7 +48,7 @@ test("json_kanonik sama dengan padanan JS (kunci terurut, bersarang, unicode)", 
   assert.equal(r.t, kanonik(contoh));
 });
 
-test("dokter menyimpan consent v2: hash dihitung server & bisa diverifikasi", async () => {
+test("dokter menyimpan consent lewat RPC (versi 3 sejak KMK P1): hash dihitung server & bisa diverifikasi", async () => {
   await asUser(DOK, async () => {
     const r = await simpan();
     assert.match(r.content_sha256, /^[0-9a-f]{64}$/);
@@ -56,7 +56,10 @@ test("dokter menyimpan consent v2: hash dihitung server & bisa diverifikasi", as
     const v = await one("select public.verifikasi_consent($1) v", [r.id]);
     assert.equal(v.v.utuh, true);
     const row = await one("select * from public.informed_consents where id = $1", [r.id]);
-    assert.equal(row.versi, 2);
+    // Sejak 20261228110000_kmk_rawat_jalan_p1 RPC menyimpan versi 3 (setuju/tolak + saksi 2).
+    // Dokumen lama versi 2 tetap diuji di kasus berikut lewat sisipan langsung versi 2.
+    assert.equal(row.versi, 3);
+    assert.equal(row.keputusan, "setuju");
     assert.equal(row.signer_role, "pasien");
     assert.equal(row.signed_by, DOK);
     return r;
@@ -114,7 +117,7 @@ test("hanya dokter: resepsionis/admin/klinik lain ditolak; resepsionis melihat s
   await asUser(RESEP, async () => {
     const r = await rows("select * from public.ringkasan_consent_pasien($1)", [P1]);
     assert.ok(r.length >= 3);
-    assert.deepEqual(Object.keys(r[0]).sort(), ["id", "photo_publication_consent", "signed_at", "title", "treatment_type", "versi"]);
+    assert.deepEqual(Object.keys(r[0]).sort(), ["id", "keputusan", "photo_publication_consent", "signed_at", "title", "treatment_type", "versi"]);
   });
   await asUser(ADMIN, async () => assert.equal((await rows("select * from public.ringkasan_consent_pasien($1)", [P1])).length, 0));
   await asUser(DOK_B, async () => assert.equal((await rows("select * from public.ringkasan_consent_pasien($1)", [P1])).length, 0));

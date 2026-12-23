@@ -48,7 +48,8 @@ vi.mock('../services/encryptionService.js', () => ({
 }));
 
 import { simpanGeneralConsent, getGeneralConsentAktif } from '../services/generalConsentService.js';
-import { patientService } from '../services/patientService.js';
+import { patientService, pesanGalatPasien } from '../services/patientService.js';
+import { bilanganBulatAtauNull, ringkasGalatFormulir } from '../utils/stringUtils.js';
 
 const BUTIR = {
   ketentuan_pembayaran: true,
@@ -133,5 +134,63 @@ describe('T8: pilihan opsional kosong dikirim sebagai NULL', () => {
   it('updatePatient mengosongkan pilihan menjadi NULL', async () => {
     await patientService.updatePatient('p-1', { status_pernikahan: '' });
     expect(mocks.update.mock.calls[0][0].status_pernikahan).toBeNull();
+  });
+});
+
+describe('Pendaftaran: kolom tanpa tanda wajib boleh kosong (permintaan pemilik 23 Des 2026)', () => {
+  beforeEach(() => mocks.insert.mockReset());
+
+  it('tanggal lahir & isian teks opsional yang kosong dikirim sebagai NULL', async () => {
+    await patientService.createPatient({
+      nama_lengkap: 'UJI', jenis_kelamin: 'Laki-laki',
+      tanggal_lahir: '', tempat_lahir: '  ', no_telepon: '', jaminan_kesehatan: '', identitas_alternatif_jenis: '',
+    });
+    const row = mocks.insert.mock.calls[0][0][0];
+    for (const key of ['tanggal_lahir', 'tempat_lahir', 'no_telepon', 'jaminan_kesehatan', 'identitas_alternatif_jenis']) {
+      expect(row[key]).toBeNull();
+    }
+  });
+
+  it('galat database diterjemahkan menjadi pesan yang menyebut kolomnya', () => {
+    expect(pesanGalatPasien({ message: 'new row for relation "patients" violates check constraint "chk_status_pernikahan"' }))
+      .toMatch(/^Status Pernikahan/);
+    expect(pesanGalatPasien({ message: 'violates check constraint "patients_bb_check"' })).toMatch(/Berat Badan/);
+    expect(pesanGalatPasien({ message: 'invalid input syntax for type date: ""' })).toMatch(/Tanggal Lahir/);
+    expect(pesanGalatPasien({ message: 'violates check constraint "patients_kmk_format"' })).toMatch(/Kode Pos 5 angka/);
+    expect(pesanGalatPasien({ message: 'Kuota pasien paket habis' })).toBe('Kuota pasien paket habis');
+  });
+
+  it('pesan validasi menyebut isian yang perlu diperbaiki', () => {
+    expect(ringkasGalatFormulir({ nama_lengkap: 'Nama lengkap wajib diisi' })).toBe('Nama lengkap wajib diisi.');
+    expect(ringkasGalatFormulir({ nik: 'NIK harus berupa 16 digit angka', no_wa: 'Nomor WhatsApp wajib diisi' }))
+      .toBe('Ada 2 isian yang perlu diperbaiki: NIK harus berupa 16 digit angka; Nomor WhatsApp wajib diisi.');
+    expect(ringkasGalatFormulir({})).toBe('');
+  });
+});
+
+describe('U2: umur 0 tidak hilang', () => {
+  it('bilanganBulatAtauNull mempertahankan 0 dan mengosongkan isian kosong', () => {
+    expect(bilanganBulatAtauNull('0')).toBe(0);
+    expect(bilanganBulatAtauNull(0)).toBe(0);
+    expect(bilanganBulatAtauNull('12')).toBe(12);
+    expect(bilanganBulatAtauNull('')).toBeNull();
+    expect(bilanganBulatAtauNull(null)).toBeNull();
+    expect(bilanganBulatAtauNull('abc')).toBeNull();
+  });
+});
+
+describe('U4: notifikasi galat lama dibersihkan saat simpan berhasil', () => {
+  it('bersihkan("error") hanya menghapus toast galat, toast sukses tetap', async () => {
+    const React = await import('react');
+    const { render, screen, act, waitFor } = await import('@testing-library/react');
+    const { ToastProvider, useToast } = await import('../components/common/ToastNotification.jsx');
+    let toast;
+    const Pengait = () => { toast = useToast(); return null; };
+    render(React.createElement(ToastProvider, null, React.createElement(Pengait)));
+    act(() => { toast.error('Nama lengkap wajib diisi.'); });
+    expect(screen.getByText('Nama lengkap wajib diisi.')).toBeInTheDocument();
+    act(() => { toast.bersihkan('error'); toast.success('Pasien UJI berhasil didaftarkan!'); });
+    await waitFor(() => expect(screen.queryByText('Nama lengkap wajib diisi.')).toBeNull());
+    expect(screen.getByText('Pasien UJI berhasil didaftarkan!')).toBeInTheDocument();
   });
 });

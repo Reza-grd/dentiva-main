@@ -19,6 +19,7 @@ import { Card, CardContent } from '@dentiva/ui';
 import { Input } from '@dentiva/ui';
 import { Button } from '@dentiva/ui';
 import { Save, X, CheckCircle, Calendar, Clock, ChevronLeft, Search, Loader2 } from 'lucide-react';
+import { bilanganBulatAtauNull, ringkasGalatFormulir, fokusKolomGalat } from '../../utils/stringUtils';
 
 const AGAMA_OPTIONS = ['Islam','Kristen','Katolik','Hindu','Budha','Konghucu'];
 const PENDIDIKAN_OPTIONS = ['SD','SLTP','SLTA','D3','S1','Sp/S2','S3'];
@@ -325,7 +326,8 @@ const PatientRegistration = () => {
     setErrors(newErrors);
     if (Object.keys(newErrors).length > 0) {
       setCurrentStep(1); // Redirect to Step 1 if validation fails
-      toast.error('Mohon lengkapi data biodata wajib dengan benar.');
+      toast.error(ringkasGalatFormulir(newErrors), 8000);
+      fokusKolomGalat(newErrors);
       return false;
     }
     return true;
@@ -339,7 +341,8 @@ const PatientRegistration = () => {
 
     setErrors(newErrors);
     if (Object.keys(newErrors).length > 0) {
-      toast.error('Mohon lengkapi jadwal kunjungan dengan benar');
+      toast.error(ringkasGalatFormulir(newErrors), 8000);
+      fokusKolomGalat(newErrors);
       return false;
     }
     return true;
@@ -385,7 +388,8 @@ const PatientRegistration = () => {
     });
     if (!kmkCheck.valid) {
       setErrors((prev) => ({ ...prev, ...kmkCheck.errors }));
-      toast.error('Periksa kembali format RT, RW, Kode Pos, atau Negara.');
+      toast.error(ringkasGalatFormulir(kmkCheck.errors), 8000);
+      fokusKolomGalat(kmkCheck.errors);
       return;
     }
 
@@ -410,7 +414,7 @@ const PatientRegistration = () => {
         kode_kabupaten: restForm.kode_kabupaten || null,
         kode_kecamatan: restForm.kode_kecamatan || null,
         kode_desa: restForm.kode_desa || null,
-        umur: restForm.umur !== '' && restForm.umur !== null && restForm.umur !== undefined ? parseInt(restForm.umur, 10) || null : null,
+        umur: bilanganBulatAtauNull(restForm.umur),
         berat_badan: restForm.berat_badan !== '' && restForm.berat_badan !== null && restForm.berat_badan !== undefined ? parseFloat(restForm.berat_badan) || null : null,
         tinggi_badan: restForm.tinggi_badan !== '' && restForm.tinggi_badan !== null && restForm.tinggi_badan !== undefined ? parseFloat(restForm.tinggi_badan) || null : null,
         wa_consent: restForm.wa_consent === true,
@@ -433,6 +437,7 @@ const PatientRegistration = () => {
         no_rm: patientData.no_rm
       });
 
+      toast.bersihkan?.('error');
       toast.success(`Pasien ${patientData.nama_lengkap} (${patientData.no_rm}) berhasil didaftarkan!`);
       setShowGeneralConsentModal(true);
     } catch (err) {

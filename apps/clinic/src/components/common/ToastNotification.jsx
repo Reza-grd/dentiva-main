@@ -33,9 +33,18 @@ export const ToastProvider = ({ children }) => {
   const info    = useCallback((msg, dur) => addToast(msg, 'info',    dur), [addToast]);
   // Alias yang dipakai beberapa halaman (dulu memanggil fungsi yang tidak ada → error saat diklik).
   const showToast = useCallback((msg, type = 'info', dur) => addToast(msg, type, dur), [addToast]);
+  // Tutup notifikasi yang sudah tidak relevan, mis. galat validasi lama setelah simpan berhasil
+  // (audit 23 Des 2026, U4). Tanpa jenis = tutup semua.
+  const bersihkan = useCallback((type) => {
+    const kena = (t) => !type || t.type === type;
+    setToasts(prev => prev.map(t => (kena(t) ? { ...t, exiting: true } : t)));
+    setTimeout(() => {
+      setToasts(prev => prev.filter(t => !(t.exiting && kena(t))));
+    }, 280);
+  }, []);
 
   return (
-    <ToastContext.Provider value={{ addToast, success, error, warning, info, showToast }}>
+    <ToastContext.Provider value={{ addToast, success, error, warning, info, showToast, bersihkan }}>
       {children}
       <ToastContainer toasts={toasts} onRemove={removeToast} />
     </ToastContext.Provider>

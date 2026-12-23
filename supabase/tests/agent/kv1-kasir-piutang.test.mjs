@@ -42,6 +42,11 @@ const ADMIN_B = "a1000000-0000-4000-8000-0000000000b1";
 const RESEP_B = "a1000000-0000-4000-8000-0000000000c2";
 const PA = "a1000000-0000-4000-8000-0000000000e1";
 const PB = "a1000000-0000-4000-8000-0000000000e2";
+// Klinik C (KC) hanya untuk uji "transaksi klinik lain tidak masuk" di tes tutup kasir, agar data itu tidak
+// mencemari angka Klinik B pada tes report_ar_aging (tanggal shift = kemarin, ikut periode berjalan).
+const KC = "a1000000-0000-4000-8000-0000000000f7";
+const RESEP_KC = "a1000000-0000-4000-8000-0000000000f8";
+const PKC = "a1000000-0000-4000-8000-0000000000f9";
 
 let db;
 const { asUser, rows, one, rejects, siapkanKlinik } = bantu(() => db);
@@ -86,19 +91,21 @@ async function buatPayment({
 before(async () => {
   db = await buildDb();
   await siapkanKlinik(
-    { [A]: "Klinik KV1 A", [B]: "Klinik KV1 B" },
+    { [A]: "Klinik KV1 A", [B]: "Klinik KV1 B", [KC]: "Klinik KV1 C" },
     {
       [ADMIN_A]: ["admin", A, "Admin A"],
       [DOK_A]: ["dokter", A, "drg. A"],
       [RESEP_A]: ["resepsionis", A, "Kasir A"],
       [ADMIN_B]: ["admin", B, "Admin B"],
       [RESEP_B]: ["resepsionis", B, "Kasir B"],
+      [RESEP_KC]: ["resepsionis", KC, "Kasir C"],
     }
   );
   await db.exec(`
     insert into public.patients (id, no_rm, nama_lengkap, no_wa, clinic_id) values
       ('${PA}', 'RM-KV1-A1', 'Siti Rahasia', '628111111111', '${A}'),
-      ('${PB}', 'RM-KV1-B1', 'Budi Klinik B', '628222222222', '${B}')
+      ('${PB}', 'RM-KV1-B1', 'Budi Klinik B', '628222222222', '${B}'),
+      ('${PKC}', 'RM-KV1-C1', 'Citra Klinik C', '628333333333', '${KC}')
   `);
 });
 
@@ -306,15 +313,15 @@ test("buka_kasir & tutup_kasir: expected cash + 5 metode non-tunai, anti hitung 
   await buatPayment({ totalBayar: 500000, jumlahBayar: 500000, metode: "credit", tanggal: `${tglShift}T07:00:00Z` });
   await buatPayment({ totalBayar: 600000, jumlahBayar: 600000, metode: "insurance", tanggal: `${tglShift}T08:00:00Z` });
 
-  // Transaksi Klinik B pada tanggal yang sama tidak boleh masuk ke Klinik A
+  // Transaksi klinik lain (C) pada tanggal yang sama tidak boleh masuk ke Klinik A
   await buatPayment({
-    clinicId: B,
-    patientId: PB,
+    clinicId: KC,
+    patientId: PKC,
     totalBayar: 999000,
     jumlahBayar: 999000,
     metode: "cash",
     tanggal: `${tglShift}T04:00:00Z`,
-    processedBy: RESEP_B,
+    processedBy: RESEP_KC,
   });
 
   // Tutup kasir dengan selisih (480.000 vs 500.000) TANPA catatan -> ditolak

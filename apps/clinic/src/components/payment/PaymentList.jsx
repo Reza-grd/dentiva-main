@@ -21,6 +21,8 @@ const PaymentList = () => {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [totalCount, setTotalCount] = useState(0);
+  // Ringkasan atas SELURUH hasil saringan dari server (bukan per halaman). null = gagal dimuat.
+  const [ringkasan, setRingkasan] = useState(null);
   const [debouncedSearch, setDebouncedSearch] = useState('');
   // ?tab=piutang dipakai Eira untuk langsung membuka tab Piutang
   const [searchParams] = useSearchParams();
@@ -57,7 +59,7 @@ const PaymentList = () => {
   const loadPayments = async () => {
     setLoading(true);
     setLoadError('');
-    const { success, data, count, error } = await paymentService.getAllPayments({
+    const { success, data, count, error, ringkasan: r } = await paymentService.getAllPayments({
       page,
       limit: pageSize,
       searchTerm: debouncedSearch,
@@ -67,10 +69,12 @@ const PaymentList = () => {
     if (success) {
       setPayments(data || []);
       setTotalCount(count || 0);
+      setRingkasan(r || null);
     } else {
       // Jangan biarkan data lama tampak seperti hasil terbaru.
       setPayments([]);
       setTotalCount(0);
+      setRingkasan(null);
       setLoadError(error || 'Gagal memuat daftar pembayaran');
     }
     setLoading(false);
@@ -125,45 +129,11 @@ const PaymentList = () => {
     );
   };
 
-  const getFilteredPayments = () => {
-    let filtered = payments;
-
-    if (searchTerm) {
-      filtered = filtered.filter(p =>
-        p.patient?.nama_lengkap?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        p.invoice_number?.toLowerCase().includes(searchTerm.toLowerCase())
-      );
-    }
-
-    if (statusFilter !== 'all') {
-      filtered = filtered.filter(p => p.status_pembayaran === statusFilter);
-    }
-
-    const now = new Date();
-    if (dateFilter === 'today') {
-      filtered = filtered.filter(p => {
-        const payDate = new Date(p.created_at);
-        return payDate.toDateString() === now.toDateString();
-      });
-    } else if (dateFilter === 'week') {
-      const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-      filtered = filtered.filter(p => new Date(p.created_at) >= weekAgo);
-    } else if (dateFilter === 'month') {
-      const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
-      filtered = filtered.filter(p => new Date(p.created_at) >= monthAgo);
-    }
-
-    return filtered.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-  };
-
-  const filteredPayments = getFilteredPayments();
-
-  const stats = {
-    total: filteredPayments.reduce((sum, p) => sum + parseFloat(p.total_bayar || 0), 0),
-    paid: filteredPayments.filter(p => p.status_pembayaran === 'paid').reduce((sum, p) => sum + parseFloat(p.total_bayar || 0), 0),
-    pending: filteredPayments.filter(p => p.status_pembayaran === 'pending').reduce((sum, p) => sum + parseFloat(p.total_bayar || 0), 0),
-    count: filteredPayments.length
-  };
+  // Server sudah menyaring (pencarian, status, tanggal) dan mengurutkan menurut tanggal_pembayaran.
+  // Jangan menyaring ulang di layar: dulu tanggal disaring ulang dengan created_at dan pencarian No. RM
+  // terbuang (audit 23 Des 2026, U1c & pencarian).
+  const filteredPayments = payments;
+  const rp = (nilai) => (ringkasan ? formatCurrency(nilai) : '–');
 
   return (
     <div className="space-y-6">
@@ -232,13 +202,18 @@ const PaymentList = () => {
 
       {/* Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard label="Total Transaksi" value={stats.count} />
+        <StatCard
+          label="Total Transaksi"
+          value={ringkasan ? ringkasan.jumlah : '–'}
+          hint={ringkasan?.dibatalkan ? `${ringkasan.dibatalkan} dibatalkan` : 'sesuai saringan'}
+          loading={loading}
+        />
 
-        <StatCard label="Total Pendapatan" value={formatCurrency(stats.total)} />
+        <StatCard label="Total Tagihan" value={rp(ringkasan?.tagihan_aktif)} hint="tanpa tagihan batal" loading={loading} />
 
-        <StatCard label="Sudah Lunas" value={formatCurrency(stats.paid)} tone="baik" />
+        <StatCard label="Diterima" value={rp(ringkasan?.diterima)} hint="uang masuk bersih" tone="baik" loading={loading} />
 
-        <StatCard label="Belum Lunas" value={formatCurrency(stats.pending)} tone="waspada" />
+        <StatCard label="Belum Lunas" value={rp(ringkasan?.piutang)} hint="sisa tagihan & cicilan" tone="waspada" loading={loading} />
       </div>
 
       {/* Main List */}
@@ -330,7 +305,7 @@ const PaymentList = () => {
                 {filteredPayments.map((payment) => (
                   <tr key={payment.id} className="hover:bg-gray-50/50 dark:hover:bg-gray-800/20 transition-colors">
                     <td className="px-6 py-4 text-gray-600 dark:text-gray-400">
-                      {formatDate(payment.created_at)}
+                      {formatDate(payment.tanggal_pembayaran || payment.created_at)}
                     </td>
                     <td className="px-6 py-4">
                       <span className="font-mono font-semibold text-sky-800 dark:text-sky-300 bg-sky-500/10 px-2 py-1 rounded">

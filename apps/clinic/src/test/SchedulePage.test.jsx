@@ -4,8 +4,10 @@ import { render, screen, waitFor } from '@testing-library/react';
 import SchedulePage from '../components/schedule/SchedulePage.jsx';
 
 // 1. Mock Contexts & Hooks
+const router = vi.hoisted(() => ({ location: { pathname: '/dokter/jadwal', state: null }, navigate: vi.fn() }));
 vi.mock('react-router-dom', () => ({
-  useNavigate: () => vi.fn()
+  useNavigate: () => router.navigate,
+  useLocation: () => router.location,
 }));
 
 vi.mock('../components/common/ToastNotification', () => ({
@@ -91,6 +93,21 @@ vi.mock('../services/supabase', () => {
 describe('SchedulePage Component Integration Tests', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    router.location = { pathname: '/dokter/jadwal', state: null };
+  });
+
+  it('U3 (audit 23 Des 2026): "Buat Jadwal" dari Daftar Pasien membuka formulir dengan pasien terisi', async () => {
+    router.location = {
+      pathname: '/dokter/jadwal',
+      state: { jadwalkanPasien: { id: 'p9', nama_lengkap: 'UJI Pasien Terpilih', no_rm: 'RM-009' } },
+    };
+    render(<SchedulePage />);
+    await waitFor(() => {
+      expect(screen.getByText(/UJI Pasien Terpilih/)).toBeInTheDocument();
+      expect(screen.getByText(/RM-009/)).toBeInTheDocument();
+    });
+    // State navigasi dibersihkan agar muat ulang tidak membuka formulir lagi.
+    expect(router.navigate).toHaveBeenCalledWith('/dokter/jadwal', { replace: true, state: null });
   });
 
   it('renders the scheduling dashboard correctly', async () => {

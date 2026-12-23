@@ -2,6 +2,51 @@ import { supabase } from './supabase.js';
 import { encryptionService } from './encryptionService.js';
 import { getLocalDateRange, getTodayLocal } from '../utils/dateUtils.js';
 import { sanitizeSearchTerm } from '../utils/stringUtils.js';
+import { patientService } from './patientService.js';
+
+const RINGKASAN_KOSONG = { jumlah: 0, dibatalkan: 0, tagihan_aktif: 0, diterima: 0, piutang: 0 };
+const MAKS_PASIEN_CARI = 100;
+
+const normalisasiRingkasan = (r) => (r && typeof r === 'object'
+  ? Object.fromEntries(Object.keys(RINGKASAN_KOSONG).map((k) => [k, Number(r[k]) || 0]))
+  : null);
+
+/**
+ * Rentang tanggal_pembayaran untuk saringan waktu, sebagai instan UTC dari tengah malam waktu PERANGKAT
+ * (zona waktu klinik). Batas akhir eksklusif = tengah malam esok hari, sehingga transaksi 23.59 ikut dan
+ * 00.00 esok hari tidak (audit 23 Des 2026, U1c).
+ */
+export function rentangTanggalPembayaran(dateFilter, sekarang = new Date()) {
+  if (!dateFilter || dateFilter === 'all') return { dari: null, sampai: null };
+  const awal = new Date(sekarang);
+  awal.setHours(0, 0, 0, 0);
+  // Sesuai label saringan: "7 Hari Terakhir" & "30 Hari Terakhir" termasuk hari ini.
+  if (dateFilter === 'week') awal.setDate(awal.getDate() - 6);
+  else if (dateFilter === 'month') awal.setDate(awal.getDate() - 29);
+  else if (typeof dateFilter === 'number') awal.setDate(awal.getDate() - dateFilter);
+  const akhir = new Date(sekarang);
+  akhir.setHours(0, 0, 0, 0);
+  akhir.setDate(akhir.getDate() + 1);
+  return { dari: awal.toISOString(), sampai: akhir.toISOString() };
+}
+
+/**
+ * Saringan bersama daftar & ringkasan pembayaran. Nama pasien terenkripsi sehingga tidak bisa dicari dengan
+ * ILIKE di tabel payments: pasien dicari lewat patientService.searchPatients (nama/No. RM/No. WA), lalu
+ * tagihan disaring dengan patient_id. Nomor invoice tetap dicari langsung.
+ */
+async function saringanPembayaran({ searchTerm, statusFilter, dateFilter }) {
+  const { dari, sampai } = rentangTanggalPembayaran(dateFilter);
+  const status = statusFilter && statusFilter !== 'all' ? statusFilter : null;
+  const term = sanitizeSearchTerm(searchTerm || '');
+  if (!term) return { status, dari, sampai, invoice: null, patientIds: null };
+
+  const hasil = await patientService.searchPatients(term);
+  const patientIds = hasil?.success
+    ? [...new Set((hasil.data || []).map((p) => p.id).filter(Boolean))].slice(0, MAKS_PASIEN_CARI)
+    : [];
+  return { status, dari, sampai, invoice: term, patientIds: patientIds.length ? patientIds : null };
+}
 
 export const paymentService = {
   async saveVisitPayment(visitId, treatments, medications, payment) {
@@ -10,10 +55,14 @@ export const paymentService = {
     });
     return error ? { success: false, error: error.message } : { success: true, data };
   },
-  // Get all payments
+  // Daftar pembayaran (per halaman) + ringkasan atas SELURUH hasil saringan (audit 23 Des 2026: U1, U1b, U1c).
+  // Daftar dan ringkasan memakai saringan yang sama persis: status, rentang tanggal_pembayaran (zona waktu
+  // perangkat klinik), dan pencarian (nomor invoice ATAU pasien yang cocok nama/No. RM/No. WA).
   async getAllPayments({ page = 1, limit = 20, searchTerm = '', statusFilter = 'all', dateFilter = 'all' } = {}) {
     try {
       const offset = (page - 1) * limit;
+      const saring = await saringanPembayaran({ searchTerm, statusFilter, dateFilter });
+
       let query = supabase
         .from('payments')
         .select(`
@@ -23,41 +72,40 @@ export const paymentService = {
           processed_by_user:users(full_name)
         `, { count: 'exact' });
 
-      // Pencarian server: nomor invoice atau No. RM. Nama pasien terenkripsi di database sehingga tidak bisa dicari
-      // dengan ILIKE; nama dicocokkan di klien pada halaman yang sudah didekripsi (lihat PaymentList).
-      if (searchTerm && searchTerm.trim()) {
-        const term = sanitizeSearchTerm(searchTerm);
-        if (term) {
-          query = query.or(`invoice_number.ilike.%${term}%,patient.no_rm.ilike.%${term}%`);
-        }
+      if (saring.invoice || saring.patientIds) {
+        const syarat = [];
+        if (saring.invoice) syarat.push(`invoice_number.ilike.%${saring.invoice}%`);
+        if (saring.patientIds?.length) syarat.push(`patient_id.in.(${saring.patientIds.join(',')})`);
+        query = query.or(syarat.join(','));
       }
+      if (saring.status) query = query.eq('status_pembayaran', saring.status);
+      if (saring.dari) query = query.gte('tanggal_pembayaran', saring.dari);
+      if (saring.sampai) query = query.lt('tanggal_pembayaran', saring.sampai);
 
-      // Apply status filter
-      if (statusFilter && statusFilter !== 'all') {
-        query = query.eq('status_pembayaran', statusFilter);
-      }
-
-      // Apply date filter
-      if (dateFilter && dateFilter !== 'all') {
-        const { start, end } = getLocalDateRange(dateFilter);
-        // Satu definisi tanggal untuk filter, urutan, dan laporan: tanggal_pembayaran.
-        if (dateFilter === 'today') {
-          query = query.gte('tanggal_pembayaran', `${start}T00:00:00`).lte('tanggal_pembayaran', `${end}T23:59:59`);
-        } else {
-          query = query.gte('tanggal_pembayaran', `${start}T00:00:00`);
-        }
-      }
-
-      const { data, error, count } = await query
-        .order('tanggal_pembayaran', { ascending: false })
-        .range(offset, offset + limit - 1);
-
+      const [daftar, ringkasanRes] = await Promise.all([
+        query.order('tanggal_pembayaran', { ascending: false }).range(offset, offset + limit - 1),
+        supabase.rpc('ringkasan_pembayaran', {
+          p_status: saring.status,
+          p_dari: saring.dari,
+          p_sampai: saring.sampai,
+          p_invoice: saring.invoice,
+          p_patient_ids: saring.patientIds,
+        }),
+      ]);
+      const { data, error, count } = daftar;
       if (error) throw error;
+      if (ringkasanRes?.error) console.error('Error fetching payment summary:', ringkasanRes.error);
+
       // Nama pasien disimpan terenkripsi (PGP:/ENC:) → dekripsi lewat jalur resmi (server hanya membuka untuk peran berhak).
       const rows = data || [];
       const names = await encryptionService.decryptBatch(rows.map((r) => r.patient?.nama_lengkap || ''));
       rows.forEach((r, i) => { if (r.patient) r.patient = { ...r.patient, nama_lengkap: names[i] ?? r.patient.nama_lengkap }; });
-      return { success: true, data: rows, count };
+      return {
+        success: true,
+        data: rows,
+        count,
+        ringkasan: ringkasanRes?.error ? null : normalisasiRingkasan(ringkasanRes?.data),
+      };
     } catch (error) {
       console.error('Error fetching payments:', error);
       return { success: false, error: error.message };

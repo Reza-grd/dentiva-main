@@ -28,6 +28,7 @@ import {
 import { getGeneralConsentAktif } from '../../services/generalConsentService';
 import { generateGeneralConsentPdf } from '../../utils/generalConsentPdfGenerator';
 import GeneralConsentModal from './GeneralConsentModal';
+import { bilanganBulatAtauNull } from '../../utils/stringUtils';
 
 const AGAMA_OPTIONS = ['Islam','Kristen','Katolik','Hindu','Budha','Konghucu'];
 const PENDIDIKAN_OPTIONS = ['SD','SLTP','SLTA','D3','S1','Sp/S2','S3'];
@@ -340,9 +341,7 @@ const PatientDetail = () => {
     dataToUpdate.kode_kabupaten = dataToUpdate.kode_kabupaten || null;
     dataToUpdate.kode_kecamatan = dataToUpdate.kode_kecamatan || null;
     dataToUpdate.kode_desa = dataToUpdate.kode_desa || null;
-    dataToUpdate.umur = dataToUpdate.umur !== '' && dataToUpdate.umur !== null && dataToUpdate.umur !== undefined
-      ? parseInt(dataToUpdate.umur, 10) || null
-      : null;
+    dataToUpdate.umur = bilanganBulatAtauNull(dataToUpdate.umur);
     dataToUpdate.berat_badan = dataToUpdate.berat_badan !== '' && dataToUpdate.berat_badan !== null && dataToUpdate.berat_badan !== undefined
       ? parseFloat(dataToUpdate.berat_badan) || null
       : null;

@@ -20,7 +20,45 @@ const K1_OPTIONAL_FIELDS = [
   'pendidikan_terakhir',
   'golongan_darah',
   'pekerjaan',
+  'identitas_alternatif_jenis',
+  // Kolom tanggal: '' ditolak Postgres ("invalid input syntax for type date") → kosong = NULL.
+  'tanggal_lahir',
+  // Kolom teks tanpa tanda wajib: kosong disimpan NULL, bukan string kosong.
+  'tempat_lahir',
+  'nama_kk',
+  'jaminan_kesehatan',
+  'alamat_detail',
+  'provinsi',
+  'kabupaten',
+  'kecamatan',
+  'desa',
+  'no_telepon',
+  'dokter_keluarga',
+  'dokter_gigi_keluarga',
+  'rujukan_dari',
+  'keluhan_awal',
 ];
+
+// Galat database → pesan yang menyebut kolomnya (permintaan pemilik 23 Des 2026: jangan galat mentah).
+const PESAN_GALAT_PASIEN = [
+  [/chk_status_pernikahan/, 'Status Pernikahan tidak valid. Pilih salah satu pilihan atau kosongkan.'],
+  [/patients_agama_check/, 'Agama tidak valid. Pilih salah satu pilihan atau kosongkan.'],
+  [/patients_pendidikan_check/, 'Pendidikan Terakhir tidak valid. Pilih salah satu pilihan atau kosongkan.'],
+  [/patients_jenis_kelamin_check/, 'Jenis Kelamin wajib dipilih: Laki-laki atau Perempuan.'],
+  [/patients_bb_check/, 'Berat Badan harus di antara 1 dan 300 kg, atau kosongkan.'],
+  [/patients_tb_check/, 'Tinggi Badan harus di antara 1 dan 300 cm, atau kosongkan.'],
+  [/patients_identitas_alternatif_jenis_check/, 'Jenis Identitas tidak valid. Pilih NIK, NIK Ibu, Paspor, atau Lainnya.'],
+  [/patients_kmk_format/, 'Format alamat tidak valid: RT dan RW 1–3 angka, Kode Pos 5 angka, Negara 2 huruf (mis. ID).'],
+  [/invalid input syntax for type date/i, 'Tanggal Lahir tidak valid. Pilih tanggal dari kalender atau kosongkan.'],
+  [/invalid input syntax for type (integer|numeric)/i, 'Umur, Berat Badan, dan Tinggi Badan hanya boleh berisi angka.'],
+  [/value too long for type character varying\((\d+)\)/i, 'Ada isian yang terlalu panjang. Persingkat nama, tempat lahir, atau isian lain.'],
+];
+
+export function pesanGalatPasien(error) {
+  const teks = String(error?.message || error || '');
+  for (const [pola, pesan] of PESAN_GALAT_PASIEN) if (pola.test(teks)) return pesan;
+  return teks || 'Terjadi kesalahan saat menyimpan data pasien.';
+}
 
 function normalisasiKolomK1(data) {
   if (!data || typeof data !== 'object') return data;
@@ -479,7 +517,7 @@ export const patientService = {
       const decryptedData = data ? (await decryptPatientList([data]))[0] : data;
       return { success: true, data: decryptedData };
     } catch (error) {
-      return { success: false, error: error.message };
+      return { success: false, error: pesanGalatPasien(error) };
     }
   },
 
@@ -507,7 +545,7 @@ export const patientService = {
       const decryptedData = data ? (await decryptPatientList([data]))[0] : data;
       return { success: true, data: decryptedData };
     } catch (error) {
-      return { success: false, error: error.message };
+      return { success: false, error: pesanGalatPasien(error) };
     }
   },
 

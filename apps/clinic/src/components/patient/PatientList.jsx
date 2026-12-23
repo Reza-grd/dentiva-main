@@ -92,15 +92,13 @@ const PatientList = () => {
     navigate(`/pasien/${patientId}`);
   };
 
-  const handleCreateSchedule = (patientId) => {
-    const role = userProfile?.role;
-    if (role === 'dokter') {
-      navigate(`/dokter/jadwal`);
-    } else if (role === 'resepsionis') {
-      navigate(`/resepsionis/jadwal`);
-    } else {
-      navigate(`/admin/jadwal`);
-    }
+  // Buka formulir jadwal dengan pasien sudah terpilih (audit 23 Des 2026, U3). Manajer tidak punya halaman
+  // jadwal kunjungan (/admin/jadwal tidak ada → halaman kosong), jadi tombolnya hanya untuk dokter.
+  const handleCreateSchedule = (patient) => {
+    const tujuan = userProfile?.role === 'resepsionis' ? '/resepsionis/jadwal' : '/dokter/jadwal';
+    navigate(tujuan, {
+      state: { jadwalkanPasien: { id: patient.id, nama_lengkap: patient.nama_lengkap, no_rm: patient.no_rm } },
+    });
   };
 
   if (loading) {
@@ -319,9 +317,9 @@ const PatientList = () => {
                             <Edit size={18} />
                           </button>
                         )}
-                        {userProfile?.role !== 'resepsionis' && (
+                        {userProfile?.role === 'dokter' && (
                           <button
-                            onClick={() => handleCreateSchedule(patient.id)}
+                            onClick={() => handleCreateSchedule(patient)}
                             className="p-2 text-[var(--color-accent)] hover:bg-[var(--color-accent)]/10 rounded-lg transition-colors"
                             title="Buat Jadwal"
                           >

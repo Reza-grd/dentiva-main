@@ -883,19 +883,29 @@ export async function setupSyntheticClinic(page, options = {}) {
           const visitId = body.p_visit_id;
           const paymentPayload = body.p_payment || {};
           const visitObj = state.visits.find((v) => v.id === visitId) || state.visits[0];
+          // Tiru rumus server save_visit_payment (audit 23 Des 2026): total dari tindakan + obat,
+          // kembalian hanya untuk tunai. Jangan memakai angka tetap.
+          const num = (v) => Number(v) || 0;
+          const totalTindakan = (body.p_treatments || []).reduce((s, t) => s + num(t.quantity) * num(t.harga_satuan), 0);
+          const totalObat = (body.p_medications || []).reduce((s, m) => s + num(m.qty) * num(m.harga_satuan), 0);
+          const biayaTambahan = num(paymentPayload.biaya_tambahan);
+          const diskon = num(paymentPayload.diskon);
+          const totalBayar = totalTindakan + totalObat + biayaTambahan - diskon;
+          const jumlahBayar = num(paymentPayload.jumlah_bayar);
+          const metode = paymentPayload.metode_pembayaran || 'cash';
           const newPayment = {
             id: `pay-${Date.now()}`,
             clinic_id: SYNTHETIC_CLINIC.id,
             visit_id: visitId,
             patient_id: visitObj.patient_id,
             invoice_number: `INV-${todayStr.replace(/-/g, '')}-009`,
-            subtotal_treatments: paymentPayload.subtotal_treatments || 350000,
-            biaya_tambahan: paymentPayload.biaya_tambahan || 0,
-            diskon: paymentPayload.diskon || 0,
-            total_bayar: paymentPayload.total_bayar || 350000,
-            jumlah_bayar: paymentPayload.jumlah_bayar || 350000,
-            kembalian: paymentPayload.kembalian || 0,
-            metode_pembayaran: paymentPayload.metode_pembayaran || 'cash',
+            total_treatment: totalTindakan,
+            biaya_tambahan: biayaTambahan,
+            diskon,
+            total_bayar: totalBayar,
+            jumlah_bayar: jumlahBayar,
+            kembalian: metode === 'cash' ? Math.max(jumlahBayar - totalBayar, 0) : 0,
+            metode_pembayaran: metode,
             status_pembayaran: paymentPayload.status_pembayaran || 'paid',
             tanggal_pembayaran: todayStr,
             processed_by: profile.id,
