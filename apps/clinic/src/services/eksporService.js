@@ -1,5 +1,4 @@
 import { supabase } from './supabase.js';
-import { encryptionService } from './encryptionService.js';
 import { batasWaktuWib } from '../utils/periodeEkspor.js';
 
 const HALAMAN = 1000; // batas baris per permintaan PostgREST
@@ -18,33 +17,21 @@ async function ambilSemua(buat, maks = 100000) {
 
 /**
  * Kumpulkan data untuk Ekspor Lengkap Klinik. RLS tetap berlaku (hanya data klinik sendiri).
+ * Tagihan, uang masuk & tindakan diambil lewat fungsi server ekspor_*: Manajer memang tidak boleh membaca
+ * tabelnya langsung (dulu lembarnya kosong dan pendapatan tertulis Rp 0, bug F50). Tanpa nama pasien.
  * `onTahap(teks)` untuk menampilkan progres.
  */
-export async function kumpulkanDataEkspor(periode, { sertakanNama = false, onTahap } = {}) {
+export async function kumpulkanDataEkspor(periode, { onTahap } = {}) {
   const { mulai, akhir } = periode;
   const { dari, sebelum } = batasWaktuWib(mulai, akhir);
   const tahap = (t) => onTahap?.(t);
 
   tahap('Transaksi pembayaran');
-  const pembayaranMentah = await ambilSemua(() => supabase.from('payments')
-    .select('id, invoice_number, tanggal_pembayaran, total_treatment, biaya_tambahan, keterangan_tambahan, diskon, total_bayar, jumlah_bayar, kembalian, metode_pembayaran, status_pembayaran, patients(no_rm, nama_lengkap), users(full_name)')
-    .gte('tanggal_pembayaran', dari).lt('tanggal_pembayaran', sebelum)
-    .order('tanggal_pembayaran', { ascending: true }));
-
-  let namaTerbuka = [];
-  if (sertakanNama) {
-    tahap('Membuka nama pasien');
-    const sandi = pembayaranMentah.map((p) => p.patients?.nama_lengkap || '');
-    for (let i = 0; i < sandi.length; i += 200) {
-      namaTerbuka.push(...(await encryptionService.decryptBatch(sandi.slice(i, i + 200))));
-    }
-  }
-  const pembayaran = pembayaranMentah.map((p, i) => ({
-    ...p,
-    no_rm: p.patients?.no_rm || '',
-    nama_pasien: sertakanNama ? namaTerbuka[i] || '' : undefined,
-    kasir: p.users?.full_name || '',
-  }));
+  const rentang = { p_start: mulai, p_end: akhir };
+  const [pembayaran, uangMasuk] = await Promise.all([
+    ambilSemua(() => supabase.rpc('ekspor_transaksi', rentang).order('tanggal_pembayaran').order('id')),
+    ambilSemua(() => supabase.rpc('ekspor_uang_masuk', rentang).order('received_at').order('id')),
+  ]);
 
   tahap('Pengeluaran & overhead');
   const [pengeluaran, overhead] = await Promise.all([
@@ -54,18 +41,7 @@ export async function kumpulkanDataEkspor(periode, { sertakanNama = false, onTah
   ]);
 
   tahap('Tindakan & HPP');
-  const tindakanMentah = await ambilSemua(() => supabase.from('visit_treatments')
-    .select('tooth_number, quantity, harga_satuan, subtotal, treatments(nama_treatment), visits!inner(tanggal_kunjungan, deleted_at), treatment_cost_snapshot(total_biaya_bahan, overhead_allocated, total_modal)')
-    .gte('visits.tanggal_kunjungan', mulai).lte('visits.tanggal_kunjungan', akhir).is('visits.deleted_at', null)
-    .order('created_at', { ascending: true }));
-  const tindakan = tindakanMentah.map((t) => {
-    const s = Array.isArray(t.treatment_cost_snapshot) ? t.treatment_cost_snapshot[0] : t.treatment_cost_snapshot;
-    return {
-      tanggal: t.visits?.tanggal_kunjungan || '', nama: t.treatments?.nama_treatment || '', gigi: t.tooth_number || '',
-      qty: t.quantity, harga_satuan: t.harga_satuan, subtotal: t.subtotal,
-      biaya_bahan: s?.total_biaya_bahan ?? null, overhead: s?.overhead_allocated ?? null, total_modal: s?.total_modal ?? null,
-    };
-  }).sort((a, b) => String(a.tanggal).localeCompare(String(b.tanggal)));
+  const tindakan = await ambilSemua(() => supabase.rpc('ekspor_tindakan', rentang).order('tanggal').order('id'));
 
   tahap('Stok, mutasi & pembelian bahan');
   const [bahanMentah, batch, mutasiMentah, pembelianMentah] = await Promise.all([
@@ -86,11 +62,11 @@ export async function kumpulkanDataEkspor(periode, { sertakanNama = false, onTah
   const { data: hit } = await supabase.rpc('report_counts', { p_start: mulai, p_end: akhir });
   const hitungan = { kunjungan: Number(hit?.[0]?.visits_in_range) || 0, pasien_baru: Number(hit?.[0]?.patients_new) || 0 };
 
-  return { periode, pembayaran, pengeluaran, overhead, tindakan, bahan, mutasi, pembelian, hitungan };
+  return { periode, pembayaran, uangMasuk, pengeluaran, overhead, tindakan, bahan, mutasi, pembelian, hitungan };
 }
 
-/** Catat di audit log bahwa ekspor dibuat (siapa, periode, ada nama pasien atau tidak). */
-export async function catatAuditEkspor(periode, { sertakanNama, role }) {
+/** Catat di audit log bahwa ekspor dibuat (siapa, periode). */
+export async function catatAuditEkspor(periode, { role }) {
   try {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
@@ -99,8 +75,8 @@ export async function catatAuditEkspor(periode, { sertakanNama, role }) {
       user_role: role || 'unknown',
       module: 'REPORTS',
       action: 'EXPORT',
-      new_value: { jenis: 'ekspor_lengkap', mulai: periode.mulai, akhir: periode.akhir, nama_pasien: Boolean(sertakanNama) },
-      risk_level: sertakanNama ? 'HIGH' : 'MEDIUM',
+      new_value: { jenis: 'ekspor_lengkap', mulai: periode.mulai, akhir: periode.akhir },
+      risk_level: 'MEDIUM',
     }]);
   } catch {
     /* audit gagal tidak menghalangi ekspor */

@@ -150,6 +150,9 @@ export default function SopRecallSettings() {
                           value={v.perlu ? v.tujuan : ''} onChange={(e) => ubah(t.id, { tujuan: e.target.value })} className={`${inputCls} w-full min-w-[180px]`} />
                       </td>
                       <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                        {!kotor && !sop[t.id] && (
+                          <Button size="sm" variant="ghost" onClick={() => simpan(t)} disabled={menyimpan === t.id}>Tidak perlu recall</Button>
+                        )}
                         {kotor && (
                           <span className="inline-flex gap-1">
                             <Button size="sm" className="gap-1" onClick={() => simpan(t)} disabled={menyimpan === t.id}><Save size={13} /> Simpan</Button>

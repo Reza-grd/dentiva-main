@@ -9,6 +9,8 @@ import {
   aturanPakaiBawaan,
   ringkasanAturanPakai,
 } from '../../utils/aturanPakaiObat';
+import { cekAlergiObat } from '../../utils/alergiObat';
+import { cekStokObat, teksStokObat } from '../../utils/stokObat';
 
 // Pilihan isian dipindah ke utils/aturanPakaiObat.js (dipakai juga di Master Bahan); tetap diekspor dari sini.
 export { SEDIAAN_OPTIONS, RUTE_OPTIONS, UNIT_DOSIS_OPTIONS };
@@ -140,7 +142,9 @@ const PrescriptionEntry = ({
   const [aturanTambahan, setAturanTambahan] = useState('');
   const [qty, setQty] = useState('');
 
-  const [allergyWarning, setAllergyWarning] = useState(null);
+  const [allergyWarning, setAllergyWarning] = useState(null); // { tingkat, pesan }
+  const [namaDikonfirmasi, setNamaDikonfirmasi] = useState(null); // klik "Tambah" pertama = peringatan, kedua = tetap tambah
+  const [stokWarning, setStokWarning] = useState(null); // jumlah melebihi stok (F35): klik pertama = peringatan
   const [presetLuarStok, setPresetLuarStok] = useState(null);
   const [markingIdx, setMarkingIdx] = useState(null);
   const [statusError, setStatusError] = useState(null);
@@ -191,23 +195,15 @@ const PrescriptionEntry = ({
   }, []);
 
   const checkForAllergy = (drugName) => {
-    if (!patientAllergies || !drugName) {
-      setAllergyWarning(null);
-      return;
-    }
-    const allergiesList = patientAllergies.toLowerCase().split(/[\s,;]+/);
-    const drugTokens = drugName.toLowerCase().split(/[\s-]+/);
-
-    const hasConflict = drugTokens.some(
-      (token) => token.length > 3 && allergiesList.some((a) => a.includes(token) || token.includes(a))
-    );
-
-    if (hasConflict) {
-      setAllergyWarning(`Peringatan: Pasien memiliki riwayat alergi yang mungkin terkait dengan obat ini (${drugName}).`);
-    } else {
-      setAllergyWarning(null);
-    }
+    setStokWarning(null);
+    setAllergyWarning(cekAlergiObat(patientAllergies, drugName));
+    setNamaDikonfirmasi(null);
   };
+
+  // Obat dalam resep yang terkait alergi (termasuk resep yang ditulis sebelum alergi dicatat).
+  const resepBerisiko = prescriptions
+    .map((p) => ({ nama: p.nama_obat, cek: cekAlergiObat(patientAllergies, p.nama_obat) }))
+    .filter((p) => p.cek);
 
   const handleSelectDrug = (obat) => {
     setPresetLuarStok(null);
@@ -265,6 +261,8 @@ const PrescriptionEntry = ({
     setAturanTambahan('');
     setQty('');
     setAllergyWarning(null);
+    setNamaDikonfirmasi(null);
+    setStokWarning(null);
     setPresetLuarStok(null);
   };
 
@@ -272,6 +270,22 @@ const PrescriptionEntry = ({
     if (clinicalLocked) return;
     const effectiveName = selectedDrug?.nama_obat || query.trim();
     if (!effectiveName || !qty) return;
+
+    // Alergi diperiksa lagi di sini: nama obat bisa diketik bebas tanpa memilih dari daftar.
+    const alergi = cekAlergiObat(patientAllergies, effectiveName);
+    if (alergi && namaDikonfirmasi !== effectiveName) {
+      setAllergyWarning(alergi);
+      setNamaDikonfirmasi(effectiveName);
+      return;
+    }
+
+    const jumlah = parseInt(qty, 10);
+    if (!(jumlah > 0)) return;
+    const pesanStok = cekStokObat(selectedDrug, jumlah, prescriptions);
+    if (pesanStok && stokWarning !== pesanStok) {
+      setStokWarning(pesanStok);
+      return;
+    }
 
     const newPrescription = {
       obat_id: selectedDrug?.id ?? null,
@@ -282,7 +296,7 @@ const PrescriptionEntry = ({
       rute,
       frekuensi,
       aturan_tambahan: aturanTambahan.trim(),
-      qty: parseInt(qty, 10),
+      qty: jumlah,
       harga_satuan: selectedDrug?.harga_satuan || 0,
       status: 'pending',
     };
@@ -384,9 +398,11 @@ const PrescriptionEntry = ({
                   onChange={(e) => {
                     setQuery(e.target.value);
                     setPresetLuarStok(null);
+                    setAllergyWarning(null);
+                    setNamaDikonfirmasi(null);
+                    setStokWarning(null);
                     if (selectedDrug && e.target.value !== selectedDrug.nama_obat) {
                       setSelectedDrug(null);
-                      setAllergyWarning(null);
                     }
                   }}
                   onFocus={() => query.trim().length >= 2 && setIsOpen(true)}
@@ -416,7 +432,7 @@ const PrescriptionEntry = ({
                       >
                         <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{obat.nama_obat}</p>
                         <p className="text-xs text-gray-500">
-                          {[obat.satuan, ringkasanAturanPakai(obat)].filter(Boolean).join(' • ')}
+                          {[obat.satuan, teksStokObat(obat), ringkasanAturanPakai(obat)].filter(Boolean).join(' • ')}
                         </p>
                       </li>
                     ))}
@@ -561,7 +577,7 @@ const PrescriptionEntry = ({
                 disabled={clinicalLocked || (!selectedDrug && !query.trim()) || !qty}
                 className="w-full h-[2.714rem] px-4 bg-[var(--color-accent)] hover:bg-[var(--color-accent-hover)] text-white font-semibold rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <Plus size={16} /> Tambah
+                <Plus size={16} /> {namaDikonfirmasi || stokWarning ? 'Tetap Tambah' : 'Tambah'}
               </button>
             </div>
           </div>
@@ -573,12 +589,36 @@ const PrescriptionEntry = ({
             </div>
           )}
 
-          {allergyWarning && (
-            <div className="flex items-center gap-2 p-3 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 text-amber-700 dark:text-amber-400 rounded-lg text-xs font-medium">
+          {stokWarning && (
+            <div role="alert" className="flex items-center gap-2 p-3 border rounded-lg text-xs font-medium bg-amber-50 dark:bg-amber-500/10 border-amber-200 dark:border-amber-500/20 text-amber-700 dark:text-amber-400">
               <AlertTriangle size={16} className="shrink-0" />
-              <p>{allergyWarning}</p>
+              <p>{stokWarning} Ubah jumlahnya, atau klik &quot;Tetap Tambah&quot; bila stok akan ditambah.</p>
             </div>
           )}
+
+          {allergyWarning && (
+            <div
+              role="alert"
+              className={`flex items-center gap-2 p-3 border rounded-lg text-xs font-medium ${
+                allergyWarning.tingkat === 'tinggi'
+                  ? 'bg-rose-50 dark:bg-rose-500/10 border-rose-200 dark:border-rose-500/20 text-rose-700 dark:text-rose-300'
+                  : 'bg-amber-50 dark:bg-amber-500/10 border-amber-200 dark:border-amber-500/20 text-amber-700 dark:text-amber-400'
+              }`}
+            >
+              <AlertTriangle size={16} className="shrink-0" />
+              <p>
+                {allergyWarning.pesan}
+                {namaDikonfirmasi && ' Klik "Tetap Tambah" bila Anda yakin obat ini aman untuk pasien.'}
+              </p>
+            </div>
+          )}
+        </div>
+      )}
+
+      {resepBerisiko.length > 0 && (
+        <div role="alert" className="flex items-start gap-2 p-3 bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 text-rose-700 dark:text-rose-300 rounded-lg text-xs font-medium">
+          <AlertTriangle size={16} className="shrink-0" />
+          <p>Resep ini berisi obat yang terkait alergi pasien: {[...new Set(resepBerisiko.map((p) => p.nama))].join(', ')}.</p>
         </div>
       )}
 

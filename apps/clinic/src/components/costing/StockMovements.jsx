@@ -3,6 +3,14 @@ import React, { useState, useEffect } from 'react';
 import LoadingSpinner from '../common/LoadingSpinner';
 import { inventoryService } from '../../services/inventoryService';
 
+const REFERENSI = {
+  opname: 'Stok opname',
+  purchase: 'Pembelian',
+  visit_treatment: 'Pemakaian tindakan',
+  visit_obat: 'Obat pasien',
+  buang_stok: 'Pembuangan stok',
+};
+
 const StockMovements = () => {
   const [movements, setMovements] = useState([]);
   const [materials, setMaterials] = useState([]);
@@ -145,7 +153,7 @@ const StockMovements = () => {
                         {m.harga_saat_itu ? formatCurrency(m.harga_saat_itu) : '-'}
                       </td>
                       <td className="px-6 py-4 text-xs text-gray-500 dark:text-gray-400">
-                        <div className="font-medium text-gray-700 dark:text-gray-300">{m.referensi_tipe}</div>
+                        <div className="font-medium text-gray-700 dark:text-gray-300">{REFERENSI[m.referensi_tipe] || m.referensi_tipe}</div>
                         {m.catatan && <div className="text-orange-600 mt-0.5">{m.catatan}</div>}
                       </td>
                     </tr>

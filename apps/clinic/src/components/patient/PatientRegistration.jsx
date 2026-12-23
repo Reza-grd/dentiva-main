@@ -4,6 +4,9 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import PhotoUpload from '../common/PhotoUpload';
 import { useToast } from '../common/ToastNotification';
 import ScheduleVisitForm from './ScheduleVisitForm';
+import usePeriksaJadwal from '../schedule/usePeriksaJadwal';
+import ConfirmDialog from '../common/ConfirmDialog';
+import { calcAge, formatDateID, getTodayLocal } from '../../utils/dateUtils';
 import { patientService } from '../../services/patientService';
 import { visitService } from '../../services/visitService';
 import { storageService } from '../../services/storageService';
@@ -48,6 +51,7 @@ const PatientRegistration = () => {
   const navigate = useNavigate();
 
   const [errors, setErrors] = useState({});
+  const [tanyaGanda, setTanyaGanda] = useState(null); // pasien serupa yang sudah terdaftar (F14)
   const [photoFile, setPhotoFile] = useState(null);
   const [photoPreviewUrl, setPhotoPreviewUrl] = useState(null);
   const [doctors, setDoctors] = useState([]);
@@ -62,6 +66,12 @@ const PatientRegistration = () => {
 
   // Prefill dari Booking Online ("Daftarkan pasien")
   const fromBooking = useLocation().state?.fromBooking;
+  const { periksaJadwal, dialogJadwal } = usePeriksaJadwal(toast);
+  // Tanggal, jam, dokter, dan keluhan ikut dari booking (F10) sampai jadwalnya tersimpan.
+  const jadwalAwal = () => ({
+    tanggal_kunjungan: fromBooking?.tanggal || getTodayLocal(),
+    jam_kunjungan: fromBooking?.jam || '', keluhan: fromBooking?.keluhan || '', catatan: '', dokter_id: fromBooking?.dokter_id || '',
+  });
   const [formData, setFormData] = useState({
     nama_lengkap: fromBooking?.nama || '', nama_kk: '', nama_ibu_kandung: '', tempat_lahir: '', tanggal_lahir: '', jenis_kelamin: '', umur: '',
     agama: '', pendidikan_terakhir: '', pekerjaan: '', status_pernikahan: '', jaminan_kesehatan: '',
@@ -69,17 +79,11 @@ const PatientRegistration = () => {
     provinsi: '', kabupaten: '', kecamatan: '', desa: '',
     kode_provinsi: '', kode_kabupaten: '', kode_kecamatan: '', kode_desa: '',
     no_wa: fromBooking?.no_wa || '', no_telepon: '', dokter_keluarga: '', dokter_gigi_keluarga: '', rujukan_dari: '',
-    berat_badan: '', tinggi_badan: '', keluhan_awal: '', wa_consent: false,
+    berat_badan: '', tinggi_badan: '', keluhan_awal: fromBooking?.keluhan || '', wa_consent: false,
     nik: '', nik_ibu: '', identitas_alternatif_jenis: 'NIK'
   });
 
-  const [scheduleData, setScheduleData] = useState({
-    tanggal_kunjungan: new Date().toISOString().split('T')[0],
-    jam_kunjungan: '', // Changed to jam_kunjungan to match ScheduleVisitForm
-    keluhan: '',
-    catatan: '',
-    dokter_id: '',
-  });
+  const [scheduleData, setScheduleData] = useState(jadwalAwal);
 
   // Debounce and Search Old Patient
   useEffect(() => {
@@ -113,6 +117,7 @@ const PatientRegistration = () => {
       toast.error('Harap lengkapi tanggal, jam, dan dokter');
       return;
     }
+    if (!(await periksaJadwal({ dokterId: scheduleData.dokter_id, tanggal: scheduleData.tanggal_kunjungan, jam: scheduleData.jam_kunjungan, abaikan: [fromBooking?.id] }))) return;
 
     setLoading(true);
     const result = await visitService.createVisit({
@@ -124,14 +129,14 @@ const PatientRegistration = () => {
       catatan_dokter: scheduleData.catatan || null,
       status: 'scheduled'
     });
+    if (result.success && fromBooking?.id) await visitService.tautkanBooking(fromBooking.id, result.data.id);
     setLoading(false);
 
     if (result.success) {
       setScheduleSuccessModalData({
-        visitId: result.data.id,
-        patientName: selectedOldPatient.nama_lengkap,
-        date: scheduleData.tanggal_kunjungan,
-        time: scheduleData.jam_kunjungan
+        tanggal_kunjungan: scheduleData.tanggal_kunjungan,
+        waktu_kunjungan: scheduleData.jam_kunjungan,
+        dokter_name: doctors.find((d) => d.id === scheduleData.dokter_id)?.full_name || 'Dokter',
       });
     } else {
       toast.error('Gagal menjadwalkan kunjungan: ' + result.error);
@@ -235,16 +240,11 @@ const PatientRegistration = () => {
     setFormData(prev => ({ ...prev, [name]: finalValue }));
 
     if (name === 'tanggal_lahir' && value) {
-      const birthDate = new Date(value);
-      const today = new Date();
-      if (birthDate > today) {
+      if (value > getTodayLocal()) {
         setErrors(prev => ({ ...prev, tanggal_lahir: 'Tanggal lahir tidak boleh di masa depan' }));
         return;
       }
-      const age = today.getFullYear() - birthDate.getFullYear();
-      const monthDiff = today.getMonth() - birthDate.getMonth();
-      const adjustedAge = monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate()) ? age - 1 : age;
-      setFormData(prev => ({ ...prev, umur: adjustedAge.toString() }));
+      setFormData(prev => ({ ...prev, umur: String(calcAge(value) ?? '') }));
     }
   };
 
@@ -316,8 +316,7 @@ const PatientRegistration = () => {
         newErrors.no_telepon = 'Format nomor telepon tidak valid';
     }
     if (formData.tanggal_lahir) {
-      const birthDate = new Date(formData.tanggal_lahir);
-      if (birthDate > new Date()) newErrors.tanggal_lahir = 'Tanggal lahir tidak boleh di masa depan';
+      if (formData.tanggal_lahir > getTodayLocal()) newErrors.tanggal_lahir = 'Tanggal lahir tidak boleh di masa depan';
     }
     if (formData.umur && (formData.umur < 0 || formData.umur > 150)) newErrors.umur = 'Umur tidak valid';
     if (formData.berat_badan && (formData.berat_badan < 1 || formData.berat_badan > 300)) newErrors.berat_badan = 'Berat badan tidak valid';
@@ -394,6 +393,13 @@ const PatientRegistration = () => {
     }
 
     setLoading(true);
+    // Satu orang satu rekam medis: tanya dulu bila NIK, atau nama & tanggal lahirnya, sudah terdaftar (F14).
+    const cek = await patientService.cekTerdaftar?.([formData]);
+    const sama = cek?.success ? cek.data[0] : null;
+    if (sama && !(await new Promise((selesai) => { setTanyaGanda({ ...sama, selesai }); }))) {
+      setLoading(false);
+      return;
+    }
     setIsDaftarDanJadwalkan(wantsToSchedule);
 
     try {
@@ -454,6 +460,7 @@ const PatientRegistration = () => {
       toast.error('Data pasien tidak ditemukan.');
       return;
     }
+    if (!(await periksaJadwal({ dokterId: scheduleData.dokter_id, tanggal: scheduleData.tanggal_kunjungan, jam: scheduleData.jam_kunjungan, abaikan: [fromBooking?.id] }))) return;
 
     setLoading(true);
     try {
@@ -470,8 +477,9 @@ const PatientRegistration = () => {
         dokter_id: scheduleData.dokter_id || null,
       };
 
-      const { success: visitSuccess, error: visitError } = await visitService.createVisit(visitPayload);
+      const { success: visitSuccess, data: visitBaru, error: visitError } = await visitService.createVisit(visitPayload);
       if (!visitSuccess) throw new Error(visitError || 'Gagal membuat jadwal kunjungan');
+      if (fromBooking?.id && visitBaru?.id) await visitService.tautkanBooking(fromBooking.id, visitBaru.id);
 
       setScheduleSuccessModalData({
         tanggal_kunjungan: scheduleData.tanggal_kunjungan,
@@ -516,17 +524,17 @@ const PatientRegistration = () => {
 
   const handleReset = () => {
     setFormData({
-      nama_lengkap:'',nama_kk:'',nama_ibu_kandung:'',tempat_lahir:'',tanggal_lahir:'',jenis_kelamin:'',umur:'',
+      nama_lengkap: fromBooking?.nama || '',nama_kk:'',nama_ibu_kandung:'',tempat_lahir:'',tanggal_lahir:'',jenis_kelamin:'',umur:'',
       agama:'',pendidikan_terakhir:'',pekerjaan:'',status_pernikahan:'',jaminan_kesehatan:'',
       golongan_darah:'',alamat_detail:'',rt:'',rw:'',kode_pos:'',negara:'ID',
       provinsi:'',kabupaten:'',kecamatan:'',desa:'',
       kode_provinsi:'',kode_kabupaten:'',kode_kecamatan:'',kode_desa:'',
-      no_wa:'',no_telepon:'',dokter_keluarga:'',dokter_gigi_keluarga:'',rujukan_dari:'',
-      berat_badan:'',tinggi_badan:'',keluhan_awal:'',wa_consent:false,
+      no_wa: fromBooking?.no_wa || '',no_telepon:'',dokter_keluarga:'',dokter_gigi_keluarga:'',rujukan_dari:'',
+      berat_badan:'',tinggi_badan:'',keluhan_awal: fromBooking?.keluhan || '',wa_consent:false,
       nik:'',nik_ibu:'',identitas_alternatif_jenis:'NIK',
     });
     setPekerjaanLainnya('');
-    setScheduleData({ tanggal_kunjungan: new Date().toISOString().split('T')[0], jam_kunjungan:'', keluhan:'', catatan:'', dokter_id:'' });
+    setScheduleData(jadwalAwal());
     setErrors({});
     setRegisteredPatientData(null);
     setShowGeneralConsentModal(false);
@@ -736,7 +744,7 @@ const PatientRegistration = () => {
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">Tanggal Lahir</label>
                   <input type="date" name="tanggal_lahir" value={formData.tanggal_lahir}
                     onChange={handleChange} disabled={loading}
-                    max={new Date().toISOString().split('T')[0]}
+                    max={getTodayLocal()}
                     className={`glass-input w-full px-4 py-2.5 rounded-xl ${errors.tanggal_lahir ? 'border-red-500 ring-1 ring-red-500' : ''}`} />
                   {errors.tanggal_lahir && <p className="text-red-500 text-xs mt-1.5">{errors.tanggal_lahir}</p>}
                 </div>
@@ -1045,7 +1053,7 @@ const PatientRegistration = () => {
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">Tanggal Kunjungan <span className="text-red-500">*</span></label>
                   <input type="date" name="tanggal_kunjungan" value={scheduleData.tanggal_kunjungan}
                     onChange={handleScheduleChange} disabled={loading}
-                    min={new Date().toISOString().split('T')[0]}
+                    min={getTodayLocal()}
                     className={`glass-input w-full px-4 py-2.5 rounded-xl ${errors.tanggal_kunjungan ? 'border-red-500 ring-1 ring-red-500' : ''}`} />
                   {errors.tanggal_kunjungan && <p className="text-red-500 text-xs mt-1.5">{errors.tanggal_kunjungan}</p>}
                 </div>
@@ -1263,7 +1271,7 @@ const PatientRegistration = () => {
                   </div>
                   <div>
                     <span className="block text-gray-500 text-xs mb-1">Umur</span>
-                    <span className="font-medium text-gray-900 dark:text-white">{selectedOldPatient.umur ? `${selectedOldPatient.umur} tahun` : '-'}</span>
+                    <span className="font-medium text-gray-900 dark:text-white">{selectedOldPatient.umur || selectedOldPatient.umur === 0 ? `${selectedOldPatient.umur} tahun` : '-'}</span>
                   </div>
                 </div>
               </div>
@@ -1300,6 +1308,16 @@ const PatientRegistration = () => {
 
       {/* Modals — lewat portal agar latar gelap menutup seluruh layar (induk halaman memakai animasi transform) */}
       {createPortal(<>
+      {dialogJadwal}
+      <ConfirmDialog
+        isOpen={Boolean(tanyaGanda)}
+        onClose={() => { tanyaGanda?.selesai(false); setTanyaGanda(null); }}
+        onConfirm={() => tanyaGanda?.selesai(true)}
+        title="Pasien sudah terdaftar?"
+        message={`${tanyaGanda?.alasan === 'nik' ? 'NIK ini sudah terdaftar' : 'Nama dan tanggal lahir ini sudah terdaftar'} atas nama ${tanyaGanda?.nama || ''} (${tanyaGanda?.no_rm || ''}). Bila orangnya sama, pakai "Pasien Lama" agar rekam medisnya tidak terpisah.`}
+        confirmText="Tetap Daftarkan"
+        cancelText="Kembali"
+      />
       {showGeneralConsentModal && registeredPatientData && (
         <GeneralConsentModal
           isOpen
@@ -1352,11 +1370,11 @@ const PatientRegistration = () => {
               <div className="grid grid-cols-2 gap-4 bg-gray-50 dark:bg-gray-800/30 p-4 rounded-xl border border-gray-100 dark:border-gray-800 text-left">
                 <div>
                   <p className="text-gray-500 text-xs font-semibold">Tanggal</p>
-                  <p className="font-semibold text-gray-900 text-sm">{scheduleSuccessModalData.tanggal_kunjungan}</p>
+                  <p className="font-semibold text-gray-900 text-sm">{formatDateID(scheduleSuccessModalData.tanggal_kunjungan)}</p>
                 </div>
                 <div>
                   <p className="text-gray-500 text-xs font-semibold">Jam</p>
-                  <p className="font-semibold text-gray-900 text-sm">{scheduleSuccessModalData.waktu_kunjungan} WIB</p>
+                  <p className="font-semibold text-gray-900 text-sm">{scheduleSuccessModalData.waktu_kunjungan || '-'} WIB</p>
                 </div>
               </div>
               <button

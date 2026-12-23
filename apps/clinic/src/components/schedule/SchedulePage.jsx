@@ -10,6 +10,12 @@ import { dentalLabService } from '../../services/dentalLabService';
 import LabScheduleBadge from '../lab/LabScheduleBadge';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../services/supabase';
+import { encryptionService } from '../../services/encryptionService';
+import ConfirmDialog from '../common/ConfirmDialog';
+import usePeriksaJadwal from './usePeriksaJadwal';
+import { dariBooking } from './BookingRequests';
+import { getTodayLocal, formatLocalISO } from '../../utils/dateUtils';
+import { slotSesi, cariBentrok, jamPendek } from '../../utils/jadwalKunjungan';
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -53,9 +59,11 @@ const SchedulePage = () => {
   // ── State utama ─────────────────────────────────────────────────────────────
   const [visits,       setVisits]       = useState([]);
   const [loading,      setLoading]      = useState(true);
-  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
+  const [selectedDate, setSelectedDate] = useState(getTodayLocal());
   const [statusFilter, setStatusFilter] = useState('all');
-  const [weekVisits,   setWeekVisits]   = useState([]);
+  const [terisi,       setTerisi]       = useState([]);   // jam terisi (kunjungan + booking online) per tanggal
+  const [bookingHari,  setBookingHari]  = useState([]);   // booking dikonfirmasi yang belum didaftarkan (F10)
+  const [batalTarget,  setBatalTarget]  = useState(null);
   const [labOrdersByVisit, setLabOrdersByVisit] = useState({});
 
   const getWeekDates = (dateStr) => {
@@ -68,7 +76,7 @@ const SchedulePage = () => {
     for (let i = 0; i < 7; i++) {
       const d = new Date(monday);
       d.setDate(monday.getDate() + i);
-      dates.push(d.toISOString().split('T')[0]);
+      dates.push(formatLocalISO(d)); // bukan toISOString: di WIB mundur sehari (F19)
     }
     return dates;
   };
@@ -91,13 +99,12 @@ const SchedulePage = () => {
   const [patientSearch,  setPatientSearch]  = useState('');
   const [searchResults,  setSearchResults]  = useState([]);
   const [searching,      setSearching]      = useState(false);
-  const [formData,       setFormData]       = useState(initForm(new Date().toISOString().split('T')[0]));
-  const [availableSlots, setAvailableSlots] = useState([]);   // slot waktu dari jadwal dokter terpilih
-  const [takenSlots,     setTakenSlots]     = useState([]);   // slot yang sudah terpakai di tanggal itu
+  const [formData,       setFormData]       = useState(initForm(getTodayLocal()));
 
   // Admin tidak lagi mengelola kunjungan (pemisahan kewenangan); yang boleh: resepsionis & dokter.
   const isAdminOrResepsionis = userProfile?.role === 'resepsionis';
   const isDokter = userProfile?.role === 'dokter';
+  const { periksaJadwal, dialogJadwal } = usePeriksaJadwal(toast);
 
   // ── Load visits ─────────────────────────────────────────────────────────────
   const loadVisits = useCallback(async () => {
@@ -105,16 +112,6 @@ const SchedulePage = () => {
     const result = await visitService.getVisitsByDate(selectedDate);
     if (result.success) {
       setVisits(result.data || []);
-      // Simpan taken slots untuk selectedDate (tampilan kalender)
-      const taken = (result.data || [])
-        .filter(v => v.jam_kunjungan && v.status !== 'cancelled')
-        .map(v => ({
-          dokter_id: v.dokter_id,
-          jam: v.jam_kunjungan.substring(0, 5),
-          tanggal: selectedDate,   // FIX Bug #4: tandai slot dengan tanggalnya
-        }));
-      setTakenSlots(taken);
-
       // Muat status order lab untuk kunjungan kontrol (B4-6)
       const visitIds = (result.data || []).map((v) => v.id).filter(Boolean);
       if (visitIds.length > 0 && ['dokter', 'resepsionis'].includes(userProfile?.role)) {
@@ -131,42 +128,33 @@ const SchedulePage = () => {
       }
     }
 
+    // Satu sumber jam terisi untuk kalender minggu, kartu dokter, dan formulir (F12, F15).
     const weekDates = getWeekDates(selectedDate);
-    const startOfWeek = weekDates[0];
-    const endOfWeek = weekDates[6];
+    const jam = await doctorScheduleService.getJadwalTerisi?.(weekDates[0], weekDates[6]);
+    if (jam?.success) setTerisi(jam.data);
+
+    // Booking online yang sudah dikonfirmasi tampil di jadwal walau pasiennya belum didaftarkan (F10).
     try {
-      const { data, error } = await supabase
-        .from('visits')
-        .select('id, dokter_id, jam_kunjungan, tanggal_kunjungan, status')
-        .gte('tanggal_kunjungan', startOfWeek)
-        .lte('tanggal_kunjungan', endOfWeek);
-      if (!error && data) {
-        setWeekVisits(data);
-      }
+      const { data: booking } = await supabase.from('booking_requests')
+        .select('id, dokter_id, visit_id, requested_date, requested_time, patient_name, patient_phone, complaint, status, dokter:users!booking_requests_dokter_id_fkey(full_name)')
+        .eq('requested_date', selectedDate).eq('status', 'confirmed').order('requested_time', { ascending: true });
+      const belum = (booking || []).filter((b) => !b.visit_id);
+      const polos = belum.length ? await encryptionService.decryptBatch(belum.flatMap((b) => [b.patient_name, b.patient_phone, b.complaint || ''])) : [];
+      setBookingHari(belum.map((b, i) => ({ ...b, patient_name: polos[i * 3], patient_phone: polos[i * 3 + 1], complaint: polos[i * 3 + 2] })));
     } catch (e) {
-      console.error(e);
+      console.error('Gagal memuat booking online:', e);
+      setBookingHari([]);
     }
 
     setLoading(false);
   }, [selectedDate]);
 
-  // FIX Bug #4: fetch taken slots untuk tanggal form jika berbeda dari selectedDate
+  // Tanggal formulir di luar minggu yang tampil: ambil jam terisinya juga.
   const loadTakenSlotsForDate = useCallback(async (date) => {
-    if (date === selectedDate) return; // sudah ada di takenSlots
-    const result = await visitService.getVisitsByDate(date);
-    if (result.success) {
-      const taken = (result.data || [])
-        .filter(v => v.jam_kunjungan && v.status !== 'cancelled')
-        .map(v => ({
-          dokter_id: v.dokter_id,
-          jam: v.jam_kunjungan.substring(0, 5),
-          tanggal: date,
-        }));
-      setTakenSlots(prev => [
-        ...prev.filter(t => t.tanggal !== date), // hapus data lama untuk tanggal ini
-        ...taken,
-      ]);
-    }
+    if (!date || getWeekDates(selectedDate).includes(date)) return;
+    const jam = await doctorScheduleService.getJadwalTerisi?.(date, date);
+    if (jam?.success) setTerisi((prev) => [...prev.filter((t) => t.tanggal !== date), ...jam.data]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedDate]);
 
   // ── Load SEMUA jadwal dokter aktif (semua hari) ─────────────────────────────
@@ -209,28 +197,10 @@ const SchedulePage = () => {
     { label: 'Dibatalkan',  value: visits.filter(v => v.status === 'cancelled').length,  color: 'red'    },
   ];
 
-  // ── Update slot saat dokter atau tanggal di form berubah ─────────────────────
-  useEffect(() => {
-    if (!formData.dokter_id) { setAvailableSlots([]); return; }
-
-    const dow     = dayOfWeek(formData.tanggal_kunjungan);
-    const sched   = daySchedules.find(
-      s => s.dokter_id === formData.dokter_id && s.hari === dow
-    );
-
-    if (!sched) {
-      setAvailableSlots([]);
-      return;
-    }
-
-    const interval = doctorScheduleService.calculateSlotInterval(sched.jam_mulai.substring(0, 5), sched.jam_selesai.substring(0, 5), sched.kapasitas_pasien_per_hari);
-    const slots = doctorScheduleService.generateTimeSlots(
-      sched.jam_mulai.substring(0, 5),
-      sched.jam_selesai.substring(0, 5),
-      interval
-    );
-    setAvailableSlots(slots);
-  }, [formData.dokter_id, formData.tanggal_kunjungan, daySchedules]);
+  // ── Slot jam dari jadwal dokter terpilih pada tanggal formulir (semua sesi hari itu) ──
+  const availableSlots = !formData.dokter_id ? [] : daySchedules
+    .filter((x) => x.dokter_id === formData.dokter_id && x.hari === dayOfWeek(formData.tanggal_kunjungan))
+    .flatMap((x) => slotSesi(x, formData.tanggal_kunjungan, terisi));
 
   // ── Patient search ───────────────────────────────────────────────────────────
   const handlePatientSearch = async (val) => {
@@ -259,14 +229,6 @@ const SchedulePage = () => {
     loadTakenSlotsForDate(date); // FIX Bug #4: fetch slots untuk tanggal baru
   };
 
-  // ── Cek apakah slot sudah terpakai (filter berdasarkan tanggal form) ─────────
-  const isSlotTaken = (slot) =>
-    takenSlots.some(
-      t => t.dokter_id === formData.dokter_id &&
-           t.jam === slot &&
-           t.tanggal === formData.tanggal_kunjungan  // FIX Bug #4: filter by date
-    );
-
   // ── Save jadwal ──────────────────────────────────────────────────────────────
   const handleSaveSchedule = async () => {
     if (!formData.patient_id) { toast.error('Pilih pasien terlebih dahulu'); return; }
@@ -274,6 +236,11 @@ const SchedulePage = () => {
     if (isAdminOrResepsionis && !formData.dokter_id) {
       toast.error('Pilih dokter yang bertugas'); return;
     }
+    // Kunjungan berstatus "Selesai" boleh bertanggal lampau (mencatat kunjungan yang sudah terjadi).
+    if (!(await periksaJadwal({
+      dokterId: formData.dokter_id || userProfile?.id, tanggal: formData.tanggal_kunjungan, jam: formData.jam_kunjungan,
+      bolehLampau: formData.status === 'completed',
+    }))) return;
 
     setSaving(true);
     try {
@@ -307,18 +274,16 @@ const SchedulePage = () => {
     setFormData(initForm(selectedDate));
     setPatientSearch('');
     setSearchResults([]);
-    setAvailableSlots([]);
   };
 
   const handleUpdateStatus = async (visitId, newStatus) => {
     const result = await visitService.updateVisit(visitId, { status: newStatus });
     if (result.success) loadVisits();
-    else toast.error('Gagal update status: ' + (result.error || 'Unknown error'));
+    else toast.error('Status gagal diubah: ' + (result.error || 'coba lagi'));
   };
 
   const openModal = () => {
     setFormData(initForm(selectedDate));
-    setAvailableSlots([]);
     setShowModal(true);
   };
 
@@ -333,7 +298,6 @@ const SchedulePage = () => {
       patient_name: pasienDariDaftar.nama_lengkap || '',
       patient_no_rm: pasienDariDaftar.no_rm || '',
     });
-    setAvailableSlots([]);
     setShowModal(true);
     navigate(location.pathname, { replace: true, state: null });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -377,7 +341,7 @@ const SchedulePage = () => {
         {getWeekDates(selectedDate).map((dateStr) => {
           const d = new Date(dateStr + 'T00:00:00');
           const isSelected = dateStr === selectedDate;
-          const isToday = dateStr === new Date().toISOString().split('T')[0];
+          const isToday = dateStr === getTodayLocal();
           const dow = d.getDay();
           const dayDocs = daySchedules.filter(s => s.hari === dow);
           
@@ -408,19 +372,8 @@ const SchedulePage = () => {
               {dayDocs.length > 0 ? (
                 <div className="w-full mt-1 space-y-1">
                   {dayDocs.map(s => {
-                    const interval = doctorScheduleService.calculateSlotInterval(s.jam_mulai.substring(0, 5), s.jam_selesai.substring(0, 5), s.kapasitas_pasien_per_hari);
-                    const slots = doctorScheduleService.generateTimeSlots(
-                      s.jam_mulai.substring(0, 5),
-                      s.jam_selesai.substring(0, 5),
-                      interval
-                    );
-                    const taken = weekVisits.filter(
-                      v => v.dokter_id === s.dokter_id && 
-                           v.tanggal_kunjungan === dateStr && 
-                           v.status !== 'cancelled' && 
-                           v.jam_kunjungan
-                    ).length;
-                    const avail = slots.length - taken;
+                    const slots = slotSesi(s, dateStr, terisi);
+                    const avail = slots.filter((x) => !x.terisi).length;
                     const nameShort = s.dokter?.full_name ? s.dokter.full_name.split(' ').slice(0, 2).map(n => n[0]).join('') : 'Dr';
                     
                     return (
@@ -503,7 +456,7 @@ const SchedulePage = () => {
         <div className="px-5 py-3 bg-[var(--color-accent)]/5 dark:bg-[var(--color-accent)]/10 border-b border-[var(--color-accent)]/10 dark:border-[var(--color-accent)]/20 flex items-center gap-2">
           <Stethoscope size={16} className="text-[var(--color-accent)]" />
           <span className="font-semibold text-slate-800 dark:text-gray-200 text-sm">
-            Dokter Praktek — {getHariLabel(dayOfWeek(selectedDate))}
+            Dokter Praktik — {getHariLabel(dayOfWeek(selectedDate))}
           </span>
           {loadingSchedules && (
             <span className="ml-2 w-3 h-3 border-2 border-[var(--color-accent)] border-t-transparent rounded-full animate-spin" />
@@ -513,29 +466,23 @@ const SchedulePage = () => {
         {!loadingSchedules && daySchedules.filter(s => s.hari === dayOfWeek(selectedDate)).length === 0 ? (
           <div className="px-5 py-4 text-sm text-gray-600 dark:text-gray-400 flex items-center gap-2">
             <AlertCircle size={15} />
-            Tidak ada dokter yang praktek pada hari ini.
+            Tidak ada dokter yang praktik pada hari ini.
           </div>
         ) : (
           <div className="divide-y divide-gray-100 dark:divide-gray-800">
             {daySchedules.filter(s => s.hari === dayOfWeek(selectedDate)).map(sched => {
-              const interval = doctorScheduleService.calculateSlotInterval(sched.jam_mulai.substring(0, 5), sched.jam_selesai.substring(0, 5), sched.kapasitas_pasien_per_hari);
-              const slots = doctorScheduleService.generateTimeSlots(
-                sched.jam_mulai.substring(0, 5),
-                sched.jam_selesai.substring(0, 5),
-                interval
-              );
-              const takenCount = takenSlots.filter(t => t.dokter_id === sched.dokter_id && t.tanggal === selectedDate).length;
-              const freeCount  = slots.length - takenCount;
+              const slots = slotSesi(sched, selectedDate, terisi);
+              const freeCount = slots.filter((x) => !x.terisi).length;
 
               return (
                 <div key={sched.id} className="px-5 py-3 flex flex-col sm:flex-row sm:items-center gap-2 hover:bg-gray-50/50 dark:hover:bg-gray-800/30 transition-colors">
                   {/* Nama dokter */}
-                  <div className="flex items-center gap-2 flex-1 min-w-0">
+                  <div className="flex items-center gap-2 min-w-0 sm:w-56 sm:shrink-0">
                     <div className="w-8 h-8 rounded-full bg-[var(--color-accent)]/10 dark:bg-[var(--color-accent)]/20 flex items-center justify-center shrink-0">
                       <UserCheck size={14} className="text-[var(--color-accent)]" />
                     </div>
                     <div className="min-w-0">
-                      <p className="font-medium text-gray-800 dark:text-gray-200 text-sm truncate">
+                      <p className="font-medium text-gray-800 dark:text-gray-200 text-sm truncate" title={sched.dokter?.full_name}>
                         {sched.dokter?.full_name}
                       </p>
                       <p className="text-xs text-gray-500 dark:text-gray-400 font-mono">
@@ -555,11 +502,8 @@ const SchedulePage = () => {
                   </div>
 
                   {/* Slot pills */}
-                  <div className="flex flex-wrap gap-1 mt-1 sm:mt-0">
-                    {slots.map(slot => {
-                      const taken = takenSlots.some(
-                        t => t.dokter_id === sched.dokter_id && t.jam === slot && t.tanggal === selectedDate
-                      );
+                  <div className="flex flex-wrap gap-1 mt-1 sm:mt-0 min-w-0">
+                    {slots.map(({ jam: slot, terisi: taken }) => {
                       return (
                         <span
                           key={slot}
@@ -594,6 +538,39 @@ const SchedulePage = () => {
           </div>
         ))}
       </div>
+
+      {/* ── Booking online yang sudah dikonfirmasi (jamnya sudah dipesan) ── */}
+      {!loading && bookingHari.length > 0 && (
+        <div className="space-y-3">
+          {bookingHari.map((b) => {
+            const bentrok = cariBentrok({ dokterId: b.dokter_id, tanggal: b.requested_date, jam: b.requested_time, jadwal: daySchedules, terisi, abaikan: [b.id] })[0];
+            return (
+              <div key={b.id} className="glass-panel rounded-xl p-4 shadow-sm flex flex-col sm:flex-row sm:items-center gap-3">
+                <div className="flex-1 min-w-0">
+                  <p className="font-semibold text-gray-900 dark:text-white truncate">{b.patient_name}</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">
+                    Dokter: {b.dokter?.full_name || '—'}{b.complaint ? ` · Keluhan: ${b.complaint}` : ''}
+                  </p>
+                  {bentrok && <p className="text-xs font-medium text-amber-700 dark:text-amber-400">Bentrok dengan {bentrok.sumber === 'kunjungan' ? 'pasien' : 'booking'} pukul {jamPendek(bentrok.jam)}.</p>}
+                </div>
+                <div className="flex items-center gap-1.5 text-sm text-gray-600 dark:text-gray-300 shrink-0">
+                  <Clock size={14} className="text-[var(--color-accent)]" />
+                  <span className="font-mono">{jamPendek(b.requested_time)}</span>
+                </div>
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold shrink-0 bg-blue-100 text-blue-800">Booking online</span>
+                {isAdminOrResepsionis && (
+                  <button
+                    onClick={() => navigate('/pasien/daftar', { state: { fromBooking: dariBooking(b) } })}
+                    className="text-xs px-3 py-1.5 rounded-lg border border-accent-primary/25 bg-accent-primary/10 text-accent-primary font-semibold hover:bg-accent-primary/15"
+                  >
+                    Daftarkan pasien
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
 
       {/* ── Visit List ───────────────────────────────────────────────────────── */}
       {loading ? (
@@ -694,7 +671,7 @@ const SchedulePage = () => {
 
                   {(visit.status === 'scheduled' || visit.status === 'ongoing') && (
                     <button
-                      onClick={() => handleUpdateStatus(visit.id, 'cancelled')}
+                      onClick={() => setBatalTarget(visit)}
                       className="text-xs px-3 py-1.5 bg-red-50 text-red-700 border border-red-200 rounded-lg hover:bg-red-100"
                     >
                       Batalkan
@@ -720,6 +697,18 @@ const SchedulePage = () => {
           ))}
         </div>
       )}
+
+      {dialogJadwal}
+      <ConfirmDialog
+        isOpen={Boolean(batalTarget)}
+        onClose={() => setBatalTarget(null)}
+        onConfirm={() => handleUpdateStatus(batalTarget.id, 'cancelled')}
+        title="Batalkan kunjungan?"
+        message={`Kunjungan ${batalTarget?.patient?.nama_lengkap || ''} pukul ${batalTarget ? getDisplayTime(batalTarget) : ''} akan dibatalkan dan jamnya kembali kosong.`}
+        confirmText="Ya, Batalkan"
+        cancelText="Kembali"
+        type="danger"
+      />
 
       {/* ── Modal Tambah Jadwal ──────────────────────────────────────────────── */}
       {showModal && (
@@ -809,7 +798,7 @@ const SchedulePage = () => {
                       );
                       return (
                         <option key={d.id} value={d.id}>
-                          {d.full_name}{hasSched ? ' ✓ praktek hari ini' : ''}
+                          {d.full_name}{hasSched ? ' ✓ praktik hari itu' : ''}
                         </option>
                       );
                     })}
@@ -824,7 +813,7 @@ const SchedulePage = () => {
                     ) && (
                       <p className="mt-1 text-xs text-amber-600 flex items-center gap-1">
                         <AlertCircle size={12} />
-                        Dokter ini tidak memiliki jadwal praktek pada hari yang dipilih.
+                        Dokter ini tidak memiliki jadwal praktik pada hari yang dipilih.
                       </p>
                     )}
                 </div>
@@ -855,8 +844,7 @@ const SchedulePage = () => {
                       Pilih slot tersedia (merah = sudah terisi)
                     </p>
                     <div className="flex flex-wrap gap-2">
-                      {availableSlots.map(slot => {
-                        const taken    = isSlotTaken(slot);
+                      {availableSlots.map(({ jam: slot, terisi: taken }) => {
                         const selected = formData.jam_kunjungan === slot;
                         return (
                           <button

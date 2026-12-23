@@ -1,4 +1,5 @@
 import { supabase } from './supabase.js';
+import { menitPerSlot } from '../utils/jadwalKunjungan.js';
 
 // ─────────────────────────────────────────────
 //  Nama hari dalam Bahasa Indonesia (index 0 = Minggu)
@@ -161,22 +162,20 @@ export const doctorScheduleService = {
     }
   },
 
-  // Hitung interval menit per slot berdasarkan kapasitas pasien per hari
-  calculateSlotInterval(jamMulai, jamSelesai, kapasitasPasienPerHari) {
-    if (!kapasitasPasienPerHari || kapasitasPasienPerHari <= 0) return 30; // Default
-
-    const [startH, startM] = jamMulai.split(':').map(Number);
-    const [endH, endM] = jamSelesai.split(':').map(Number);
-
-    const startMinutes = startH * 60 + startM;
-    const endMinutes = endH * 60 + endM;
-    const totalMinutes = endMinutes - startMinutes;
-
-    if (totalMinutes <= 0) return 30;
-
-    const computedInterval = Math.floor(totalMinutes / kapasitasPasienPerHari);
-    return Math.max(5, computedInterval); // Minimum 5 menit
+  // Jam yang sudah terisi (kunjungan tidak batal + booking online) pada rentang tanggal, tanpa data pasien.
+  async getJadwalTerisi(dari, sampai) {
+    try {
+      const { data, error } = await supabase.rpc('jadwal_terisi', { p_dari: dari, p_sampai: sampai });
+      if (error) throw error;
+      return { success: true, data: data || [] };
+    } catch (error) {
+      console.error('Error fetching booked slots:', error);
+      return { success: false, error: error.message, data: [] };
+    }
   },
+
+  // Lama satu slot (aturan tunggal di utils/jadwalKunjungan.js, dipakai juga halaman booking)
+  calculateSlotInterval: menitPerSlot,
 
   // Generate slot waktu (tiap 30 menit) dari jam_mulai s/d jam_selesai
   generateTimeSlots(jamMulai, jamSelesai, intervalMenit = 30) {

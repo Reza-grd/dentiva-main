@@ -117,6 +117,14 @@ export const mediaService = {
     }
   },
 
+  /** Tautkan foto yang diunggah sebelum kunjungannya tersimpan (F45). Gagal menautkan tidak menggagalkan simpan. */
+  async tautkanKeKunjungan(patientId, visitId, sejak) {
+    const { error } = await supabase.from('patient_media').update({ visit_id: visitId })
+      .eq('patient_id', patientId).is('visit_id', null).gte('created_at', sejak);
+    if (error) console.error('Error linking media to visit:', error);
+    return { success: !error };
+  },
+
   /**
    * Fetch all media for a specific patient
    */

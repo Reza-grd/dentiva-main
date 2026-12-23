@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { FileSpreadsheet, Search, Plus, Trash2, CheckCircle, AlertCircle } from 'lucide-react';
 import LoadingSpinner from '../common/LoadingSpinner';
+import { terjemahkanGalat } from '../../utils/galatDatabase';
 import ConfirmDialog from '../common/ConfirmDialog';
 import { costingService } from '../../services/costingService';
 import { inventoryService } from '../../services/inventoryService';
@@ -118,10 +119,10 @@ const TreatmentBOM = () => {
 
   return (
     <div className="space-y-6">
-      {error && (
+      {error && !showAddModal && (
         <div className="bg-red-50 text-red-600 p-4 rounded-lg flex items-center gap-2">
           <AlertCircle size={20} />
-          {error}
+          {terjemahkanGalat(error)}
         </div>
       )}
       {success && (
@@ -178,7 +179,7 @@ const TreatmentBOM = () => {
                 <button
                   onClick={() => {
                     setFormData({ material_id: '', qty_rata2: '', wajib: true, wastage_percent: 0, catatan: '' });
-                    setShowAddModal(true);
+                    setError(null); setShowAddModal(true);
                   }}
                   className="flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-lg text-sm font-medium hover:bg-primary-700 transition-colors"
                 >
@@ -259,6 +260,7 @@ const TreatmentBOM = () => {
             </div>
             
             <div className="p-6 overflow-y-auto space-y-4">
+              {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-300">{terjemahkanGalat(error)}</p>}
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Pilih Master Bahan *</label>
                 <select 

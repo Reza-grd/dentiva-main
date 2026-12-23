@@ -15,7 +15,6 @@ export default function EksporLengkapModal({ onClose }) {
   const [preset, setPreset] = useState('bulan_lalu');
   const [mulai, setMulai] = useState('');
   const [akhir, setAkhir] = useState('');
-  const [sertakanNama, setSertakanNama] = useState(false);
   const [proses, setProses] = useState('');
   const [galat, setGalat] = useState('');
 
@@ -26,7 +25,7 @@ export default function EksporLengkapModal({ onClose }) {
     setGalat('');
     try {
       setProses('Menyiapkan…');
-      const data = await kumpulkanDataEkspor(periode, { sertakanNama, onTahap: (t) => setProses(`Mengambil ${t.toLowerCase()}…`) });
+      const data = await kumpulkanDataEkspor(periode, { onTahap: (t) => setProses(`Mengambil ${t.toLowerCase()}…`) });
       setProses('Menyusun berkas Excel…');
       const klinik = settings?.clinic_name || '';
       const sheets = susunEksporLengkap({
@@ -34,9 +33,9 @@ export default function EksporLengkapModal({ onClose }) {
         klinik: { name: klinik },
         dibuatOleh: userProfile?.full_name || user?.email || '',
         dibuatPada: new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }),
-      }, { sertakanNama });
+      });
       XLSX.writeFile(buatWorkbook(sheets), namaBerkasEkspor(klinik, periode));
-      catatAuditEkspor(periode, { sertakanNama, role: userProfile?.role });
+      catatAuditEkspor(periode, { role: userProfile?.role });
       setProses('');
       onClose?.();
     } catch (e) {
@@ -88,13 +87,7 @@ export default function EksporLengkapModal({ onClose }) {
             )}
           </fieldset>
 
-          <label className="flex items-start gap-2 text-sm text-text-primary">
-            <input type="checkbox" checked={sertakanNama} onChange={(e) => setSertakanNama(e.target.checked)} className="mt-1" />
-            <span>
-              Sertakan nama pasien di sheet Transaksi
-              <span className="block text-xs text-text-muted">Bawaan: hanya No. RM. Berkas dengan nama pasien termasuk data pribadi — simpan dengan aman.</span>
-            </span>
-          </label>
+          <p className="text-xs text-text-muted">Pasien ditulis dengan No. RM saja, tanpa nama.</p>
 
           <details className="text-sm text-text-muted">
             <summary className="cursor-pointer">Isi berkas ({URUTAN_SHEET.length} sheet)</summary>

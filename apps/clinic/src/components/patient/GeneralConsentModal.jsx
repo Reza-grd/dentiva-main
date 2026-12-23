@@ -212,7 +212,7 @@ export default function GeneralConsentModal({
                 Persetujuan Umum (General Consent)
               </h2>
               <p className="text-xs text-gray-500 dark:text-gray-400">
-                {patient?.nama_lengkap || 'Pasien'} {patient?.no_rm ? `· No. RM ${patient.no_rm}` : ''} · KMK 1423/2022 Rawat Jalan
+                {patient?.nama_lengkap || 'Pasien'} {patient?.no_rm ? `· ${patient.no_rm}` : ''} · KMK 1423/2022 Rawat Jalan
               </p>
             </div>
           </div>

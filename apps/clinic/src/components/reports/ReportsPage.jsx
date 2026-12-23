@@ -9,7 +9,6 @@ import StatCard from '../ui/StatCard';
 import { gerakGrafik } from '../../utils/gerak';
 import EmptyState from '../ui/EmptyState';
 import { financialService } from '../../services/financialService';
-import { treatmentService } from '../../services/treatmentService';
 import { dashboardService } from '../../services/dashboardService';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -45,7 +44,7 @@ const ReportsPage = () => {
     const [stats, monthlyData, treatmentData, visitsData] = await Promise.all([
       financialService.getDashboardStatistics(),
       financialService.getMonthlyReport(selectedYear),
-      treatmentService.getPopularTreatments(6),
+      dashboardService.getPopularTreatments(6),
       dashboardService.getMonthlyVisits(selectedYear),
     ]);
 

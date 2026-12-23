@@ -1,4 +1,5 @@
 import { supabase } from './supabase.js';
+import { getTodayLocal } from '../utils/dateUtils';
 
 export const CASE_CATEGORIES = [
   { value: 'ortodonti', label: 'Ortodonti (Behel / Aligner)' },
@@ -45,7 +46,7 @@ export const INSTALLMENT_STATUS_LABELS = {
 export function tambahBulanIso(tanggalIso, jumlahBulan) {
   const base = tanggalIso && /^\d{4}-\d{2}-\d{2}$/.test(tanggalIso)
     ? tanggalIso
-    : new Date().toISOString().slice(0, 10);
+    : getTodayLocal();
   const [y, m, d] = base.split('-').map(Number);
   const targetMonthIndex = (m - 1) + Number(jumlahBulan || 0);
   const targetYear = y + Math.floor(targetMonthIndex / 12);
@@ -127,7 +128,7 @@ export function bagiRataTermin(total, n, tanggalMulai, intervalBulan = 1) {
 
   const startIso = tanggalMulai && /^\d{4}-\d{2}-\d{2}$/.test(tanggalMulai)
     ? tanggalMulai
-    : new Date().toISOString().slice(0, 10);
+    : getTodayLocal();
 
   if (count === 1) {
     return [{

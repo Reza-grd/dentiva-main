@@ -54,31 +54,22 @@ export const prescriptionService = {
   },
 
   /**
-   * Menambahkan/mengganti resep untuk sebuah kunjungan.
-   * Karena ini bersifat atomik, kita bisa menghapus semua obat lama lalu memasukkan yang baru (mirip dgn visit_treatments).
+   * Menyimpan resep sebuah kunjungan: baris yang sudah ada diperbarui, yang baru ditambah, yang dihapus dokter dihapus.
+   * Baris lama tidak dihapus lalu dibuat ulang, supaya nomor resep, status "diberikan", dan catatan stok keluarnya tetap (F35).
    * @param {string} visitId
    * @param {Array} prescriptionsArray
    */
   async replaceVisitObat(visitId, prescriptionsArray) {
     try {
       if (!visitId) throw new Error('Visit ID is required');
+      const resep = prescriptionsArray || [];
 
-      // Mulai dengan menghapus semua obat untuk visit ini
-      const { error: deleteError } = await supabase
-        .from('visit_obat')
-        .delete()
-        .eq('visit_id', visitId);
+      const { data: lama, error: bacaError } = await supabase.from('visit_obat').select('id').eq('visit_id', visitId);
+      if (bacaError) throw bacaError;
+      const idLama = new Set((lama || []).map((x) => x.id));
+      const dipakai = new Set(resep.map((p) => p.id).filter((id) => idLama.has(id)));
 
-      if (deleteError) throw deleteError;
-
-      if (!prescriptionsArray || prescriptionsArray.length === 0) {
-        return { success: true, data: [] };
-      }
-
-      // Format payload untuk diinsert
-      const nowIso = new Date().toISOString();
-      const payload = prescriptionsArray.map((p) => ({
-        visit_id: visitId,
+      const isi = (p) => ({
         obat_id: p.obat_id ?? null, // Tetap isi obat_id (legacy)
         master_bahan_id: p.master_bahan_id ?? p.obat_id ?? null, // Isi kolom baru master_bahan_id
         nama_obat: p.nama_obat,
@@ -90,20 +81,38 @@ export const prescriptionService = {
         rute: p.rute || null,
         unit_dosis: p.unit_dosis || null,
         aturan_tambahan: p.aturan_tambahan || null,
-        status: p.status === 'diberikan' ? 'diberikan' : 'pending',
-        diresepkan_pada: p.diresepkan_pada || nowIso,
         // nomor_resep diisi server oleh trigger — JANGAN pernah dikirim.
         // subtotal = kolom generated di database (qty * harga_satuan); tidak boleh dikirim.
+      });
+
+      const dihapus = [...idLama].filter((id) => !dipakai.has(id));
+      if (dihapus.length) {
+        const { error } = await supabase.from('visit_obat').delete().in('id', dihapus);
+        if (error) throw error;
+      }
+
+      const hasil = [];
+      for (const p of resep.filter((x) => dipakai.has(x.id))) {
+        // Status hanya boleh maju ke "diberikan": layar yang lama terbuka tidak membatalkan penyerahan obat.
+        const { data, error } = await supabase.from('visit_obat')
+          .update({ ...isi(p), ...(p.status === 'diberikan' ? { status: 'diberikan' } : {}) })
+          .eq('id', p.id).select().single();
+        if (error) throw error;
+        hasil.push(data);
+      }
+
+      const nowIso = new Date().toISOString();
+      const baru = resep.filter((x) => !dipakai.has(x.id)).map((p) => ({
+        visit_id: visitId, ...isi(p),
+        status: p.status === 'diberikan' ? 'diberikan' : 'pending',
+        diresepkan_pada: p.diresepkan_pada || nowIso,
       }));
-
-      // Insert data baru
-      const { data, error: insertError } = await supabase
-        .from('visit_obat')
-        .insert(payload)
-        .select();
-
-      if (insertError) throw insertError;
-      return { success: true, data };
+      if (baru.length) {
+        const { data, error } = await supabase.from('visit_obat').insert(baru).select();
+        if (error) throw error;
+        hasil.push(...(data || []));
+      }
+      return { success: true, data: hasil };
     } catch (error) {
       console.error('Error replacing visit obat:', error);
       return { success: false, error: error.message };

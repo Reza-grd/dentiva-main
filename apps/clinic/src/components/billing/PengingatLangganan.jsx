@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, Crown, X } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { usePermission } from '../../contexts/PermissionsContext';
+import { getTodayLocal } from '../../utils/dateUtils';
 
 /**
  * Pengingat langganan untuk manajer klinik (gaya SaaS): sisa masa uji coba / pembayaran tertunda,
@@ -11,7 +12,7 @@ import { usePermission } from '../../contexts/PermissionsContext';
  *   varian "kartu"  — kartu ringkas di bawah menu samping
  */
 const HARI = 86_400_000;
-const kunciTutup = () => `dentiva-pengingat-langganan:${new Date().toISOString().slice(0, 10)}`;
+const kunciTutup = () => `dentiva-pengingat-langganan:${getTodayLocal()}`;
 
 export function statusPengingat(subscription, sekarang = Date.now()) {
   if (!subscription) return null;

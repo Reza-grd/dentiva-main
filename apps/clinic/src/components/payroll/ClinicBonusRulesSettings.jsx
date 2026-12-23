@@ -250,7 +250,7 @@ export default function ClinicBonusRulesSettings() {
                                 : 'Semua staf aktif'}
                         </div>
                         <div className="text-[11px] text-gray-500 dark:text-gray-400">
-                          Pembagian: {BONUS_SPLIT_METHOD_LABELS[r.split_method] || r.split_method}
+                          {r.rule_type === 'profit_share_pct' ? `Pembagian: ${BONUS_SPLIT_METHOD_LABELS[r.split_method] || r.split_method}` : r.rule_type === 'team_target_flat' ? 'Nominal penuh untuk tiap orang' : 'Untuk penerima di atas'}
                         </div>
                       </td>
                       <td className="px-4 py-3">
@@ -404,6 +404,7 @@ export default function ClinicBonusRulesSettings() {
                     ))}
                   </select>
                 </div>
+                {modalForm.rule_type === 'profit_share_pct' ? (
                 <div>
                   <label htmlFor="bonus-split-method" className={labelCls}>
                     Metode Pembagian
@@ -421,6 +422,11 @@ export default function ClinicBonusRulesSettings() {
                     ))}
                   </select>
                 </div>
+                ) : modalForm.rule_type === 'team_target_flat' ? (
+                  <p className="self-end text-xs text-gray-500 dark:text-gray-400 pb-2">
+                    Setiap staf aktif menerima nominal ini secara penuh. Contoh: Rp 500.000 untuk 4 staf = Rp 2.000.000.
+                  </p>
+                ) : null}
               </div>
 
               <div>

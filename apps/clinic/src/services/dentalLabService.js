@@ -1,4 +1,5 @@
 import { supabase } from './supabase.js';
+import { getTodayLocal } from '../utils/dateUtils';
 
 export const PROSTHESIS_TYPES = [
   { value: 'crown', label: 'Crown (Mahkota)' },
@@ -124,7 +125,7 @@ export function isKritis(order, tanggalKontrol = null, todayIso = null) {
     return false;
   }
   const readyMs = parseIsoDayUtc(order.estimated_ready_date);
-  const todayMs = parseIsoDayUtc(todayIso || new Date().toISOString().slice(0, 10));
+  const todayMs = parseIsoDayUtc(todayIso || getTodayLocal());
   const controlMs = parseIsoDayUtc(tanggalKontrol || order.next_visit_date);
 
   if (readyMs != null && todayMs != null && readyMs < todayMs) {
@@ -145,7 +146,7 @@ export function isTerlambat(order, todayIso = null) {
     return false;
   }
   const readyMs = parseIsoDayUtc(order.estimated_ready_date);
-  const todayMs = parseIsoDayUtc(todayIso || new Date().toISOString().slice(0, 10));
+  const todayMs = parseIsoDayUtc(todayIso || getTodayLocal());
   return readyMs != null && todayMs != null && readyMs < todayMs;
 }
 

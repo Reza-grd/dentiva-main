@@ -6,6 +6,7 @@ import {
   migrasiDrafPemeriksaan,
   validasiTandaVital,
   formatRingkasanTandaVital,
+  getTanggalHariIniWIB,
 } from '../utils/pemeriksaanHelper';
 
 const patientServiceMock = vi.hoisted(() => ({
@@ -208,7 +209,7 @@ function basePatientResponse(overrides = {}) {
       visits: [
         {
           id: 'visit-aktif-1',
-          tanggal_kunjungan: '2026-12-06',
+          tanggal_kunjungan: getTanggalHariIniWIB(),
           keluhan: 'Sakit gigi 36',
           diagnosa: 'Pulpitis ireversibel',
           terapi: 'Perawatan saluran akar',

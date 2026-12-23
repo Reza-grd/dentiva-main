@@ -240,8 +240,8 @@ export default function PayrollRunPage() {
             )}
           </div>
           <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-            Hitung gaji pokok, tunjangan, dan fee resmi dari server berdasarkan pembayaran lunas
-            periode terpilih.
+            Hitung gaji pokok, tunjangan, dan fee resmi dari server berdasarkan uang yang diterima
+            pada periode terpilih.
           </p>
         </div>
 
@@ -360,10 +360,10 @@ export default function PayrollRunPage() {
       <div className="rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/80 dark:bg-gray-800/40 p-3.5 text-xs text-gray-600 dark:text-gray-300 flex items-start gap-2.5">
         <Info size={16} className="shrink-0 mt-0.5 text-[var(--color-accent)]" />
         <p>
-          Fee dihitung otomatis hanya dari pembayaran berstatus <strong>Lunas</strong> pada bulan{' '}
-          <strong>{formatPeriodeBulan(month)}</strong> (zona WIB). Uang cicilan paket perawatan
-          (biaya tambahan) tidak menghasilkan fee otomatis — gunakan kolom{' '}
-          <strong>Bonus Manual</strong> saat draf bila klinik memberi fee paket.
+          Fee dihitung otomatis dari <strong>uang yang diterima</strong> pada bulan{' '}
+          <strong>{formatPeriodeBulan(month)}</strong> (zona WIB). Tagihan yang dibayar sebagian dihitung
+          sebesar uang yang masuk, dan cicilan paket perawatan ikut menjadi dasar fee dokter paketnya.
+          Gunakan kolom <strong>Bonus Manual</strong> saat draf untuk penyesuaian.
         </p>
       </div>
 
@@ -391,7 +391,7 @@ export default function PayrollRunPage() {
             </h3>
             <p className="text-sm text-gray-500 dark:text-gray-400 max-w-md mx-auto">
               Klik tombol &ldquo;Hitung Gaji &amp; Fee&rdquo; untuk menghitung gaji pokok,
-              tunjangan, dan fee seluruh staf aktif dari pembayaran lunas bulan ini.
+              tunjangan, dan fee seluruh staf aktif dari uang yang diterima bulan ini.
             </p>
             <Button variant="primary" onClick={handleHitung} disabled={calculating}>
               <Calculator size={16} className="mr-2" />
@@ -811,7 +811,7 @@ export default function PayrollRunPage() {
                   value={editItem.notes}
                   onChange={(e) => setEditItem((s) => ({ ...s, notes: e.target.value }))}
                   className={inputCls}
-                  placeholder="mis. Bonus fee cicilan paket ortodonti"
+                  placeholder="mis. Bonus kehadiran penuh"
                 />
               </div>
 

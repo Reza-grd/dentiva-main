@@ -5,6 +5,8 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../components/common/ToastNotification';
 import { getGreeting, formatDateFull, formatDoctorName, formatLocalISO } from '../../utils/dateUtils';
 import PageTransition from '../common/PageTransition';
+import ConfirmDialog from '../common/ConfirmDialog';
+import { htmlKeTeksPolos } from '../../utils/pemeriksaanHelper';
 import StandarStat from '../ui/StatCard';
 import { gerakGrafik } from '../../utils/gerak';
 import { Calendar, Users, FileText, Clock, CheckCircle, ArrowRight, Stethoscope, RefreshCw, Activity, TrendingUp } from 'lucide-react';
@@ -102,6 +104,13 @@ const DoctorDashboard = () => {
   }, [userProfile?.id, userProfile?.role]);
 
   useEffect(() => { loadTodayVisits(); }, [loadTodayVisits]);
+
+  // F37: kunjungan yang rekam medisnya masih kosong tidak ditutup diam-diam.
+  const [tutupKosong, setTutupKosong] = useState(null);
+  const selesaikan = (visit) => {
+    if (!htmlKeTeksPolos(visit.diagnosa || '') || !htmlKeTeksPolos(visit.terapi || '')) setTutupKosong(visit);
+    else updateStatus(visit.id, 'completed');
+  };
 
   // Update visit status
   const updateStatus = async (visitId, newStatus) => {
@@ -270,7 +279,7 @@ const DoctorDashboard = () => {
                             )}
                             {visit.status === 'ongoing' && (
                               <button
-                                onClick={() => updateStatus(visit.id, 'completed')}
+                                onClick={() => selesaikan(visit)}
                                 disabled={updatingId === visit.id}
                                 className="px-3 py-1.5 rounded-lg border border-accent-primary/25 bg-accent-primary/10 text-accent-primary hover:bg-accent-primary/15 text-xs font-semibold transition-colors disabled:opacity-50"
                               >
@@ -362,6 +371,16 @@ const DoctorDashboard = () => {
             </div>
           </div>
           </div>
+          <ConfirmDialog
+            isOpen={Boolean(tutupKosong)}
+            onClose={() => setTutupKosong(null)}
+            onCancel={() => updateStatus(tutupKosong.id, 'completed')}
+            onConfirm={() => navigate(`/rekam-medis/${tutupKosong.patient_id}`)}
+            title="Rekam medis belum diisi"
+            message={`Diagnosis atau terapi ${tutupKosong?.patient?.nama_lengkap || 'pasien'} pada kunjungan ini masih kosong. Isi rekam medisnya dulu sebelum menyelesaikan kunjungan.`}
+            confirmText="Isi Rekam Medis"
+            cancelText="Tetap Selesaikan"
+          />
           </PageTransition>
         } />
     </Routes>

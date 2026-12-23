@@ -1,3 +1,4 @@
+import { getTodayLocal } from './dateUtils';
 /**
  * Helper murni untuk Form Pemeriksaan (Ekstra Oral, Intra Oral, Tanda Vital)
  * serta migrasi draf lokal lama.
@@ -305,6 +306,12 @@ export function validasiTandaVital(form = {}) {
     if (!rawDiastol) errors.diastol = 'Diastol wajib diisi bersama Sistol';
   }
 
+  if (sistol !== null && diastol !== null && sistol <= diastol) {
+    errors.tekanan_darah = 'Sistol harus lebih besar dari diastol. Periksa apakah angkanya terbalik.';
+    errors.sistol = errors.tekanan_darah;
+    errors.diastol = errors.tekanan_darah;
+  }
+
   const valid = Object.keys(errors).length === 0;
   return {
     valid,
@@ -574,7 +581,7 @@ export function pisahKeluhan(keluhanTeks = '') {
  */
 export function getTanggalHariIniWIB(date = new Date()) {
   const d = date instanceof Date ? date : new Date(date);
-  if (Number.isNaN(d.getTime())) return new Date().toISOString().slice(0, 10);
+  if (Number.isNaN(d.getTime())) return getTodayLocal();
   try {
     const parts = new Intl.DateTimeFormat('en-CA', {
       timeZone: 'Asia/Jakarta',
@@ -610,6 +617,7 @@ export function cariKunjunganAktif(visits = [], hariIniWib = getTanggalHariIniWI
       !v._isNew &&
       !v.is_locked &&
       v.status !== 'completed' &&
+      v.status !== 'cancelled' &&
       String(v.tanggal_kunjungan || '').slice(0, 10) === hariIniWib
   );
   if (todayOpen.length === 0) return null;
@@ -620,7 +628,7 @@ export function cariKunjunganAktif(visits = [], hariIniWib = getTanggalHariIniWI
  * Uji sandbox SATUSEHAT 22 Des 2026: kolom teks "Terapi/Tindakan (P)" wajib,
  * tetapi `visit_treatments` (kasir & Procedure SATUSEHAT) hanya terisi dari
  * pemilih "Perawatan (Tindakan)". Kembalikan `true` bila ada kunjungan yang
- * akan disimpan/diselesaikan dengan P terisi sementara daftar tindakan kosong.
+ * akan disimpan/diselesaikan (lihat pilihKunjunganDisimpan) dengan P terisi sementara daftar tindakan kosong.
  */
 export function perluPeringatanTindakan(visits = [], treatmentList = []) {
   if (Array.isArray(treatmentList) && treatmentList.length > 0) return false;
@@ -712,4 +720,140 @@ export function getJamSekarangWIB(date = new Date()) {
   const hh = String(wib.getUTCHours()).padStart(2, '0');
   const mm = String(wib.getUTCMinutes()).padStart(2, '0');
   return `${hh}:${mm}`;
+}
+
+const tanggalKunjungan = (v) => String(v?.tanggal_kunjungan || '').slice(0, 10);
+
+/**
+ * Kunjungan yang sedang dikerjakan (F32/F33, 24 Des 2026): kunjungan aktif, atau kunjungan tersimpan TERBARU
+ * yang tanggalnya tidak melewati hari ini. Kunjungan terjadwal di masa depan & yang dibatalkan tidak pernah dipilih.
+ * `hanyaTersimpan`: abaikan draf kunjungan baru (mis. untuk tautan order lab).
+ */
+export function cariKunjunganKerja(visits = [], { hariIni = getTanggalHariIniWIB(), hanyaTersimpan = false } = {}) {
+  if (!Array.isArray(visits)) return null;
+  const daftar = hanyaTersimpan ? visits.filter((v) => v && !v._isNew) : visits;
+  const aktif = cariKunjunganAktif(daftar, hariIni);
+  if (aktif) return aktif;
+  return daftar.reduce((pilihan, v) => {
+    if (!v || v._isNew || v.status === 'cancelled') return pilihan;
+    const tgl = tanggalKunjungan(v);
+    if (!tgl || tgl > hariIni) return pilihan;
+    return !pilihan || tgl > tanggalKunjungan(pilihan) ? v : pilihan;
+  }, null);
+}
+
+/** Sidik isi kunjungan yang bisa diubah dokter; dibandingkan saat menyimpan untuk tahu kunjungan mana yang diubah. */
+export function sidikKunjungan(v = {}) {
+  const teks = (x) => String(x || '').trim();
+  return JSON.stringify([
+    teks(v.keluhan), teks(v.pemeriksaan_fisik), teks(v.diagnosa), teks(v.terapi), v.asisten_staff_id || '',
+    (v.daftar_diagnosa || []).map((d) => [d.jenis || '', teks(d.kode_icd10), teks(d.keterangan)]),
+    // status pemberian obat tidak ikut: langsung tersimpan saat ditandai.
+    (v.prescriptions || []).map((p) => [
+      p.obat_id || p.master_bahan_id || '', teks(p.nama_obat), teks(p.dosis), teks(p.unit_dosis), teks(p.sediaan),
+      teks(p.rute), teks(p.frekuensi), teks(p.aturan_tambahan), Number(p.qty) || 0,
+    ]),
+  ]);
+}
+
+/**
+ * Kunjungan mana yang ikut disimpan, dan mana yang ditandai selesai (F32: dulu SEMUA kunjungan pasien
+ * ditandai selesai, termasuk jadwal kontrol bulan depan).
+ *  - disimpan: kunjungan baru, kunjungan aktif, dan kunjungan lama yang benar-benar diubah;
+ *  - selesai: hanya yang tanggalnya sudah tiba. Yang sudah selesai lalu diubah ditandai ulang (kirim ulang SATUSEHAT).
+ * @returns {{ kunjungan: object, selesaikan: boolean }[]}
+ */
+export function pilihKunjunganDisimpan(visits = [], hariIni = getTanggalHariIniWIB()) {
+  if (!Array.isArray(visits)) return [];
+  const aktif = cariKunjunganAktif(visits, hariIni);
+  return visits
+    .filter((v) => {
+      if (!v) return false;
+      if (v._isNew || v === aktif) return true;
+      if (v.is_locked) return false;
+      return v._sidik !== sidikKunjungan(v); // tanpa sidik (draf versi lama) dianggap diubah agar isian tidak hilang
+    })
+    .map((v) => ({
+      kunjungan: v,
+      selesaikan: v.status === 'completed' || (v.status !== 'cancelled' && tanggalKunjungan(v) <= hariIni),
+    }));
+}
+
+/** Buang tindakan milik kunjungan sebelumnya (`_lama`) dari daftar tindakan & hitung ulang totalnya. */
+export function buangTindakanLama(clinicalData) {
+  const daftar = clinicalData?.treatment_list;
+  if (!Array.isArray(daftar) || !daftar.some((t) => t?._lama)) return clinicalData;
+  const sisa = daftar.filter((t) => !t._lama);
+  return { ...clinicalData, treatment_list: sisa, total_treatment_cost: totalTindakan(sisa) };
+}
+
+export const totalTindakan = (daftar = []) => daftar.reduce((s, t) => s + (Number(t?.cost) || 0), 0);
+
+/** Nomor gigi FDI: tetap 11–48, susu 51–85. Kosong dianggap sah (tindakan tanpa gigi tertentu). */
+export function nomorGigiValid(nomor) {
+  const t = String(nomor ?? '').trim();
+  return t === '' || /^(?:[1-4][1-8]|[5-8][1-5])$/.test(t);
+}
+
+
+/**
+ * Tanda vital di luar rentang normal orang dewasa (F44). Di bawah 13 tahun hanya suhu yang dinilai,
+ * karena rentang tekanan darah, nadi, dan napas anak berbeda menurut umur.
+ */
+export function tandaVitalTidakNormal(form = {}, umur = null) {
+  const angka = (v) => { const n = Number(String(v ?? '').replace(',', '.')); return String(v ?? '').trim() !== '' && Number.isFinite(n) ? n : null; };
+  const hasil = {};
+  const suhu = angka(form.suhu);
+  if (suhu !== null && suhu >= 30 && suhu <= 45) {
+    if (suhu >= 37.6) hasil.suhu = 'Di atas normal (36–37,5 °C)';
+    else if (suhu < 36) hasil.suhu = 'Di bawah normal (36–37,5 °C)';
+  }
+  if (umur !== null && umur !== undefined && umur !== '' && Number(umur) < 13) return hasil;
+  const s = angka(form.sistol); const d = angka(form.diastol);
+  if (s !== null && d !== null && s > d) {
+    if (s >= 180 || d >= 110) hasil.tekanan_darah = 'Sangat tinggi (180/110 atau lebih). Pertimbangkan menunda tindakan.';
+    else if (s >= 140 || d >= 90) hasil.tekanan_darah = 'Tinggi (140/90 atau lebih)';
+    else if (s < 90 || d < 60) hasil.tekanan_darah = 'Rendah (di bawah 90/60)';
+  }
+  const nadi = angka(form.nadi);
+  if (nadi !== null && nadi >= 20 && nadi <= 250) {
+    if (nadi > 100) hasil.nadi = 'Di atas normal (60–100)';
+    else if (nadi < 60) hasil.nadi = 'Di bawah normal (60–100)';
+  }
+  const napas = angka(form.pernapasan);
+  if (napas !== null && napas >= 4 && napas <= 80) {
+    if (napas > 20) hasil.pernapasan = 'Di atas normal (12–20)';
+    else if (napas < 12) hasil.pernapasan = 'Di bawah normal (12–20)';
+  }
+  return hasil;
+}
+
+/** Buang tanda merah pada isian yang sudah dibetulkan (F44). Mengembalikan objek yang sama bila tidak ada yang berubah. */
+export function sisaGalatRekamMedis(galat, { clinicalData = {}, tandaVitalForm = {}, visits = [] } = {}) {
+  if (!galat || Object.keys(galat).length === 0) return galat;
+  const sisa = { ...galat };
+  if (sisa.chief_complaint && htmlKeTeksPolos(clinicalData.chief_complaint)) delete sisa.chief_complaint;
+  if (sisa.tandaVital) {
+    const cek = validasiTandaVital(tandaVitalForm);
+    if (cek.valid) delete sisa.tandaVital; else sisa.tandaVital = cek.errors;
+  }
+  const tindakan = clinicalData.treatment_list || [];
+  const saring = (peta, masihSalah) => Object.fromEntries(Object.entries(peta).filter(([i]) => tindakan[i] && masihSalah(tindakan[i])));
+  if (sisa.treatmentTeeth) sisa.treatmentTeeth = saring(sisa.treatmentTeeth, (t) => !nomorGigiValid(t.tooth_number));
+  if (sisa.treatmentTimes) sisa.treatmentTimes = saring(sisa.treatmentTimes, (t) => !validasiWaktuTindakan(t.mulai_jam, t.selesai_jam).valid);
+  if (sisa.visits) {
+    sisa.visits = Object.fromEntries(Object.entries(sisa.visits).map(([id, e]) => {
+      const v = visits.find((x) => String(x.id) === String(id));
+      if (!v) return [id, {}];
+      const isi = { ...e };
+      ['keluhan', 'diagnosa', 'terapi'].forEach((k) => { if (isi[k] && htmlKeTeksPolos(v[k] || '')) delete isi[k]; });
+      if (isi.daftar_diagnosa) {
+        const cek = validasiDaftarDiagnosa(v.daftar_diagnosa || []);
+        if (cek.valid && (cek.payload || []).some((d) => d.jenis === 'primer' && d.kode_icd10)) delete isi.daftar_diagnosa;
+      }
+      return [id, isi];
+    }).filter(([, e]) => Object.keys(e).length > 0));
+  }
+  ['treatmentTeeth', 'treatmentTimes', 'visits'].forEach((k) => { if (sisa[k] && Object.keys(sisa[k]).length === 0) delete sisa[k]; });
+  return JSON.stringify(sisa) === JSON.stringify(galat) ? galat : sisa;
 }

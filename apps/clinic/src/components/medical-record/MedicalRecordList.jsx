@@ -3,6 +3,17 @@ import { FileText, Search, Calendar, User, Eye } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import LoadingSpinner from '../common/LoadingSpinner';
 import { patientService } from '../../services/patientService';
+import { calcAge } from '../../utils/dateUtils';
+
+/** Awal hari ini / 7 / 30 hari terakhir (waktu perangkat klinik), atau null untuk semua waktu. */
+const awalRentang = (saringan) => {
+  const mundur = { today: 0, week: 6, month: 29 }[saringan];
+  if (mundur === undefined) return null;
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() - mundur);
+  return d.toISOString();
+};
 
 const MedicalRecordList = () => {
   const [records, setRecords] = useState([]);
@@ -27,7 +38,19 @@ const MedicalRecordList = () => {
 
   useEffect(() => {
     loadRecords();
-  }, [page, pageSize, debouncedSearch]);
+  }, [page, pageSize, debouncedSearch, dateFilter]);
+
+  const [daftarHariIni, setDaftarHariIni] = useState(null);
+  const [daftarBulanIni, setDaftarBulanIni] = useState(null);
+  useEffect(() => {
+    patientService.getAllPatients({ page: 1, limit: 1, terdaftarSejak: awalRentang('today') })
+      .then((r) => { if (r?.success) setDaftarHariIni(r.count || 0); });
+    const awalBulan = new Date();
+    awalBulan.setDate(1);
+    awalBulan.setHours(0, 0, 0, 0);
+    patientService.getAllPatients({ page: 1, limit: 1, terdaftarSejak: awalBulan.toISOString() })
+      .then((r) => { if (r?.success) setDaftarBulanIni(r.count || 0); });
+  }, []);
 
   const loadRecords = async () => {
     setLoading(true);
@@ -35,7 +58,8 @@ const MedicalRecordList = () => {
     const { success, data, count } = await patientService.getAllPatients({
       page,
       limit: pageSize,
-      searchTerm: debouncedSearch
+      searchTerm: debouncedSearch,
+      terdaftarSejak: awalRentang(dateFilter),
     });
     if (success) {
       setRecords(data || []);
@@ -53,36 +77,8 @@ const MedicalRecordList = () => {
     });
   };
 
-  const getFilteredRecords = () => {
-    let filtered = records;
-
-    // Search filter
-    if (searchTerm) {
-      filtered = filtered.filter(r =>
-        r.nama_lengkap?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        r.no_rm?.toLowerCase().includes(searchTerm.toLowerCase())
-      );
-    }
-
-    // Date filter based on patient created_at (medical_records not available from getAllPatients)
-    const now = new Date();
-    if (dateFilter === 'today') {
-      filtered = filtered.filter(r => {
-        const recordDate = new Date(r.created_at);
-        return recordDate.toDateString() === now.toDateString();
-      });
-    } else if (dateFilter === 'week') {
-      const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-      filtered = filtered.filter(r => new Date(r.created_at) >= weekAgo);
-    } else if (dateFilter === 'month') {
-      const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
-      filtered = filtered.filter(r => new Date(r.created_at) >= monthAgo);
-    }
-
-    return filtered;
-  };
-
-  const filteredRecords = getFilteredRecords();
+  // Pencarian & saringan tanggal dikerjakan server atas seluruh pasien (F43).
+  const filteredRecords = records;
 
   return (
     <div className="max-w-7xl mx-auto">
@@ -125,7 +121,7 @@ const MedicalRecordList = () => {
             </label>
             <select
               value={dateFilter}
-              onChange={(e) => setDateFilter(e.target.value)}
+              onChange={(e) => { setDateFilter(e.target.value); setPage(1); }}
               className="input-field"
             >
               <option value="all">Semua Waktu</option>
@@ -157,10 +153,7 @@ const MedicalRecordList = () => {
           <div className="text-center">
             <p className="text-sm text-gray-600 mb-1">Terdaftar Hari Ini</p>
             <p className="text-xl md:text-3xl font-semibold text-[var(--color-accent)]">
-              {filteredRecords.filter(r => {
-                const recordDate = new Date(r.created_at);
-                return recordDate.toDateString() === new Date().toDateString();
-              }).length}
+              {daftarHariIni ?? '–'}
             </p>
           </div>
         </div>
@@ -168,11 +161,7 @@ const MedicalRecordList = () => {
           <div className="text-center">
             <p className="text-sm text-gray-600 mb-1">Terdaftar Bulan Ini</p>
             <p className="text-xl md:text-3xl font-semibold text-[var(--color-accent)]">
-              {filteredRecords.filter(r => {
-                const d = new Date(r.created_at);
-                const now = new Date();
-                return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
-              }).length}
+              {daftarBulanIni ?? '–'}
             </p>
           </div>
         </div>
@@ -233,7 +222,7 @@ const MedicalRecordList = () => {
                             <div className="text-xs text-gray-500">
                               {patient.tanggal_lahir && (
                                 <>
-                                  {new Date().getFullYear() - new Date(patient.tanggal_lahir).getFullYear()} tahun
+                                  {calcAge(patient.tanggal_lahir)} tahun
                                 </>
                               )}
                             </div>

@@ -86,7 +86,9 @@ export default function CostingDashboard() {
   const seksi = SEKSI.find((s) => s.id === params.get('tab')) || SEKSI[0];
   const sub = seksi.sub.find((s) => s.id === params.get('sub')) || seksi.sub[0];
   const buka = useCallback((tab, s) => setParams(s ? { tab, sub: s } : { tab }, { replace: true }), [setParams]);
-  const r = useRingkasan(`${seksi.id}/${sub.id}`); // dihitung ulang saat berpindah bagian (setelah ada perubahan)
+  const [versi, setVersi] = useState(0); // naik setiap ada data yang berubah (F4)
+  const berubah = useCallback(() => setVersi((v) => v + 1), []);
+  const r = useRingkasan(`${seksi.id}/${sub.id}/${versi}`); // dihitung ulang saat berpindah bagian (setelah ada perubahan)
   const Isi = sub.Isi;
 
   const langkah = r ? [
@@ -184,7 +186,7 @@ export default function CostingDashboard() {
           </nav>
         )}
         <div className="p-4 md:p-6">
-          <Isi key={`${seksi.id}/${sub.id}`} />
+          <Isi key={`${seksi.id}/${sub.id}`} onBerubah={berubah} />
         </div>
       </section>
     </div>

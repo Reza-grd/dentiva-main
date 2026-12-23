@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { formatDateID, formatLocalISO, getTodayLocal } from '../../utils/dateUtils';
 import { FlaskConical, X, Save, Camera, Calendar, Check } from 'lucide-react';
 import {
   dentalLabService,
@@ -29,7 +30,7 @@ const FDI_CHILD_QUADS = [
 function addDaysIso(days) {
   const d = new Date();
   d.setDate(d.getDate() + (Number(days) || 7));
-  return d.toISOString().slice(0, 10);
+  return formatLocalISO(d);
 }
 
 /**
@@ -60,6 +61,7 @@ export default function DentalLabOrderModal({
 
   const [labs, setLabs] = useState([]);
   const [scheduledVisits, setScheduledVisits] = useState([]);
+  const [pastVisits, setPastVisits] = useState([]);
   const [patientPhotos, setPatientPhotos] = useState([]);
   const [showChildTeeth, setShowChildTeeth] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -74,6 +76,7 @@ export default function DentalLabOrderModal({
     attachment_media_ids: existingOrder?.attachment_media_ids || [],
     estimated_ready_date: existingOrder?.estimated_ready_date || '',
     next_visit_id: existingOrder?.next_visit_id || '',
+    visit_id: existingOrder?.visit_id || visitId || '',
     lab_cost_idr: Number(existingOrder?.lab_cost_idr) || 0,
   });
 
@@ -93,6 +96,10 @@ export default function DentalLabOrderModal({
       if (visitsRes.success) {
         const sched = (visitsRes.data || []).filter((v) => v.status === 'scheduled');
         setScheduledVisits(sched);
+        // F53: order baru terhubung ke kunjungan terakhir yang sudah berlangsung, agar biaya lab ikut dihitung di fee dokter.
+        const sudah = (visitsRes.data || []).filter((v) => v.status !== 'cancelled' && v.tanggal_kunjungan <= getTodayLocal());
+        setPastVisits(sudah);
+        if (!isEdit && !visitId && sudah.length) setForm((prev) => ({ ...prev, visit_id: prev.visit_id || sudah[0].id }));
       }
       if (mediaRes.success && Array.isArray(mediaRes.data)) {
         const imgs = mediaRes.data.filter((m) => m && m.file_type !== 'application/pdf');
@@ -161,6 +168,7 @@ export default function DentalLabOrderModal({
         lab_id: form.lab_id || null,
         estimated_ready_date: form.estimated_ready_date || null,
         next_visit_id: form.next_visit_id || null,
+        visit_id: form.visit_id || null,
         ...(isCostLocked ? {} : { lab_cost_idr: Math.max(0, Number(form.lab_cost_idr) || 0) }),
       };
       if (canEditSpecs) {
@@ -177,7 +185,7 @@ export default function DentalLabOrderModal({
         clinic_id: userProfile?.clinic_id,
         patient_id: patientId,
         doctor_id: userProfile?.id,
-        visit_id: visitId || null,
+        visit_id: form.visit_id || null,
         treatment_plan_stage_id: treatmentPlanStageId || null,
         lab_id: form.lab_id || null,
         prosthesis_type: form.prosthesis_type,
@@ -492,6 +500,29 @@ export default function DentalLabOrderModal({
                     </option>
                   ))}
                 </select>
+              </div>
+
+              <div>
+                <label htmlFor="lab-kunjungan" className="block font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                  Kunjungan Terkait
+                </label>
+                <select
+                  id="lab-kunjungan"
+                  value={form.visit_id}
+                  onChange={(e) => setForm({ ...form, visit_id: e.target.value })}
+                  disabled={isFinal}
+                  className="glass-input w-full px-3 py-2 rounded-xl text-xs"
+                >
+                  <option value="">Tanpa kunjungan</option>
+                  {pastVisits.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {formatDateID(v.tanggal_kunjungan)}{v.dokter?.full_name ? ` · ${v.dokter.full_name}` : ''}
+                    </option>
+                  ))}
+                </select>
+                {!form.visit_id && !treatmentPlanStageId && !existingOrder?.treatment_plan_stage_id && (
+                  <p className="text-[11px] text-amber-700 dark:text-amber-400 mt-1">Biaya lab tidak dipotong dari dasar fee dokter bila tidak terhubung ke kunjungan.</p>
+                )}
               </div>
 
               <div>

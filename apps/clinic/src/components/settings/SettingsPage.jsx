@@ -20,6 +20,7 @@ import SopRecallSettings from './SopRecallSettings';
 import KodeKlinikWa from './KodeKlinikWa';
 import Turnstile from '../auth/Turnstile';
 import { deskripsiLogAudit } from '../../utils/deskripsiLogAudit';
+import { modulPerubahan, namaAksi, namaModul, namaPeran, namaRisiko, ringkasPerubahan } from '../../utils/logAudit';
 
 const SettingsPage = () => {
   const { user, userProfile } = useAuth();
@@ -52,6 +53,8 @@ const SettingsPage = () => {
   const [testingWA, setTestingWA] = useState(false);
   const [showToken, setShowToken] = useState(false);
   const [auditLogs, setAuditLogs] = useState([]);
+  const [halamanLog, setHalamanLog] = useState(1);
+  const [totalLog, setTotalLog] = useState(0);
   const [loadingAudit, setLoadingAudit] = useState(false);
 
   // SatuSehat States
@@ -246,12 +249,16 @@ const SettingsPage = () => {
     }
   };
 
-  const fetchAuditLogs = async () => {
+  // 25 baris per halaman; dulu seluruh catatan dimuat sekaligus dan baru tampil belasan detik kemudian (F58).
+  const LOG_PER_HALAMAN = 25;
+  const fetchAuditLogs = async (halaman = 1) => {
     setLoadingAudit(true);
     try {
-      const { data, error } = await supabase.rpc('get_audit_logs');
+      const { data, error } = await supabase.rpc('audit_logs_halaman', { p_halaman: halaman, p_per_halaman: LOG_PER_HALAMAN });
       if (error) throw error;
-      setAuditLogs(data || []);
+      setAuditLogs(data?.baris || []);
+      setTotalLog(data?.total || 0);
+      setHalamanLog(halaman);
     } catch (e) {
       toast.error('Gagal memuat log audit: ' + e.message);
     } finally {
@@ -823,7 +830,7 @@ const SettingsPage = () => {
                     <p className="text-xs text-gray-500 dark:text-gray-400">Daftar aktivitas penting dalam sistem untuk keamanan dan kepatuhan medis.</p>
                   </div>
                   <button 
-                    onClick={fetchAuditLogs}
+                    onClick={() => fetchAuditLogs(1)}
                     className="px-3.5 py-1.5 bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 text-xs font-semibold rounded-lg transition-colors"
                     disabled={loadingAudit}
                   >
@@ -847,7 +854,7 @@ const SettingsPage = () => {
                           <th className="py-3 px-4">Waktu</th>
                           <th className="py-3 px-4">Modul</th>
                           <th className="py-3 px-4">Aktivitas</th>
-                          <th className="py-3 px-4">Role</th>
+                          <th className="py-3 px-4">Pengguna</th>
                           <th className="py-3 px-4">Tingkat Risiko</th>
                         </tr>
                       </thead>
@@ -857,17 +864,18 @@ const SettingsPage = () => {
                             <td className="py-3 px-4 text-xs text-gray-500 dark:text-gray-400">
                               {new Date(log.timestamp).toLocaleString('id-ID')}
                             </td>
-                            <td className="py-3 px-4 font-semibold text-gray-700 dark:text-gray-300 capitalize">
-                              {log.module}
+                            <td className="py-3 px-4 font-semibold text-gray-700 dark:text-gray-300 first-letter:uppercase">
+                              {namaModul(log.module)}
                             </td>
                             <td className="py-3 px-4 text-gray-800 dark:text-gray-200">
                               <span className="font-semibold text-xs bg-gray-100 dark:bg-gray-800 px-2 py-0.5 rounded text-gray-600 dark:text-gray-400 mr-2">
-                                {log.action}
+                                {namaAksi(log.action)}
                               </span>
-                              {deskripsiLogAudit(log)}
+                              {modulPerubahan(log.module) ? ringkasPerubahan(log) : deskripsiLogAudit(log)}
                             </td>
                              <td className="py-3 px-4 text-xs font-semibold text-gray-500 capitalize">
-                              {log.user_role}
+                              {log.nama_pengguna && <span className="block text-gray-700 dark:text-gray-300 normal-case">{log.nama_pengguna}</span>}
+                              {namaPeran(log.user_role)}
                             </td>
                             <td className="py-3 px-4">
                               <span className={`text-xs font-semibold px-2 py-0.5 rounded ${
@@ -877,13 +885,22 @@ const SettingsPage = () => {
                                   ? 'bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400'
                                   : 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400'
                               }`}>
-                                {log.risk_level}
+                                {namaRisiko(log.risk_level)}
                               </span>
                             </td>
                           </tr>
                         ))}
                       </tbody>
                     </table>
+                    {totalLog > LOG_PER_HALAMAN && (
+                      <div className="flex items-center justify-between gap-3 pt-4 text-xs text-gray-500 dark:text-gray-400">
+                        <span>Halaman {halamanLog} dari {Math.ceil(totalLog / LOG_PER_HALAMAN)} · {totalLog.toLocaleString('id-ID')} catatan</span>
+                        <span className="flex gap-2">
+                          <button type="button" disabled={halamanLog <= 1} onClick={() => fetchAuditLogs(halamanLog - 1)} className="px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 disabled:opacity-40">Sebelumnya</button>
+                          <button type="button" disabled={halamanLog * LOG_PER_HALAMAN >= totalLog} onClick={() => fetchAuditLogs(halamanLog + 1)} className="px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 disabled:opacity-40">Berikutnya</button>
+                        </span>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>

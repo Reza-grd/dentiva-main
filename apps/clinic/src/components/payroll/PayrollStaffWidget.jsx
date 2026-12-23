@@ -180,7 +180,7 @@ export default function PayrollStaffWidget() {
 
                 <div className="p-3 rounded-lg bg-gray-50 dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700">
                   <div className="text-[11px] text-gray-500 dark:text-gray-400">
-                    Pasien / Tindakan Lunas
+                    Pasien / Tindakan Dibayar
                   </div>
                   <div className="text-base font-bold text-gray-900 dark:text-white mt-0.5">
                     {estimate.patient_count ?? 0} / {estimate.treatment_count ?? 0}
@@ -210,7 +210,7 @@ export default function PayrollStaffWidget() {
               )}
 
               <p className="text-[11px] text-gray-500 dark:text-gray-400">
-                Angka di atas bersifat <strong>perkiraan, belum final</strong> dari pembayaran lunas
+                Angka di atas bersifat <strong>perkiraan, belum final</strong> dari uang yang diterima
                 bulan berjalan. Angka resmi ditetapkan setelah admin menyetujui periode penggajian.
               </p>
             </>

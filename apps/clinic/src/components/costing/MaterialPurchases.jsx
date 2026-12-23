@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { Plus, CheckCircle, AlertCircle, ShoppingCart } from 'lucide-react';
 import LoadingSpinner from '../common/LoadingSpinner';
+import { terjemahkanGalat } from '../../utils/galatDatabase';
 import { inventoryService } from '../../services/inventoryService';
+import { getTodayLocal } from '../../utils/dateUtils';
 
-const MaterialPurchases = () => {
+const MaterialPurchases = ({ onBerubah }) => {
   const [materials, setMaterials] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -12,7 +14,7 @@ const MaterialPurchases = () => {
 
   const [formData, setFormData] = useState({
     material_id: '',
-    tanggal: new Date().toISOString().substring(0, 10),
+    tanggal: getTodayLocal(),
     jumlah_beli: '',
     harga_satuan_beli: '',
     supplier: '',
@@ -73,9 +75,10 @@ const MaterialPurchases = () => {
     
     if (res.success) {
       setSuccess(`Berhasil mencatat stok masuk. Stok master telah otomatis diperbarui.`);
+      onBerubah?.();
       setFormData({
         material_id: '',
-        tanggal: new Date().toISOString().substring(0, 10),
+        tanggal: getTodayLocal(),
         jumlah_beli: '',
         harga_satuan_beli: '',
         supplier: '',
@@ -100,7 +103,7 @@ const MaterialPurchases = () => {
       {error && (
         <div className="bg-red-50 text-red-600 p-4 rounded-lg flex items-center gap-2">
           <AlertCircle size={20} />
-          {error}
+          {terjemahkanGalat(error)}
         </div>
       )}
       {success && (

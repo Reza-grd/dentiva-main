@@ -655,4 +655,38 @@ describe('L15 · Sinkronisasi Rekam Medis, Hapus Kunjungan Jujur, ICD-10 Primer,
     });
     expect(visitServiceMock.createVisit).not.toHaveBeenCalled();
   });
+
+  // ── F32 (24 Des 2026): jadwal mendatang & kunjungan yang tidak diubah tidak ikut disimpan atau diselesaikan ──
+  it('F32: simpan kunjungan baru hari ini tidak menyentuh jadwal mendatang; tindakan menempel ke kunjungan baru', async () => {
+    visitServiceMock.replaceVisitTreatments.mockResolvedValue({ success: true });
+    const muat = makePatientPayload([
+      { id: 'visit-depan', tanggal_kunjungan: '2099-12-28', status: 'scheduled', keluhan: '', diagnosa: '', terapi: '', kode_icd10: '' },
+      { id: 'visit-lalu', tanggal_kunjungan: '2026-01-05', status: 'completed', keluhan: 'Ngilu', diagnosa: 'K02.1', terapi: 'Tambal', kode_icd10: 'K02.1' },
+    ]);
+    muat.data.clinicalData.treatment_list = [{ id: 't-lama', name: 'Scaling Lama', cost: 350000 }];
+    patientServiceMock.getPatientWithDetails.mockResolvedValue(muat);
+    renderWithToast(<MedicalRecordForm />);
+    expect((await screen.findAllByText(/Scaling Lama/)).length).toBeGreaterThan(0);
+
+    fireEvent.change(screen.getByPlaceholderText('Keluhan utama pasien saat ini...'), { target: { value: 'Gusi berdarah' } });
+    // F33: tindakan kunjungan lama tidak terbawa
+    await waitFor(() => expect(screen.queryByText(/Scaling Lama/)).toBeNull());
+
+    fireEvent.click(screen.getByRole('button', { name: /Simpan Rekam Medis/i }));
+    // Hanya kunjungan baru yang diminta lengkap (jadwal mendatang & kunjungan lama tidak).
+    await waitFor(() => expect(screen.getAllByText(/Diagnosa \(A\) wajib diisi/)).toHaveLength(1));
+    expect(visitServiceMock.updateVisit).not.toHaveBeenCalled();
+  });
+
+  it('F32: menyimpan tanpa kunjungan hari ini tidak mengubah jadwal mendatang', async () => {
+    patientServiceMock.getPatientWithDetails.mockResolvedValue(makePatientPayload([
+      { id: 'visit-depan', tanggal_kunjungan: '2099-12-28', status: 'scheduled', keluhan: '', diagnosa: '', terapi: '', kode_icd10: '' },
+    ]));
+    renderWithToast(<MedicalRecordForm />);
+    fireEvent.click(await screen.findByRole('button', { name: /Simpan Rekam Medis/i }));
+    await waitFor(() => expect(patientServiceMock.saveMedicalHistory).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(patientServiceMock.getPatientWithDetails).toHaveBeenCalledTimes(2));
+    expect(visitServiceMock.updateVisit).not.toHaveBeenCalled();
+    expect(visitServiceMock.createVisit).not.toHaveBeenCalled();
+  });
 });

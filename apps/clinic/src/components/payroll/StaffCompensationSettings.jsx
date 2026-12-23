@@ -455,13 +455,13 @@ export default function StaffCompensationSettings() {
         <Info size={18} className="shrink-0 mt-0.5 text-blue-600 dark:text-blue-400" />
         <div className="space-y-1">
           <p className="font-medium">
-            Ketentuan perhitungan (Basis: uang masuk / pembayaran lunas WIB):
+            Ketentuan perhitungan (dasar: uang yang diterima, waktu WIB):
           </p>
           <ul className="list-disc list-inside text-xs space-y-0.5 text-blue-800 dark:text-blue-300">
             <li>Prioritas aturan: Override tindakan spesifik → Override kategori tindakan → Default profil.</li>
             <li>
-              Uang cicilan paket perawatan (biaya tambahan) tidak menghasilkan fee otomatis; gunakan
-              bonus manual pada halaman hitung penggajian bila klinik memberi fee paket.
+              Tagihan yang dibayar sebagian dihitung sebesar uang yang masuk. Cicilan paket perawatan
+              ikut menjadi dasar fee dokter paketnya.
             </li>
             <li>Profil yang sudah memiliki slip gaji tidak dapat dihapus; gunakan tombol Nonaktifkan.</li>
           </ul>

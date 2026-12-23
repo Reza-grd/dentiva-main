@@ -4,6 +4,7 @@ import { consentService } from '../../services/consentService';
 import { useClinicSettings } from '../../contexts/ClinicSettingsContext';
 import { useToast } from '../common/ToastNotification';
 import { catatAksesRekamMedis } from '../../lib/catatAksesRekamMedis';
+import { getTodayLocal } from '../../utils/dateUtils';
 
 const PHASE_LABEL = {
   before: 'Sebelum',
@@ -228,7 +229,7 @@ export default function BeforeAfterComparator({ patientId, media = [], onClose }
       const url = canvas.toDataURL('image/png');
       const a = document.createElement('a');
       a.href = url;
-      a.download = `kolase-before-after-${new Date().toISOString().slice(0, 10)}.png`;
+      a.download = `kolase-before-after-${getTodayLocal()}.png`;
       a.click();
       catatAksesRekamMedis(patientId, 'unduh');
       toast.success('Kolase before–after berhasil diunduh (tanpa identitas pasien).');

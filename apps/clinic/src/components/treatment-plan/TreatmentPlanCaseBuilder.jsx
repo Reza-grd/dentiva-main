@@ -27,6 +27,7 @@ import { consentService } from '../../services/consentService';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../common/ToastNotification';
 import ConfirmDialog from '../common/ConfirmDialog';
+import { getTodayLocal } from '../../utils/dateUtils';
 
 const FDI_QUADRANTS = [
   ['18', '17', '16', '15', '14', '13', '12', '11'],
@@ -100,7 +101,7 @@ export default function TreatmentPlanCaseBuilder({
   // Parameter generator termin otomatis
   const [genCount, setGenCount] = useState(3);
   const [genInterval, setGenInterval] = useState(1);
-  const [genStartDate, setGenStartDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [genStartDate, setGenStartDate] = useState(() => getTodayLocal());
 
   useEffect(() => {
     let active = true;
@@ -262,7 +263,7 @@ export default function TreatmentPlanCaseBuilder({
         label: `Termin ${nextNo}`,
         amount_due_idr: defaultDue,
         amount_paid_idr: 0,
-        due_date: new Date().toISOString().slice(0, 10),
+        due_date: getTodayLocal(),
         status: 'belum_bayar',
         dibatalkan: false,
         stage_id: null,

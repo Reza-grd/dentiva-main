@@ -9,6 +9,9 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useClinicSettings } from '../../contexts/ClinicSettingsContext';
 import { useToast } from '../common/ToastNotification';
 import InputDialog from '../common/InputDialog';
+import ConfirmDialog from '../common/ConfirmDialog';
+import { doctorScheduleService } from '../../services/doctorScheduleService';
+import { cariBentrok, jamPendek } from '../../utils/jadwalKunjungan';
 
 const STATUS = {
   pending: { label: 'Menunggu', variant: 'warning' },
@@ -23,6 +26,12 @@ const fmtDate = (iso) => {
 };
 const waNumber = (phone) => (phone || '').replace(/[^0-9]/g, '').replace(/^0/, '62');
 
+/** Data booking yang dibawa ke pendaftaran pasien (F10): tanggal, jam, dokter & keluhan ikut terisi. */
+export const dariBooking = (r) => ({
+  id: r.id, nama: r.patient_name, no_wa: r.patient_phone, dokter_id: r.dokter_id,
+  tanggal: r.requested_date, jam: jamPendek(r.requested_time), keluhan: r.complaint || '',
+});
+
 /** Permintaan booking online dari halaman publik /booking/<slug>. */
 export default function BookingRequests() {
   const { userProfile } = useAuth();
@@ -35,13 +44,14 @@ export default function BookingRequests() {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [rejectTarget, setRejectTarget] = useState(null);
+  const [konfirmasiBentrok, setKonfirmasiBentrok] = useState(null);
   const canHandle = ['admin', 'resepsionis'].includes(userProfile?.role);
 
   const load = useCallback(async () => {
     setLoading(true);
     let q = supabase
       .from('booking_requests')
-      .select('id, requested_date, requested_time, patient_name, patient_phone, complaint, status, reference_code, created_at, note, dokter:users!booking_requests_dokter_id_fkey(full_name, gelar_depan)')
+      .select('id, dokter_id, visit_id, requested_date, requested_time, patient_name, patient_phone, complaint, status, reference_code, created_at, note, dokter:users!booking_requests_dokter_id_fkey(full_name, gelar_depan)')
       .order('requested_date', { ascending: true })
       .order('requested_time', { ascending: true })
       .limit(200);
@@ -54,7 +64,16 @@ export default function BookingRequests() {
     }
     const list = data || [];
     const plain = await encryptionService.decryptBatch(list.flatMap((r) => [r.patient_name, r.patient_phone, r.complaint || '']));
-    setRows(list.map((r, i) => ({ ...r, patient_name: plain[i * 3], patient_phone: plain[i * 3 + 1], complaint: plain[i * 3 + 2] })));
+    // Tandai booking yang jamnya sudah dipakai pasien/booking lain (F12).
+    const tanggal = [...new Set(list.filter((r) => ['pending', 'confirmed'].includes(r.status) && !r.visit_id).map((r) => r.requested_date))];
+    const terisi = tanggal.length
+      ? (await Promise.all(tanggal.map((t) => doctorScheduleService.getJadwalTerisi(t, t)))).flatMap((x) => x.data || []) : [];
+    const jadwal = tanggal.length ? (await doctorScheduleService.getAllActiveSchedules()).data || [] : [];
+    setRows(list.map((r, i) => ({
+      ...r, patient_name: plain[i * 3], patient_phone: plain[i * 3 + 1], complaint: plain[i * 3 + 2],
+      bentrok: ['pending', 'confirmed'].includes(r.status) && !r.visit_id
+        ? cariBentrok({ dokterId: r.dokter_id, tanggal: r.requested_date, jam: r.requested_time, jadwal, terisi, abaikan: [r.id] })[0] : null,
+    })));
     setLoading(false);
   }, [status]);
 
@@ -75,6 +94,10 @@ export default function BookingRequests() {
   const setRowStatus = (row, next) => {
     if (next === 'rejected') {
       setRejectTarget(row);
+      return;
+    }
+    if (row.bentrok) {
+      setKonfirmasiBentrok(row);
       return;
     }
     executeSetRowStatus(row, next, null);
@@ -126,6 +149,11 @@ export default function BookingRequests() {
                     {fmtDate(r.requested_date)} · {r.requested_time.slice(0, 5)} WIB · {[r.dokter?.gelar_depan, r.dokter?.full_name].filter(Boolean).join(' ') || 'Dokter'}
                   </p>
                   <p className="text-xs text-gray-500">WA {r.patient_phone}{r.complaint ? ` · Keluhan: ${r.complaint}` : ''}</p>
+                  {r.bentrok && (
+                    <p className="text-xs font-medium text-amber-700 dark:text-amber-400">
+                      Bentrok: dokter sudah punya {r.bentrok.sumber === 'kunjungan' ? 'pasien' : 'booking lain'} pukul {jamPendek(r.bentrok.jam)}.
+                    </p>
+                  )}
                   {r.note && <p className="text-xs text-gray-400 italic">Catatan: {r.note}</p>}
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -141,11 +169,12 @@ export default function BookingRequests() {
                       <MessageCircle size={14} /> Kabari via WA
                     </a>
                   )}
-                  {r.status === 'confirmed' && (
-                    <Button size="sm" variant="ghost" className="gap-1" onClick={() => navigate('/pasien/daftar', { state: { fromBooking: { nama: r.patient_name, no_wa: r.patient_phone } } })}>
+                  {r.status === 'confirmed' && !r.visit_id && userProfile?.role === 'resepsionis' && (
+                    <Button size="sm" variant="ghost" className="gap-1" onClick={() => navigate('/pasien/daftar', { state: { fromBooking: dariBooking(r) } })}>
                       <UserPlus size={14} /> Daftarkan pasien
                     </Button>
                   )}
+                  {r.visit_id && <span className="self-center text-xs font-medium text-emerald-700 dark:text-emerald-400">Sudah masuk jadwal</span>}
                 </div>
               </CardContent>
             </Card>
@@ -164,6 +193,14 @@ export default function BookingRequests() {
         placeholder="Tulis alasan penolakan (opsional)..."
         confirmText="Tolak Booking"
         type="danger"
+      />
+      <ConfirmDialog
+        isOpen={Boolean(konfirmasiBentrok)}
+        onClose={() => setKonfirmasiBentrok(null)}
+        onConfirm={() => executeSetRowStatus(konfirmasiBentrok, 'confirmed', null)}
+        title="Jam sudah terisi"
+        message={`Dokter sudah punya ${konfirmasiBentrok?.bentrok?.sumber === 'kunjungan' ? 'pasien' : 'booking lain'} pukul ${jamPendek(konfirmasiBentrok?.bentrok?.jam)}. Tetap konfirmasi booking ini?`}
+        confirmText="Tetap Konfirmasi"
       />
     </div>
   );

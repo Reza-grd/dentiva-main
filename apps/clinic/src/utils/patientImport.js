@@ -1,4 +1,5 @@
 import * as XLSX from 'xlsx';
+import { getTodayLocal } from './dateUtils';
 
 /**
  * Impor data pasien dari Excel/CSV (onboarding klinik yang pindah dari sistem lama).
@@ -100,7 +101,7 @@ export async function parsePatientFile(file) {
     if (nama.length < 2) errors.push('Nama kosong');
     const tgl = parseDate(get('tanggal_lahir'));
     if (tgl === 'INVALID') errors.push('Tanggal lahir tidak dikenali (pakai YYYY-MM-DD atau DD/MM/YYYY)');
-    else if (tgl && tgl > new Date().toISOString().slice(0, 10)) errors.push('Tanggal lahir di masa depan');
+    else if (tgl && tgl > getTodayLocal()) errors.push('Tanggal lahir di masa depan');
     const jk = parseGender(get('jenis_kelamin'));
     if (jk === 'INVALID') errors.push('Jenis kelamin harus L/P');
     const nik = String(get('nik')).replace(/\D/g, '');

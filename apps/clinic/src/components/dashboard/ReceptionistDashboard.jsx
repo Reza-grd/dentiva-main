@@ -26,6 +26,7 @@ import StandarStat from '../ui/StatCard';
 import { gerakGrafik } from '../../utils/gerak';
 import { namaPanggilan } from '../../utils/stringUtils';
 import { statusPembayaranKunjungan } from '../../utils/pembayaranKunjungan';
+import { urutkanAntrean } from '../../utils/jadwalKunjungan';
 
 // ─── Status Badge ─────────────────────────────────────────────────────────────
 const StatusBadge = ({ status }) => {
@@ -83,24 +84,6 @@ const ReceptionistDashboard = () => {
   const navigate = useNavigate();
   const toast = useToast();
 
-  const handleUpdateStatus = async (visitId, newStatus) => {
-    try {
-      const res = await visitService.updateVisit(visitId, { status: newStatus });
-      if (res.success) {
-        toast.success(`Status kunjungan berhasil diubah menjadi ${newStatus === 'ongoing' ? 'Berlangsung' : 'Selesai'}`);
-        loadDashboardData();
-        if (newStatus === 'completed') {
-          navigate(`/resepsionis/pembayaran/${visitId}`);
-        }
-      } else {
-        toast.error(res.error || 'Gagal mengubah status');
-      }
-    } catch (err) {
-      console.error('Error updating status:', err);
-      toast.error('Terjadi kesalahan saat mengubah status');
-    }
-  };
-
   const loadDashboardData = useCallback(async () => {
     setLoading(true);
     const now = new Date();
@@ -118,7 +101,7 @@ const ReceptionistDashboard = () => {
       paymentService.getPendingPayments(),
       cashierShiftService.getShifts({ limit: 5 }),
     ]);
-    if (visitsResult.success) setTodayVisits(visitsResult.data || []);
+    if (visitsResult.success) setTodayVisits(urutkanAntrean(visitsResult.data || []));
     if (weekResult.success) {
       setWeeklyVisits(weekResult.data || []);
     } else {
@@ -209,7 +192,7 @@ const ReceptionistDashboard = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <StatCard
               label="Antrean Hari Ini"
-              value={todayVisits.length}
+              value={todayVisits.filter((v) => v.status !== 'cancelled').length}
               icon={Calendar}
               iconBg="bg-[var(--color-accent)]/10"
               iconColor="text-[var(--color-accent)]"
@@ -293,11 +276,11 @@ const ReceptionistDashboard = () => {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-50 dark:divide-gray-800">
-                    {todayVisits.map((visit, idx) => (
+                    {todayVisits.map((visit) => (
                       <tr key={visit.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
                         <td className="px-5 py-3.5">
                           <span className="w-7 h-7 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 text-xs font-semibold flex items-center justify-center">
-                            {idx + 1}
+                            {visit.nomorAntrean ?? '—'}
                           </span>
                         </td>
                         <td className="px-5 py-3.5">
@@ -317,22 +300,9 @@ const ReceptionistDashboard = () => {
                         </td>
                         <td className="px-5 py-3.5">
                           <div className="flex items-center gap-2">
-                            {visit.status === 'scheduled' && (
-                              <button
-                                onClick={() => handleUpdateStatus(visit.id, 'ongoing')}
-                                className="px-3 py-1.5 rounded-lg border border-accent-primary/25 bg-accent-primary/10 text-accent-primary hover:bg-accent-primary/15 text-xs font-semibold transition-colors disabled:opacity-50"
-                              >
-                                Mulai Perawatan
-                              </button>
-                            )}
-                            {visit.status === 'ongoing' && (
-                              <button
-                                onClick={() => handleUpdateStatus(visit.id, 'completed')}
-                                className="px-3 py-1.5 rounded-lg border border-accent-primary/25 bg-accent-primary/10 text-accent-primary hover:bg-accent-primary/15 text-xs font-semibold transition-colors disabled:opacity-50"
-                              >
-                                Selesai Perawatan
-                              </button>
-                            )}
+                            {/* Memulai & menyelesaikan perawatan hanya hak dokter (F22). */}
+                            {visit.status === 'scheduled' && <span className="text-xs text-text-muted">Menunggu dokter</span>}
+                            {visit.status === 'ongoing' && <span className="text-xs text-text-muted">Sedang dirawat</span>}
                             {visit.status === 'completed' && statusPembayaranKunjungan(visit) !== 'paid' && (
                               <button
                                 onClick={() => navigate(`/pembayaran/${visit.id}`)}

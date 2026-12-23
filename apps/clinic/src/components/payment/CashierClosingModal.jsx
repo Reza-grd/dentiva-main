@@ -42,6 +42,7 @@ export default function CashierClosingModal({
   onClose,
   onShiftChanged,
   userRole: propRole,
+  hanyaRiwayat = false, // Manajer: hanya riwayat & koreksi, tanpa buka/tutup kasir (F52)
 }) {
   const auth = useAuth?.() || {};
   const userRole = propRole || auth.userProfile?.role || 'resepsionis';
@@ -75,7 +76,7 @@ export default function CashierClosingModal({
   const loadData = useCallback(async () => {
     setLoading(true);
     setErrorMsg('');
-    const res = await cashierShiftService.getShifts({ limit: 7 });
+    const res = await cashierShiftService.getShifts({ limit: hanyaRiwayat ? 31 : 7 });
     if (!res.success) {
       setErrorMsg(res.error || 'Gagal memuat data shift kasir.');
       setShifts([]);
@@ -122,7 +123,7 @@ export default function CashierClosingModal({
     }
 
     setLoading(false);
-  }, []);
+  }, [hanyaRiwayat]);
 
   useEffect(() => {
     if (isOpen) {
@@ -251,7 +252,7 @@ export default function CashierClosingModal({
     onShiftChanged?.();
   };
 
-  const closedHistory = shifts.filter((s) => s.status === 'ditutup').slice(0, 5);
+  const closedHistory = shifts.filter((s) => s.status === 'ditutup').slice(0, hanyaRiwayat ? 31 : 5);
 
   return (
     <div
@@ -269,10 +270,12 @@ export default function CashierClosingModal({
             </div>
             <div>
               <h2 id="cashier-closing-title" className="text-base font-semibold text-text-primary">
-                {openShift ? 'Tutup Kasir Harian' : 'Buka Shift Kasir'}
+                {hanyaRiwayat ? 'Riwayat Shift Kasir' : openShift ? 'Tutup Kasir Harian' : 'Buka Shift Kasir'}
               </h2>
               <p className="text-xs text-text-muted">
-                {openShift
+                {hanyaRiwayat
+                  ? 'Periksa selisih kas dan koreksi shift yang sudah ditutup'
+                  : openShift
                   ? `Shift aktif tanggal ${formatDateID(openShift.shift_date)}`
                   : 'Catat modal kas awal sebelum menerima pembayaran tunai'}
               </p>
@@ -324,6 +327,8 @@ export default function CashierClosingModal({
             <div className="py-10 text-center text-sm text-text-muted">
               Memuat status shift kasir…
             </div>
+          ) : hanyaRiwayat ? (
+            closedHistory.length === 0 ? <p className="py-6 text-center text-sm text-text-muted">Belum ada shift kasir yang ditutup.</p> : null
           ) : !openShift ? (
             /* ── FORM BUKA SHIFT ─────────────────────────────────────────── */
             <form onSubmit={handleOpenShift} className="space-y-4">

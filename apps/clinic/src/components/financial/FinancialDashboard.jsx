@@ -5,12 +5,13 @@ import { financialService } from '../../services/financialService';
 import { paymentService } from '../../services/paymentService';
 import { parseDateLocal, formatLocalISO, getTodayLocal } from '../../utils/dateUtils';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
-import { BarChart3, Download, RefreshCw, Receipt } from 'lucide-react';
+import { BarChart3, Download, RefreshCw, Receipt, Wallet } from 'lucide-react';
 import StatCard from '../ui/StatCard';
 import { gerakGrafik } from '../../utils/gerak';
 import EmptyState from '../ui/EmptyState';
 import TreatmentPlanReceivablesCard from '../treatment-plan/TreatmentPlanReceivablesCard';
 import AdminLabCostsTable from '../lab/AdminLabCostsTable';
+import CashierClosingModal from '../payment/CashierClosingModal';
 
 const FinancialDashboard = () => {
   const [loading, setLoading] = useState(true);
@@ -19,6 +20,7 @@ const FinancialDashboard = () => {
   const [revenueData, setRevenueData] = useState([]);
   const [expensesByCategory, setExpensesByCategory] = useState([]);
   const navigate = useNavigate();
+  const [bukaShift, setBukaShift] = useState(false);
 
   useEffect(() => {
     loadFinancialData();
@@ -155,6 +157,14 @@ const FinancialDashboard = () => {
           </div>
           
           <button
+            type="button"
+            onClick={() => setBukaShift(true)}
+            className="flex items-center gap-2 px-3 py-2 rounded-xl glass-input text-sm text-text-primary hover:bg-background transition-colors shadow-sm"
+          >
+            <Wallet size={16} />
+            <span className="hidden sm:inline">Shift Kasir</span>
+          </button>
+          <button
             onClick={loadFinancialData}
             className="flex items-center gap-2 px-3 py-2 rounded-xl glass-input text-sm text-text-primary hover:bg-background transition-colors shadow-sm"
           >
@@ -170,6 +180,8 @@ const FinancialDashboard = () => {
           </button>
         </div>
       </div>
+
+      <CashierClosingModal isOpen={bukaShift} onClose={() => setBukaShift(false)} onShiftChanged={loadFinancialData} userRole="admin" hanyaRiwayat />
 
       {loading ? (
         <LoadingSpinner bentuk="isi" />

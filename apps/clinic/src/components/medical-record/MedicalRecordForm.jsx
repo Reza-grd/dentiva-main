@@ -13,7 +13,7 @@ import { supabase } from '../../services/supabase';
 import ConsentFormModal from './ConsentFormModal';
 import ConsentListItems from './ConsentListItems';
 import { consentService } from '../../services/consentService';
-import { formatDoctorName } from '../../utils/dateUtils';
+import { formatDoctorName, getTodayLocal } from '../../utils/dateUtils';
 import PatientAvatar from '../common/PatientAvatar';
 
 // Import komponen Odontogram v5.0 dan datanya
@@ -21,6 +21,7 @@ import Odontogram from './odontogram/Odontogram';
 import ICD10Picker from '../common/ICD10Picker';
 import { CODE_CATEGORIES } from './odontogram/OdontogramData';
 import PatientMediaUpload from './PatientMediaUpload';
+import { mediaService } from '../../services/mediaService';
 import DiagnosisTreatment from './DiagnosisTreatment';
 import ReferralLetterModal from './ReferralLetterModal';
 import PrescriptionEntry from './PrescriptionEntry';
@@ -44,6 +45,8 @@ import {
   KESADARAN_EWS_OPTIONS,
   JENIS_DIAGNOSA_OPTIONS,
   migrasiDrafPemeriksaan,
+  sisaGalatRekamMedis,
+  tandaVitalTidakNormal,
   validasiTandaVital,
   apakahTandaVitalBerubah,
   formatRingkasanTandaVital,
@@ -57,6 +60,12 @@ import {
   pisahKeluhan,
   cariKunjunganAktif,
   perluPeringatanTindakan,
+  cariKunjunganKerja,
+  pilihKunjunganDisimpan,
+  sidikKunjungan,
+  buangTindakanLama,
+  totalTindakan,
+  nomorGigiValid,
   formatDiagnosaDariDaftar,
   diagnosisListKeDaftarDiagnosa,
   daftarDiagnosaKeDiagnosisList,
@@ -77,6 +86,11 @@ const PASIEN_SIMULASI = {
  * Ubah pesan galat database F4 saat menghapus kunjungan yang sudah memiliki pembayaran
  * atau penolakan RLS (TIDAK_DIIZINKAN) menjadi pesan Bahasa Indonesia yang ramah.
  */
+const PESAN_RM_TERKUNCI = 'Rekam medis kunjungan ini terkunci, jadi hanya bisa dibaca. Untuk mengubahnya, klik "Terkunci (Klik Buka)" pada kartu kunjungan. Untuk kunjungan hari ini, klik "Tambah Kunjungan".';
+
+const CatatanTandaVital = ({ galat, catatan }) => (!galat && catatan
+  ? <p className="text-amber-700 dark:text-amber-400 text-xs mt-1 font-medium">{catatan}</p> : null);
+
 export function formatPesanGagalHapusKunjungan(errorMsg = '') {
   const teks = String(errorMsg || '');
   if (teks === 'TIDAK_DIIZINKAN' || /tidak_diizinkan/i.test(teks)) {
@@ -120,7 +134,7 @@ const MedicalRecordForm = () => {
     chief_complaint: '', additional_complaint: '', other_notes: '',
     treatment_history_status: 'belum_dirawat', treatment_history_details: '',
     bad_habits: [], social_history: [], extra_oral_facial: '', remarks: '',
-    tanggal_pencatatan: new Date().toISOString().split('T')[0]
+    tanggal_pencatatan: getTodayLocal()
   });
   const [medicalHistory, setMedicalHistory] = useState({
     hipertensi: false, jantung: false, asma: false, diabetes: false, alergi: false, 
@@ -141,7 +155,7 @@ const MedicalRecordForm = () => {
   const [clinicStaff, setClinicStaff] = useState([]);
   const [visits, setVisits] = useState([]);
   const activeVisitId = useMemo(
-    () => visits.find((v) => !v._isNew && typeof v.id === 'string')?.id || null,
+    () => cariKunjunganKerja(visits, { hanyaTersimpan: true })?.id || null,
     [visits]
   );
 
@@ -153,12 +167,17 @@ const MedicalRecordForm = () => {
   const [recallModal, setRecallModal] = useState(null);   // { visitId, tanggal }
   const [stageOffer, setStageOffer] = useState({ isOpen: false, visitId: null, activeCases: [] });
   const [showLabOrderModal, setShowLabOrderModal] = useState(false);
-  // Kunjungan sasaran recall = kunjungan baru terakhir, atau kunjungan terbaru yang sudah tersimpan.
+  // F45: foto ditautkan ke kunjungan yang sedang dikerjakan; bukan ke kunjungan lama yang sudah selesai.
+  const kunjunganMedia = useMemo(() => {
+    const kerja = cariKunjunganKerja(visits);
+    if (!kerja || kerja._isNew || kerja.is_locked) return null;
+    return cariKunjunganAktif(visits) === kerja || String(kerja.tanggal_kunjungan).slice(0, 10) === getTodayLocal() ? kerja.id : null;
+  }, [visits]);
+  const layarDibuka = useRef(new Date().toISOString());
+  // Kunjungan sasaran recall = kunjungan yang sedang dikerjakan (bukan jadwal di masa depan).
   const kunjunganRecall = useMemo(() => {
-    const baru = visits.filter((v) => v._isNew);
-    if (baru.length) return { id: null, tanggal: baru[baru.length - 1].tanggal_kunjungan };
-    const lama = visits.find((v) => typeof v.id === 'string');
-    return lama ? { id: lama.id, tanggal: lama.tanggal_kunjungan } : null;
+    const kerja = cariKunjunganKerja(visits);
+    return kerja ? { id: kerja._isNew ? null : kerja.id, tanggal: kerja.tanggal_kunjungan } : null;
   }, [visits]);
   const recallUsulan = useMemo(
     () => usulanRecall((clinicalData.treatment_list || []).map((t) => t.id), sopRecall),
@@ -197,7 +216,25 @@ const MedicalRecordForm = () => {
   // Odontogram States
   const [toothConditions, setToothConditions] = useState({});
   const [odontogramMeta, setOdontogramMeta] = useState({ relasi_molar_kanan: '', relasi_molar_kiri: '', catatan_odontogram: '' });
-  const [isTreatmentLocked, setIsTreatmentLocked] = useState(false);
+  const [tagihanTerkunci, setTagihanTerkunci] = useState(false); // tagihan kunjungan tersimpan sudah dibuat/dibayar
+  // Kunjungan baru belum punya tagihan: tindakannya tetap bisa diisi walau kunjungan sebelumnya sudah dibayar.
+  const isTreatmentLocked = tagihanTerkunci && !visits.some((v) => v._isNew);
+  // F39: kunjungan terakhir terkunci dan belum ada kunjungan baru → seluruh rekam medis hanya bisa dibaca.
+  const kunjunganKerja = cariKunjunganKerja(visits);
+  const rmTerkunci = Boolean(kunjunganKerja?.is_locked);
+  const wadahRm = useRef(null);
+  useEffect(() => {
+    Array.from(wadahRm.current?.children || []).forEach((el) => {
+      const kunci = rmTerkunci && !el.hasAttribute('data-tetap-aktif');
+      if (kunci) el.setAttribute('inert', ''); else el.removeAttribute('inert');
+      ['opacity-70', 'print:!opacity-100'].forEach((k) => el.classList.toggle(k, kunci)); // cetakan tetap jelas
+    });
+  });
+  // F33: begitu ada kunjungan aktif, tindakan milik kunjungan sebelumnya tidak ikut terbawa.
+  const adaKunjunganAktif = Boolean(cariKunjunganAktif(visits));
+  useEffect(() => {
+    if (adaKunjunganAktif) setClinicalData(buangTindakanLama);
+  }, [adaKunjunganAktif]);
 
   // Local state for OHIS subscores
   const [ohisSubscores, setOhisSubscores] = useState({
@@ -263,6 +300,10 @@ const MedicalRecordForm = () => {
   const recognitionRef = useRef(null);
   const [showLegend, setShowLegend] = useState(false);
   const [validationErrors, setValidationErrors] = useState({});
+  useEffect(() => {
+    setValidationErrors((prev) => sisaGalatRekamMedis(prev, { clinicalData, tandaVitalForm, visits }));
+  }, [clinicalData, tandaVitalForm, visits]);
+  const tvTidakNormal = tandaVitalTidakNormal(tandaVitalForm, patient?.umur);
   const [soapTemplates, setSoapTemplates] = useState([]);
 
   // Active Tab state for Right Panel hybrid workflow
@@ -292,6 +333,7 @@ const MedicalRecordForm = () => {
   const loadPatientData = async () => {
     setLoading(true);
     setIsDraftChecked(false);
+    sidikDraf.current = null;
     
     // Load SOAP Templates
     const fetchTemplates = async () => {
@@ -313,9 +355,9 @@ const MedicalRecordForm = () => {
       setTandaVitalForm({ ...DEFAULT_TANDA_VITAL });
       setTandaVitalHistory([]);
       setShowTandaVitalHistory(false);
-      setVisits([{ id: Date.now(), _isNew: true, tanggal_kunjungan: new Date().toISOString().split('T')[0], keluhan: '', pemeriksaan_fisik: '', diagnosa: '', terapi: '', kode_icd10: '', daftar_diagnosa: [], prescriptions: [] }]);
+      setVisits([{ id: Date.now(), _isNew: true, tanggal_kunjungan: getTodayLocal(), keluhan: '', pemeriksaan_fisik: '', diagnosa: '', terapi: '', kode_icd10: '', daftar_diagnosa: [], prescriptions: [] }]);
       setConsents([]);
-      setIsTreatmentLocked(false);
+      setTagihanTerkunci(false);
       setIsDraftChecked(false); // tanpa autosave draf
       setLoading(false);
       return;
@@ -381,12 +423,13 @@ const MedicalRecordForm = () => {
           const editedManually = Boolean(
             v.diagnosa?.trim() && v.diagnosa.trim() !== autoDiagText
           );
-          return {
+          const lengkap = {
             ...v,
             prescriptions: rxRes.success && rxRes.data ? rxRes.data : [],
             daftar_diagnosa: daftarDiagnosa,
             _diagnosaEditedManually: editedManually,
           };
+          return { ...lengkap, _sidik: sidikKunjungan(lengkap) };
         })
       );
       setVisits(visitsWithDetails);
@@ -417,46 +460,55 @@ const MedicalRecordForm = () => {
         setConsents(consRes.data || []);
       }
 
-      // Check payment status to lock treatment list & hydrate K-6 treatment metadata
-      const latestVisit = data.visits && data.visits.length > 0 ? data.visits[0] : null;
+      // Kunci daftar tindakan bila tagihannya sudah dibuat, dan muat rincian tindakan (K-6 + No. Gigi)
+      // milik kunjungan yang sedang dikerjakan (bukan jadwal di masa depan).
+      const kunjunganKerja = cariKunjunganKerja(visitsWithDetails);
       let paymentLocked = false;
-      if (latestVisit) {
+      let barisTindakan = [];
+      if (kunjunganKerja) {
         const { data: paymentInfo, error: payError } = await supabase
           .from('payments')
           .select('status_pembayaran')
-          .eq('visit_id', latestVisit.id)
+          .eq('visit_id', kunjunganKerja.id)
           .maybeSingle();
-        if (!payError && paymentInfo && (paymentInfo.status_pembayaran === 'pending' || paymentInfo.status_pembayaran === 'paid')) {
+        if (!payError && ['pending', 'partial', 'paid'].includes(paymentInfo?.status_pembayaran)) {
           paymentLocked = true;
         }
-
-        if (data.clinicalData?.treatment_list?.length > 0) {
-          const { data: vtRows } = await supabase
-            .from('visit_treatments')
-            .select('treatment_id, petugas_id, mulai_pada, selesai_pada, alat_medis')
-            .eq('visit_id', latestVisit.id);
-          if (Array.isArray(vtRows) && vtRows.length > 0) {
-            const usedIdx = new Set();
-            const hydratedList = data.clinicalData.treatment_list.map((t) => {
-              const matchIdx = vtRows.findIndex(
-                (vt, idx) => !usedIdx.has(idx) && vt.treatment_id === t.id
-              );
-              if (matchIdx === -1) return t;
-              usedIdx.add(matchIdx);
-              const vt = vtRows[matchIdx];
-              return {
-                ...t,
-                petugas_id: t.petugas_id || vt.petugas_id || '',
-                mulai_jam: t.mulai_jam || ekstrakJamWIB(vt.mulai_pada),
-                selesai_jam: t.selesai_jam || ekstrakJamWIB(vt.selesai_pada),
-                alat_medis: t.alat_medis || vt.alat_medis || '',
-              };
-            });
-            setClinicalData((prev) => ({ ...(prev || {}), treatment_list: hydratedList }));
-          }
-        }
+        const { data: vtRows } = await supabase
+          .from('visit_treatments')
+          .select('treatment_id, tooth_number, petugas_id, mulai_pada, selesai_pada, alat_medis')
+          .eq('visit_id', kunjunganKerja.id);
+        barisTindakan = Array.isArray(vtRows) ? vtRows : [];
       }
-      setIsTreatmentLocked(paymentLocked);
+      const daftarTersimpan = data.clinicalData?.treatment_list || [];
+      if (daftarTersimpan.length > 0) {
+        const usedIdx = new Set();
+        const dimuat = [];
+        daftarTersimpan.forEach((t) => {
+          const matchIdx = barisTindakan.findIndex((vt, idx) => !usedIdx.has(idx) && vt.treatment_id === t.id);
+          const vt = matchIdx === -1 ? null : barisTindakan[matchIdx];
+          if (vt) usedIdx.add(matchIdx);
+          // F33: kunjungan yang masih berjalan hanya menampilkan tindakan yang memang tercatat padanya.
+          if (!vt && activeLoadedVisit) return;
+          dimuat.push({
+            ...t,
+            ...(vt && {
+              tooth_number: vt.tooth_number ?? t.tooth_number ?? '',
+              petugas_id: t.petugas_id || vt.petugas_id || '',
+              mulai_jam: t.mulai_jam || ekstrakJamWIB(vt.mulai_pada),
+              selesai_jam: t.selesai_jam || ekstrakJamWIB(vt.selesai_pada),
+              alat_medis: t.alat_medis || vt.alat_medis || '',
+            }),
+            ...(activeLoadedVisit ? {} : { _lama: true }),
+          });
+        });
+        setClinicalData((prev) => ({
+          ...(prev || {}),
+          treatment_list: dimuat,
+          total_treatment_cost: totalTindakan(dimuat),
+        }));
+      }
+      setTagihanTerkunci(paymentLocked);
 
       // Check if sessionStorage has draft
       const draftKey = `Dentiva_draft_rm_${patientId}`;
@@ -480,12 +532,23 @@ const MedicalRecordForm = () => {
     setLoading(false);
   };
 
+  // F41: draf hanya ditulis bila isinya benar-benar berubah sejak layar dimuat (dulu juga sesudah berhasil disimpan).
+  const sidikDraf = useRef(null);
+  const drafDitulis = useRef(false);
+
   // Debounced Autosave Effect
   useEffect(() => {
     if (loading || saving || !patient || !isDraftChecked) return;
+    const { extra_oral: _eo, intra_oral: _io, general_condition: _gc, ...cleanClinicalData } = clinicalData || {};
+    const sidik = JSON.stringify([medicalHistory, cleanClinicalData, toothConditions, periodontalData, ekstraOralData, intraOralData, tandaVitalForm, odontogramMeta, visits]);
+    if (sidikDraf.current === null) { sidikDraf.current = sidik; drafDitulis.current = false; return; }
+    if (sidikDraf.current === sidik) {
+      // Isian dikembalikan ke semula: draf yang tadi ditulis tidak diperlukan lagi.
+      if (drafDitulis.current) { sessionStorage.removeItem(`Dentiva_draft_rm_${patientId}`); drafDitulis.current = false; }
+      return;
+    }
 
     const timer = setTimeout(() => {
-      const { extra_oral: _eo, intra_oral: _io, general_condition: _gc, ...cleanClinicalData } = clinicalData || {};
       const draft = {
         medicalHistory,
         clinicalData: cleanClinicalData,
@@ -499,6 +562,7 @@ const MedicalRecordForm = () => {
         timestamp: Date.now()
       };
       sessionStorage.setItem(`Dentiva_draft_rm_${patientId}`, JSON.stringify(draft));
+      drafDitulis.current = true;
       logger.debug('Draft autosaved securely');
     }, 2000);
 
@@ -940,6 +1004,7 @@ const MedicalRecordForm = () => {
   };
 
   const handleSaveAll = async (opsi) => {
+    if (rmTerkunci) { toast.error(PESAN_RM_TERKUNCI, 7000); return; }
     // onClick tombol mengirim event; hanya objek opsi eksplisit yang dihitung.
     const lewatiCekTindakan = opsi?.lewatiCekTindakan === true;
     setValidationErrors({});
@@ -950,20 +1015,23 @@ const MedicalRecordForm = () => {
     if (activeVisit && !chiefPlain) {
       errors.chief_complaint = 'Keluhan Utama wajib diisi';
     }
+    // F32: hanya kunjungan baru, kunjungan hari ini, dan kunjungan yang benar-benar diubah yang disimpan.
+    const disimpan = pilihKunjunganDisimpan(visits);
     const visitErrors = {};
     const visitDiagnosaPayloads = {};
     let missingPrimerDiagnosis = false;
-    visits.forEach(v => {
+    disimpan.forEach(({ kunjungan: v, selesaikan }) => {
       const vErrors = {};
       const isActiveVisit = activeVisit && v.id === activeVisit.id;
       // K-2: Wajib ICD-10 Primer hanya untuk kunjungan baru atau yang belum selesai & belum dikunci
-      const willComplete = Boolean(v._isNew || (v.status !== 'completed' && !v.is_locked));
+      const willComplete = selesaikan && v.status !== 'completed';
       // P-2: Jangan tampilkan dua pesan wajib untuk hal yang sama pada kunjungan aktif
       if (!v.keluhan?.trim() && !(isActiveVisit && errors.chief_complaint)) {
         vErrors.keluhan = 'Keluhan (S) wajib diisi';
       }
-      if (!v.diagnosa?.trim()) vErrors.diagnosa = 'Diagnosa (A) wajib diisi';
-      if (!v.terapi?.trim()) vErrors.terapi = 'Terapi/Tindakan (P) wajib diisi';
+      // Jadwal di masa depan belum diperiksa: diagnosa & terapi belum wajib.
+      if (selesaikan && !v.diagnosa?.trim()) vErrors.diagnosa = 'Diagnosa (A) wajib diisi';
+      if (selesaikan && !v.terapi?.trim()) vErrors.terapi = 'Terapi/Tindakan (P) wajib diisi';
       if (Array.isArray(v.daftar_diagnosa) && v.daftar_diagnosa.length > 0) {
         const diagCheck = validasiDaftarDiagnosa(v.daftar_diagnosa);
         if (!diagCheck.valid) {
@@ -988,6 +1056,12 @@ const MedicalRecordForm = () => {
       }
     });
 
+    const treatmentToothErrors = {};
+    (clinicalData.treatment_list || []).forEach((t, idx) => {
+      if (!nomorGigiValid(t.tooth_number)) treatmentToothErrors[idx] = 'No. gigi tidak dikenal. Gunakan nomor FDI, misalnya 11, 36, atau 75.';
+    });
+    if (Object.keys(treatmentToothErrors).length > 0) errors.treatmentTeeth = treatmentToothErrors;
+
     const treatmentTimeErrors = {};
     (clinicalData.treatment_list || []).forEach((t, idx) => {
       const timeCheck = validasiWaktuTindakan(t.mulai_jam, t.selesai_jam);
@@ -1006,6 +1080,11 @@ const MedicalRecordForm = () => {
 
     if (Object.keys(errors).length > 0 || Object.keys(visitErrors).length > 0) {
       setValidationErrors({ ...errors, visits: visitErrors });
+      // Gulir ke isian salah yang paling atas.
+      setTimeout(() => {
+        const salah = wadahRm.current?.querySelector('p.text-rose-500, .border-rose-500');
+        salah?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+      }, 50);
       toast.error(
         missingPrimerDiagnosis
           ? 'Pilih diagnosis ICD-10 Primer untuk kunjungan ini sebelum menyimpan.'
@@ -1013,6 +1092,8 @@ const MedicalRecordForm = () => {
             ? 'Periksa kembali isian Tanda Vital yang ditandai merah.'
             : Object.keys(treatmentTimeErrors).length > 0 && Object.keys(errors).length === 1 && Object.keys(visitErrors).length === 0
               ? 'Periksa kembali jam mulai dan selesai tindakan yang ditandai merah.'
+              : errors.treatmentTeeth && Object.keys(errors).length === 1 && Object.keys(visitErrors).length === 0
+              ? 'Periksa kembali nomor gigi pada Detail Tindakan yang ditandai merah.'
               : 'Harap lengkapi semua bidang wajib yang ditandai merah.'
       );
       return;
@@ -1025,7 +1106,7 @@ const MedicalRecordForm = () => {
 
     // Uji SATUSEHAT 22 Des 2026: P terisi tetapi tindakan tidak dipilih dari daftar
     // → tidak ada visit_treatments, kasir kosong & Procedure SATUSEHAT tidak terkirim.
-    if (!lewatiCekTindakan && !isTreatmentLocked && perluPeringatanTindakan(visits, clinicalData.treatment_list)) {
+    if (!lewatiCekTindakan && !isTreatmentLocked && perluPeringatanTindakan(disimpan.map((d) => d.kunjungan), clinicalData.treatment_list)) {
       setConfirmDialog({ isOpen: true, action: 'tindakanBelumDipilih', data: null });
       return;
     }
@@ -1044,10 +1125,20 @@ const MedicalRecordForm = () => {
       setSaving(false);
       return;
     }
+    // F39: bisa saja dikunci dari perangkat lain setelah layar ini dibuka. Diperiksa sebelum ada yang tertulis.
+    const idDisimpan = [...new Set([kunjunganKerja, ...disimpan.map((d) => d.kunjungan)].filter((v) => v && !v._isNew).map((v) => v.id))];
+    if (idDisimpan.length && await visitService.adaYangTerkunci?.(idDisimpan)) {
+      toast.error('Rekam medis ini baru saja dikunci dari perangkat lain. Tidak ada yang disimpan. Muat ulang halaman ini.', 8000);
+      setSaving(false);
+      return;
+    }
     try {
       const results = await Promise.all([
         patientService.saveMedicalHistory(patientId, medicalHistory),
-        patientService.saveClinicalData(patientId, clinicalData),
+        patientService.saveClinicalData(patientId, {
+          ...clinicalData,
+          treatment_list: (clinicalData.treatment_list || []).map(({ _lama, ...t }) => t),
+        }),
         patientService.saveToothConditions(patientId, toothConditions),
         patientService.savePeriodontalData(patientId, periodontalData),
         patientService.saveExtraOralData(patientId, ekstraOralData),
@@ -1062,13 +1153,18 @@ const MedicalRecordForm = () => {
         return;
       }
 
-      let latestVisitId = null;
-      let latestVisitTanggal = null;
+      // Kunjungan sasaran tindakan, tanda vital & recall. Kunjungan lama yang belum selesai dan tidak diubah
+      // (mis. pasien tidak datang) tidak ikut disentuh.
+      const kerja = cariKunjunganKerja(visits);
+      const kerjaDisimpan = disimpan.some((d) => d.kunjungan === kerja);
+      const kerjaLama = kerja && !kerja._isNew && (kerjaDisimpan || kerja.status === 'completed') ? kerja : null;
+      let latestVisitId = kerjaLama?.id || null;
+      let latestVisitTanggal = kerjaLama?.tanggal_kunjungan || null;
       // Kunjungan baru ditandai selesai PALING AKHIR (setelah resep & tindakan
       // tersimpan): status completed memicu kirim ke SATUSEHAT dan mengunci
       // tindakan, jadi semua data harus sudah lengkap sebelumnya.
       const visitIdsToComplete = [];
-      for (const v of visits.filter(v => v._isNew)) {
+      for (const { kunjungan: v, selesaikan } of disimpan.filter((d) => d.kunjungan._isNew)) {
         const diagList = visitDiagnosaPayloads[v.id] || [];
         const primerCode =
           diagList.find((d) => d.jenis === 'primer')?.kode_icd10 ||
@@ -1092,9 +1188,11 @@ const MedicalRecordForm = () => {
           return;
         }
         if (res.data) {
-          latestVisitId = res.data.id;
-          latestVisitTanggal = res.data.tanggal_kunjungan || v.tanggal_kunjungan;
-          visitIdsToComplete.push(res.data.id);
+          if (v === kerja) {
+            latestVisitId = res.data.id;
+            latestVisitTanggal = res.data.tanggal_kunjungan || v.tanggal_kunjungan;
+          }
+          if (selesaikan) visitIdsToComplete.push(res.data.id);
           if (typeof visitService.simpanDiagnosaKunjungan === 'function' && diagList.length > 0) {
             const diagSaveRes = await visitService.simpanDiagnosaKunjungan(res.data.id, diagList);
             if (!diagSaveRes.success) {
@@ -1104,7 +1202,7 @@ const MedicalRecordForm = () => {
             }
           }
           if (v.prescriptions && v.prescriptions.length > 0) {
-            const obatRes = await prescriptionService.replaceVisitObat(latestVisitId, v.prescriptions);
+            const obatRes = await prescriptionService.replaceVisitObat(res.data.id, v.prescriptions);
             if (!obatRes.success) {
               toast.error('Gagal menyimpan resep: ' + obatRes.error);
               setSaving(false);
@@ -1113,7 +1211,7 @@ const MedicalRecordForm = () => {
           }
         }
       }
-      for (const v of visits.filter(v => !v._isNew && typeof v.id === 'string')) {
+      for (const { kunjungan: v, selesaikan } of disimpan.filter((d) => !d.kunjungan._isNew && typeof d.kunjungan.id === 'string')) {
         const diagList = visitDiagnosaPayloads[v.id] || [];
         const primerCode =
           diagList.find((d) => d.jenis === 'primer')?.kode_icd10 ||
@@ -1133,8 +1231,7 @@ const MedicalRecordForm = () => {
           setSaving(false);
           return;
         }
-        if (!latestVisitId) { latestVisitId = v.id; latestVisitTanggal = v.tanggal_kunjungan; }
-        visitIdsToComplete.push(v.id);
+        if (selesaikan) visitIdsToComplete.push(v.id);
         if (typeof visitService.simpanDiagnosaKunjungan === 'function' && Array.isArray(v.daftar_diagnosa)) {
           const diagSaveRes = await visitService.simpanDiagnosaKunjungan(v.id, diagList);
           if (!diagSaveRes.success) {
@@ -1153,8 +1250,11 @@ const MedicalRecordForm = () => {
         }
       }
 
+      // Kunjungan terakhir yang sudah selesai tetap dikirim ulang ke SATUSEHAT saat RM disimpan ulang.
+      if (kerjaLama && !kerjaDisimpan && !kerjaLama.is_locked) visitIdsToComplete.push(kerjaLama.id);
+
       // Simpan tanda vital sebagai baris baru bila terisi dan berubah dari pengukuran terakhir
-      const visitIdForVital = latestVisitId || activeVisitId || null;
+      const visitIdForVital = latestVisitId || null;
       if (
         tvCheck.hasValue &&
         tvCheck.payload &&
@@ -1172,7 +1272,11 @@ const MedicalRecordForm = () => {
       }
 
       // Auto-sync treatments to the latest visit
-      if (latestVisitId && clinicalData.treatment_list && clinicalData.treatment_list.length > 0) {
+      const daftarTindakan = clinicalData.treatment_list || [];
+      if (!latestVisitId && daftarTindakan.some((t) => !t._lama)) {
+        toast.warning('Tindakan belum tercatat karena belum ada kunjungan hari ini. Klik "Tambah Kunjungan", lalu pilih tindakannya.');
+      }
+      if (latestVisitId && daftarTindakan.length > 0) {
         // Check if payment already exists and is paid (lunas)
         const { data: paymentInfo, error: payError } = await supabase
           .from('payments')
@@ -1187,13 +1291,13 @@ const MedicalRecordForm = () => {
         if (paymentInfo && paymentInfo.status_pembayaran === 'paid') {
           toast.warning('Perawatan tidak dapat diubah karena pembayaran sudah selesai');
         } else {
-          const tanggalTindakan = latestVisitTanggal || new Date().toISOString().split('T')[0];
+          const tanggalTindakan = latestVisitTanggal || getTodayLocal();
           const mappedVisitTreatments = clinicalData.treatment_list.map(t => ({
             treatment_id: t.id,
             quantity: 1,
             harga_satuan: t.cost,
             subtotal: t.cost,
-            tooth_number: null,
+            tooth_number: Number.parseInt(t.tooth_number, 10) || null,
             notes: '',
             petugas_id: t.petugas_id || null,
             mulai_pada: gabungTanggalJamWIB(tanggalTindakan, t.mulai_jam),
@@ -1229,7 +1333,7 @@ const MedicalRecordForm = () => {
 
           const merged = [...receptionistEntries, ...mappedVisitTreatments];
           const sig = (rows) => rows
-            .map(r => `${r.treatment_id}|${r.quantity || 1}|${Number(r.harga_satuan) || 0}|${r.petugas_id || ''}|${r.mulai_pada || ''}|${r.selesai_pada || ''}|${r.alat_medis || ''}`)
+            .map(r => `${r.treatment_id}|${r.tooth_number || ''}|${r.quantity || 1}|${Number(r.harga_satuan) || 0}|${r.petugas_id || ''}|${r.mulai_pada || ''}|${r.selesai_pada || ''}|${r.alat_medis || ''}`)
             .sort()
             .join(',');
           // Status dibaca dari database, bukan dari state/draf yang bisa basi.
@@ -1266,6 +1370,11 @@ const MedicalRecordForm = () => {
         }
       }
 
+      // F45: foto yang diunggah sebelum kunjungan baru ini tersimpan ikut ditautkan.
+      if (latestVisitId && disimpan.some((d) => d.kunjungan._isNew && d.kunjungan === kerja)) {
+        await mediaService.tautkanKeKunjungan?.(patientId, latestVisitId, layarDibuka.current);
+      }
+
       toast.success('Berhasil disimpan!');
       sessionStorage.removeItem(`Dentiva_draft_rm_${patientId}`); // Clear draft on successful database save
       await loadPatientData(); // Reload pristine data and clear _isNew flags to prevent duplicates
@@ -1297,6 +1406,14 @@ const MedicalRecordForm = () => {
     toast.info('Mengembalikan data ke kondisi semula...');
     await loadPatientData();
   };
+
+  // F40: isian awal surat rujukan diambil dari kunjungan yang sedang dikerjakan.
+  const isianRujukan = (() => {
+    const v = kunjunganKerja || {};
+    const teks = (x) => htmlKeTeksPolos(x || '');
+    const diagnosis = [teks(v.diagnosa), ...(v.daftar_diagnosa || []).filter((d) => d.kode_icd10).map((d) => d.kode_icd10)].filter(Boolean).join(', ');
+    return { anamnesis: teks(v.keluhan) || teks(clinicalData?.chief_complaint), physical_exam: teks(v.pemeriksaan_fisik), diagnosis, therapy: teks(v.terapi) };
+  })();
 
   if (!canAccess) return (
     <div className="flex items-center justify-center h-[80vh]">
@@ -1416,7 +1533,13 @@ const MedicalRecordForm = () => {
           </div>
         ) : (
           <>
-            <div className="space-y-6 w-full">
+            {rmTerkunci && (
+              <div role="status" className="p-4 rounded-xl border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 text-sm text-amber-800 dark:text-amber-300 flex items-start gap-3 no-print">
+                <Lock size={18} className="shrink-0 mt-0.5" />
+                <p>{PESAN_RM_TERKUNCI}</p>
+              </div>
+            )}
+            <div ref={wadahRm} className="space-y-6 w-full">
                 {/* Riwayat Penyakit Medis */}
             <div className="glass-panel overflow-hidden mb-6 break-inside-avoid">
               <div className="px-6 py-4 border-b border-gray-100 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-800/30">
@@ -1786,6 +1909,7 @@ const MedicalRecordForm = () => {
                         placeholder="Diastol (80)"
                       />
                     </div>
+                    <CatatanTandaVital galat={validationErrors.tandaVital?.tekanan_darah} catatan={tvTidakNormal.tekanan_darah} />
                     {(validationErrors.tandaVital?.tekanan_darah || validationErrors.tandaVital?.sistol || validationErrors.tandaVital?.diastol) && (
                       <p className="text-rose-500 text-xs mt-1 font-medium">
                         {validationErrors.tandaVital.tekanan_darah || validationErrors.tandaVital.sistol || validationErrors.tandaVital.diastol}
@@ -1804,6 +1928,7 @@ const MedicalRecordForm = () => {
                       className={`glass-input w-full px-4 py-2.5 rounded-xl ${validationErrors.tandaVital?.nadi ? 'border-rose-500 border-2' : ''}`}
                       placeholder="78"
                     />
+                    <CatatanTandaVital galat={validationErrors.tandaVital?.nadi} catatan={tvTidakNormal.nadi} />
                     {validationErrors.tandaVital?.nadi && (
                       <p className="text-rose-500 text-xs mt-1 font-medium">{validationErrors.tandaVital.nadi}</p>
                     )}
@@ -1820,6 +1945,7 @@ const MedicalRecordForm = () => {
                       className={`glass-input w-full px-4 py-2.5 rounded-xl ${validationErrors.tandaVital?.pernapasan ? 'border-rose-500 border-2' : ''}`}
                       placeholder="18"
                     />
+                    <CatatanTandaVital galat={validationErrors.tandaVital?.pernapasan} catatan={tvTidakNormal.pernapasan} />
                     {validationErrors.tandaVital?.pernapasan && (
                       <p className="text-rose-500 text-xs mt-1 font-medium">{validationErrors.tandaVital.pernapasan}</p>
                     )}
@@ -1837,6 +1963,7 @@ const MedicalRecordForm = () => {
                       className={`glass-input w-full px-4 py-2.5 rounded-xl ${validationErrors.tandaVital?.suhu ? 'border-rose-500 border-2' : ''}`}
                       placeholder="36.6"
                     />
+                    <CatatanTandaVital galat={validationErrors.tandaVital?.suhu} catatan={tvTidakNormal.suhu} />
                     {validationErrors.tandaVital?.suhu && (
                       <p className="text-rose-500 text-xs mt-1 font-medium">{validationErrors.tandaVital.suhu}</p>
                     )}
@@ -2145,12 +2272,12 @@ const MedicalRecordForm = () => {
               isLocked={isTreatmentLocked}
             />
 
-            {/* Detail Tindakan Kunjungan (K-6: Petugas, Mulai–Selesai, Alat Medis — Opsional) */}
+            {/* Detail Tindakan Kunjungan (K-6: No. Gigi, Petugas, Mulai–Selesai, Alat Medis — Opsional) */}
             {(clinicalData.treatment_list || []).length > 0 && (
               <div className="glass-panel overflow-hidden mb-6 break-inside-avoid">
                 <div className="px-6 py-4 border-b border-gray-100 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-800/30">
                   <h3 className="font-semibold text-base text-gray-900 dark:text-white">
-                    Detail Tindakan Kunjungan (Petugas, Waktu & Alat Medis — Opsional)
+                    Detail Tindakan Kunjungan (No. Gigi, Petugas, Waktu & Alat Medis — Opsional)
                   </h3>
                   <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                     Tanggal otomatis mengikuti tanggal kunjungan. Jam selesai harus sama atau setelah jam mulai.
@@ -2165,7 +2292,28 @@ const MedicalRecordForm = () => {
                       <div className="font-semibold text-sm text-gray-900 dark:text-white">
                         {idx + 1}. {t.name}
                       </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                        <div>
+                          <label
+                            htmlFor={`tindakan-gigi-${idx}`}
+                            className="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1"
+                          >
+                            No. Gigi
+                          </label>
+                          <input
+                            id={`tindakan-gigi-${idx}`}
+                            type="text"
+                            inputMode="numeric"
+                            maxLength={2}
+                            value={t.tooth_number || ''}
+                            onChange={(e) => updateTreatmentDetail(idx, { tooth_number: e.target.value.replace(/\D/g, '') })}
+                            disabled={isTreatmentLocked || saving}
+                            placeholder="Mis. 36"
+                            className={`glass-input w-full px-3 py-2 rounded-lg text-sm ${
+                              validationErrors.treatmentTeeth?.[idx] ? 'border-rose-500 border-2' : ''
+                            }`}
+                          />
+                        </div>
                         <div>
                           <label
                             htmlFor={`tindakan-petugas-${idx}`}
@@ -2242,6 +2390,9 @@ const MedicalRecordForm = () => {
                           />
                         </div>
                       </div>
+                      {validationErrors.treatmentTeeth?.[idx] && (
+                        <p className="text-rose-500 text-xs font-medium">{validationErrors.treatmentTeeth[idx]}</p>
+                      )}
                       {validationErrors.treatmentTimes?.[idx] && (
                         <p className="text-rose-500 text-xs font-medium">
                           {validationErrors.treatmentTimes[idx]}
@@ -2276,10 +2427,12 @@ const MedicalRecordForm = () => {
                 <p className="p-6 text-sm text-text-muted">Pada pasien sungguhan, unggah foto rontgen (periapikal, panoramik) dan foto klinis di sini. Unggahan dinonaktifkan dalam simulasi.</p>
               </div>
             ) : (
-              <PatientMediaUpload
-                patientId={patientId}
-                visitId={null} /* Null because media is not strictly tied to a single visit yet during drafting */
-              />
+              <div data-tetap-aktif>{/* foto lama tetap bisa dibuka walau rekam medis terkunci */}
+                <PatientMediaUpload
+                  patientId={patientId}
+                  visitId={kunjunganMedia} /* kunjungan baru: ditautkan setelah tersimpan (lihat handleSaveAll) */
+                />
+              </div>
             )}
 
             {/* Voice Input (Speech to SOAP) */}
@@ -2300,7 +2453,7 @@ const MedicalRecordForm = () => {
             </div>
 
             {/* SOAP Histori Kunjungan */}
-            <div className="glass-panel mb-8 break-inside-avoid print:break-before-page">
+            <div data-tetap-aktif className="glass-panel mb-8 break-inside-avoid print:break-before-page">
               <div className="px-6 py-4 rounded-t-[inherit] border-b border-gray-100 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-800/30 flex justify-between items-center">
                 <h3 className="font-semibold text-lg text-gray-900 dark:text-white flex items-center gap-2"><Calendar className="text-[var(--color-accent)]"/> Histori Kunjungan & SOAP</h3>
                 <button onClick={addVisit} className="px-4 py-2 bg-[var(--color-accent)] hover:bg-[var(--color-accent-secondary)] text-white text-sm font-semibold rounded-xl flex items-center gap-1.5 transition-colors no-print"><Plus size={16}/> Tambah Kunjungan</button>
@@ -2779,6 +2932,7 @@ const MedicalRecordForm = () => {
         patient={patient}
         userProfile={userProfile}
         visitId={activeVisitId}
+        isianAwal={isianRujukan}
       />
 
       {/* Version History Modal */}

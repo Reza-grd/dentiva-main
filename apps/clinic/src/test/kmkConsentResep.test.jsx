@@ -380,9 +380,7 @@ describe('L13-7 · Resep Terstruktur (K-7)', () => {
     hoisted.from.mockImplementation((table) => {
       if (table === 'visit_obat') {
         return {
-          delete: vi.fn(() => ({
-            eq: vi.fn(async () => ({ error: null })),
-          })),
+          select: vi.fn(() => ({ eq: vi.fn(async () => ({ data: [], error: null })) })),
           insert: vi.fn((rows) => {
             insertedPayload = rows;
             return {

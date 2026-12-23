@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, Printer, FileText } from 'lucide-react';
 import { patientService } from '../../services/patientService';
 import { useToast } from '../common/ToastNotification';
-import { formatDoctorName } from '../../utils/dateUtils';
+import { formatDateID, formatDoctorName, getTodayLocal } from '../../utils/dateUtils';
 import { useClinicSettingsOptional } from '../../contexts/ClinicSettingsContext';
 import { catatAksesRekamMedis } from '../../lib/catatAksesRekamMedis';
 
@@ -16,7 +16,7 @@ export function buildReferralClinicInfo(settings = {}) {
   };
 }
 
-const ReferralLetterModal = ({ isOpen, onClose, patient, userProfile, visitId = null }) => {
+const ReferralLetterModal = ({ isOpen, onClose, patient, userProfile, visitId = null, isianAwal = null }) => {
   const toast = useToast();
   const clinicSettings = useClinicSettingsOptional()?.settings;
   const clinicInfo = buildReferralClinicInfo(clinicSettings);
@@ -31,20 +31,40 @@ const ReferralLetterModal = ({ isOpen, onClose, patient, userProfile, visitId = 
     diagnosis: '',
     therapy: '',
     place: clinicInfo.kota,
-    date: new Date().toISOString().split('T')[0]
+    date: getTodayLocal()
   });
 
   const [saving, setSaving] = useState(false);
+  const [tersimpan, setTersimpan] = useState([]); // surat rujukan pasien yang sudah dibuat
+  const [dibuka, setDibuka] = useState(null);     // surat lama yang sedang dibuka untuk dicetak ulang
+
+  const bukaSurat = (surat) => {
+    setDibuka(surat);
+    setFormData((prev) => Object.fromEntries(Object.keys(prev).map((k) => [k, surat[k] || ''])));
+  };
+  const cetak = (setelah) => {
+    catatAksesRekamMedis(patient?.id, 'cetak');
+    setTimeout(() => { window.print(); setelah?.(); }, 500);
+  };
 
   // Initialize auto-filled data when modal opens
   useEffect(() => {
     if (isOpen) {
-      setFormData(prev => ({
-        ...prev,
-        date: new Date().toISOString().split('T')[0], // reset date to today
-        place: prev.place || clinicInfo.kota
-      }));
+      // Surat baru: tujuan kosong, isian klinis diambil dari rekam medis kunjungan ini (F40).
+      setDibuka(null);
+      setFormData({
+        referral_number: '', to_doctor: '', to_hospital: '', to_specialist: '',
+        anamnesis: isianAwal?.anamnesis || '',
+        physical_exam: isianAwal?.physical_exam || '',
+        diagnosis: isianAwal?.diagnosis || '',
+        therapy: isianAwal?.therapy || '',
+        date: getTodayLocal(),
+        place: clinicInfo.kota,
+      });
+      patientService.getReferralLetters?.(patient?.id)?.then((r) => setTersimpan(r?.data || []));
     }
+    // Isian awal hanya diambil saat jendela dibuka, supaya ketikan tidak tertimpa.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, clinicInfo.kota]);
 
   if (!isOpen) return null;
@@ -63,6 +83,7 @@ const ReferralLetterModal = ({ isOpen, onClose, patient, userProfile, visitId = 
   };
 
   const handleSaveAndPrint = async () => {
+    if (dibuka) { cetak(); return; }
     // 1. Validation (ensure required fields like hospital/doctor aren't completely blank if we want, but let's keep it flexible)
     if (!formData.to_doctor || !formData.to_hospital || !formData.to_specialist) {
       toast.error('Harap isi data tujuan rujukan (Yth Dokter, Rumah Sakit, Spesialis)');
@@ -89,7 +110,7 @@ const ReferralLetterModal = ({ isOpen, onClose, patient, userProfile, visitId = 
     };
 
     // 3. Save to database
-    const { success, error } = await patientService.saveReferralLetter(dbData);
+    const { success, data, error } = await patientService.saveReferralLetter(dbData);
     
     setSaving(false);
 
@@ -98,14 +119,10 @@ const ReferralLetterModal = ({ isOpen, onClose, patient, userProfile, visitId = 
       return;
     }
 
-    // 4. Trigger Print
-    catatAksesRekamMedis(patient?.id, 'cetak');
+    // 4. Trigger Print (nomor surat dibuat server bila dikosongkan)
+    if (data?.referral_number) setFormData((prev) => ({ ...prev, referral_number: data.referral_number }));
     toast.success('Surat rujukan berhasil disimpan. Menyiapkan cetak...');
-    setTimeout(() => {
-      window.print();
-      // After print dialog closes, we close the modal
-      onClose();
-    }, 500);
+    cetak(onClose);
   };
 
   return (
@@ -129,6 +146,21 @@ const ReferralLetterModal = ({ isOpen, onClose, patient, userProfile, visitId = 
             </button>
           </div>
 
+          {tersimpan.length > 0 && (
+            <div className="px-8 pt-6 print:hidden">
+              <p className="text-sm font-semibold mb-2">Surat rujukan sebelumnya</p>
+              <ul className="divide-y divide-gray-100 dark:divide-gray-800 border border-gray-100 dark:border-gray-800 rounded-xl max-h-40 overflow-y-auto text-sm">
+                {tersimpan.map((surat) => (
+                  <li key={surat.id} className={`px-4 py-2 flex items-center justify-between gap-3 ${dibuka?.id === surat.id ? 'bg-blue-50 dark:bg-blue-900/20' : ''}`}>
+                    <span className="min-w-0 truncate">{formatDateID(surat.date)} · {surat.referral_number || 'tanpa nomor'} · {surat.to_hospital || surat.to_doctor || '-'}</span>
+                    <button type="button" onClick={() => bukaSurat(surat)} className="text-xs font-semibold text-[var(--color-accent)] hover:underline shrink-0">Buka</button>
+                  </li>
+                ))}
+              </ul>
+              {dibuka && <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">Surat yang sudah tersimpan dicetak ulang apa adanya dan tidak bisa diubah.</p>}
+            </div>
+          )}
+
           {/* Form Content - This area serves as BOTH the interactive form AND the print layout */}
           <div className="p-8 print:p-0 bg-white dark:bg-gray-900" id="printable-referral">
             
@@ -145,10 +177,11 @@ const ReferralLetterModal = ({ isOpen, onClose, patient, userProfile, visitId = 
             {/* Nomor Rujukan */}
             <div className="flex justify-center items-center mb-8 gap-2">
               <span className="font-semibold">Nomor:</span>
-              <input 
+              <input
+                  readOnly={Boolean(dibuka)}
                 type="text" 
                 className="w-48 border-b border-gray-300 focus:border-blue-500 outline-none px-2 py-1 text-center bg-transparent print:border-none print:p-0" 
-                placeholder="---"
+                placeholder="otomatis"
                 value={formData.referral_number}
                 onChange={e => setFormData({...formData, referral_number: e.target.value})}
               />
@@ -157,9 +190,10 @@ const ReferralLetterModal = ({ isOpen, onClose, patient, userProfile, visitId = 
             {/* To Section */}
             <div className="mb-8 pl-4 border-l-4 border-blue-500 print:border-none print:pl-0">
               <div className="flex items-center gap-2 mb-2">
-                <span className="w-40 font-semibold text-gray-800">Yth, T.S.Dokter Ahli</span>
+                <span className="w-40 font-semibold text-gray-800 dark:text-gray-200 print:text-black">Yth, T.S.Dokter Ahli</span>
                 <span className="font-semibold">:</span>
-                <input 
+                <input
+                  readOnly={Boolean(dibuka)}
                   type="text" 
                   className="flex-1 border-b border-dashed border-gray-300 focus:border-blue-500 outline-none px-2 py-1 bg-transparent print:border-none print:p-0"
                   value={formData.to_doctor}
@@ -167,9 +201,10 @@ const ReferralLetterModal = ({ isOpen, onClose, patient, userProfile, visitId = 
                 />
               </div>
               <div className="flex items-center gap-2 mb-2">
-                <span className="w-40 font-semibold text-gray-800">Rumah Sakit</span>
+                <span className="w-40 font-semibold text-gray-800 dark:text-gray-200 print:text-black">Rumah Sakit</span>
                 <span className="font-semibold">:</span>
-                <input 
+                <input
+                  readOnly={Boolean(dibuka)}
                   type="text" 
                   className="flex-1 border-b border-dashed border-gray-300 focus:border-blue-500 outline-none px-2 py-1 bg-transparent print:border-none print:p-0"
                   value={formData.to_hospital}
@@ -177,9 +212,10 @@ const ReferralLetterModal = ({ isOpen, onClose, patient, userProfile, visitId = 
                 />
               </div>
               <div className="flex items-center gap-2">
-                <span className="w-40 font-semibold text-gray-800">Dokter Spesialis Penyakit</span>
+                <span className="w-40 font-semibold text-gray-800 dark:text-gray-200 print:text-black">Dokter Spesialis Penyakit</span>
                 <span className="font-semibold">:</span>
-                <input 
+                <input
+                  readOnly={Boolean(dibuka)}
                   type="text" 
                   className="flex-1 border-b border-dashed border-gray-300 focus:border-blue-500 outline-none px-2 py-1 bg-transparent print:border-none print:p-0"
                   value={formData.to_specialist}
@@ -219,7 +255,8 @@ const ReferralLetterModal = ({ isOpen, onClose, patient, userProfile, visitId = 
               <div className="flex items-start gap-2">
                 <span className="w-40 font-semibold pt-2">Anamnesa</span>
                 <span className="font-semibold pt-2">:</span>
-                <textarea 
+                <textarea
+                  readOnly={Boolean(dibuka)}
                   className="flex-1 border border-gray-200 rounded p-2 focus:border-blue-500 outline-none resize-none min-h-[80px] bg-gray-50 print:border-none print:bg-transparent print:p-0 print:min-h-0"
                   value={formData.anamnesis}
                   onChange={e => setFormData({...formData, anamnesis: e.target.value})}
@@ -228,7 +265,8 @@ const ReferralLetterModal = ({ isOpen, onClose, patient, userProfile, visitId = 
               <div className="flex items-start gap-2">
                 <span className="w-40 font-semibold pt-2">Pemeriksaan fisik</span>
                 <span className="font-semibold pt-2">:</span>
-                <textarea 
+                <textarea
+                  readOnly={Boolean(dibuka)}
                   className="flex-1 border border-gray-200 rounded p-2 focus:border-blue-500 outline-none resize-none min-h-[80px] bg-gray-50 print:border-none print:bg-transparent print:p-0 print:min-h-0"
                   value={formData.physical_exam}
                   onChange={e => setFormData({...formData, physical_exam: e.target.value})}
@@ -237,7 +275,8 @@ const ReferralLetterModal = ({ isOpen, onClose, patient, userProfile, visitId = 
               <div className="flex items-start gap-2">
                 <span className="w-40 font-semibold pt-2">Diagnosa Sementara</span>
                 <span className="font-semibold pt-2">:</span>
-                <textarea 
+                <textarea
+                  readOnly={Boolean(dibuka)}
                   className="flex-1 border border-gray-200 rounded p-2 focus:border-blue-500 outline-none resize-none min-h-[80px] bg-gray-50 print:border-none print:bg-transparent print:p-0 print:min-h-0"
                   value={formData.diagnosis}
                   onChange={e => setFormData({...formData, diagnosis: e.target.value})}
@@ -246,7 +285,8 @@ const ReferralLetterModal = ({ isOpen, onClose, patient, userProfile, visitId = 
               <div className="flex items-start gap-2">
                 <span className="w-40 font-semibold pt-2">Therapi</span>
                 <span className="font-semibold pt-2">:</span>
-                <textarea 
+                <textarea
+                  readOnly={Boolean(dibuka)}
                   className="flex-1 border border-gray-200 rounded p-2 focus:border-blue-500 outline-none resize-none min-h-[80px] bg-gray-50 print:border-none print:bg-transparent print:p-0 print:min-h-0"
                   value={formData.therapy}
                   onChange={e => setFormData({...formData, therapy: e.target.value})}
@@ -260,7 +300,8 @@ const ReferralLetterModal = ({ isOpen, onClose, patient, userProfile, visitId = 
             <div className="flex justify-end pr-8">
               <div className="flex flex-col items-center w-64">
                 <div className="flex gap-1 mb-8">
-                  <input 
+                  <input
+                  readOnly={Boolean(dibuka)}
                     type="text" 
                     placeholder="Kota"
                     className="w-32 border-b border-gray-300 text-right outline-none bg-transparent print:border-none"
@@ -268,7 +309,8 @@ const ReferralLetterModal = ({ isOpen, onClose, patient, userProfile, visitId = 
                     onChange={e => setFormData({...formData, place: e.target.value})}
                   />
                   <span>,</span>
-                  <input 
+                  <input
+                  readOnly={Boolean(dibuka)}
                     type="date" 
                     className="w-32 border-b border-gray-300 outline-none bg-transparent print:border-none"
                     value={formData.date}
@@ -279,7 +321,7 @@ const ReferralLetterModal = ({ isOpen, onClose, patient, userProfile, visitId = 
                 <p className="mb-20">Teman Sejawat,</p>
                 
                 <div className="border-b border-gray-400 w-full text-center pb-1 font-semibold">
-                  {formatDoctorName(userProfile) || 'Dokter Jaga'}
+                  {dibuka?.doctor_name || formatDoctorName(userProfile) || 'Dokter Jaga'}
                 </div>
               </div>
             </div>
@@ -291,7 +333,7 @@ const ReferralLetterModal = ({ isOpen, onClose, patient, userProfile, visitId = 
             <button onClick={onClose} className="btn btn-secondary px-6">Batal</button>
             <button onClick={handleSaveAndPrint} disabled={saving} className="btn btn-success px-8 flex items-center gap-2">
               {saving ? <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" /> : <Printer size={20} />}
-              Simpan & Cetak
+              {dibuka ? 'Cetak Ulang' : 'Simpan & Cetak'}
             </button>
           </div>
 

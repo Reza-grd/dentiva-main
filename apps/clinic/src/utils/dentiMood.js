@@ -661,7 +661,8 @@ export function highlightOf(answer) {
   if (count) return [count[1], count[2], count[3]].filter(Boolean).join(' ');
   const neg = t.match(/\b(laba|kas|saldo|selisih)?\s*(?:bersih\s+)?(minus|negatif|defisit)\b/);
   if (neg) return [neg[1], neg[2]].filter(Boolean).join(' ');
-  if (/\blunas\b/.test(t) && !/belum (dibayar|lunas)/.test(t)) return 'semua sudah lunas';
+  // Hanya bila jawabannya memang berkata SEMUA lunas (dulu cukup ada kata "lunas", bug F59).
+  if (/\b(semua|seluruh)[^.\n]{0,60}\blunas\b/.test(t) && !/\b(belum|sebagian|sisa|piutang|kecuali|tidak semua)\b/.test(t)) return 'semua sudah lunas';
   return null;
 }
 

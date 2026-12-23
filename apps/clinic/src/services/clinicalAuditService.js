@@ -1,4 +1,5 @@
 import { supabase } from './supabase.js';
+import { encryptionService } from './encryptionService.js';
 import logger from '../utils/logger.js';
 
 export const CHECKLIST_INDIKATOR_KV4 = [
@@ -57,13 +58,16 @@ export const clinicalAuditService = {
         p_period_month: normalizePeriodMonthKv4(periodMonth),
       });
       if (error) throw error;
+      // Nama pasien tersimpan terenkripsi; dibuka lewat jalur resmi (F36).
+      const items = Array.isArray(data?.items) ? data.items : [];
+      const nama = items.length ? await encryptionService.decryptBatch(items.map((x) => x.nama_pasien || '')) : [];
       return {
         success: true,
         data: {
           period_month: data?.period_month || normalizePeriodMonthKv4(periodMonth),
           sudah_ada: Boolean(data?.sudah_ada),
           jumlah_dipilih: Number(data?.jumlah_dipilih) || 0,
-          items: Array.isArray(data?.items) ? data.items : [],
+          items: items.map((x, i) => ({ ...x, nama_pasien: nama[i] || x.nama_pasien })),
         },
       };
     } catch (error) {

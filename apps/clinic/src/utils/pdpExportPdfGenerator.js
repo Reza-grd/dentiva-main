@@ -1,5 +1,6 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { getTodayLocal } from './dateUtils';
 
 /**
  * Generate PDF report for Data Subject Access Request (UU PDP Compliance)
@@ -106,6 +107,6 @@ export function generatePDPAccessPDF(patient, visits = [], clinic = {}) {
   doc.text('Kerahasiaan dokumen ini dilindungi oleh undang-undang rekam medis nasional.', 14, yPos + 4);
 
   // Save PDF
-  const filename = `Data_Pasien_${patient.no_rm || 'PDP'}_${new Date().toISOString().split('T')[0]}.pdf`;
+  const filename = `Data_Pasien_${patient.no_rm || 'PDP'}_${getTodayLocal()}.pdf`;
   doc.save(filename);
 }

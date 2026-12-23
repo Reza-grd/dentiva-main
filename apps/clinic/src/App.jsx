@@ -8,6 +8,7 @@ import CompleteRegistration from './components/auth/CompleteRegistration';
 import RegisterClinicPage from './components/auth/RegisterClinicPage';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import LoadingSpinner from './components/common/LoadingSpinner';
+import TidakDitemukan from './components/common/TidakDitemukan';
 import ErrorBoundary from './components/common/ErrorBoundary';
 import { AlertTriangle } from 'lucide-react';
 import { Card, CardContent } from '@dentiva/ui';
@@ -424,7 +425,7 @@ function App() {
           </Route>
 
           <Route path="/" element={<Navigate to={getDefaultRoute()} replace />} />
-          <Route path="*" element={<Navigate to={getDefaultRoute()} replace />} />
+          <Route path="*" element={userProfile ? <TidakDitemukan beranda={getDefaultRoute()} /> : <Navigate to={getDefaultRoute()} replace />} />
         </Routes>
       </Suspense>
     </ErrorBoundary>

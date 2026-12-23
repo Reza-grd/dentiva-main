@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Plus, Pencil, Trash2, CheckCircle, AlertCircle, Package, Layers } from 'lucide-react';
 import LoadingSpinner from '../common/LoadingSpinner';
+import { terjemahkanGalat } from '../../utils/galatDatabase';
 import ConfirmDialog from '../common/ConfirmDialog';
 import { useToast } from '../common/ToastNotification';
 import { inventoryService } from '../../services/inventoryService';
@@ -34,7 +35,7 @@ const aturanBawaanDari = (item) => ({
   qty_default: item?.qty_default ? String(item.qty_default) : '',
 });
 
-const MasterBahan = () => {
+const MasterBahan = ({ onBerubah }) => {
   const toast = useToast();
   const [materials, setMaterials] = useState([]);
   const [deleteTargetId, setDeleteTargetId] = useState(null);
@@ -128,6 +129,7 @@ const MasterBahan = () => {
     setSaving(false);
     closeModal();
     loadData();
+    onBerubah?.();
     if (kfaWarning) setError(kfaWarning);
     else setSuccess('Master bahan berhasil disimpan');
   };
@@ -141,6 +143,7 @@ const MasterBahan = () => {
     const res = await inventoryService.deleteMasterBahan(deleteTargetId);
     if (res.success) {
       setSuccess('Bahan berhasil dihapus');
+      onBerubah?.();
       loadData();
     } else {
       setError(res.error);
@@ -162,6 +165,7 @@ const MasterBahan = () => {
       kode_kfa: '',
       ...ATURAN_BAWAAN_KOSONG,
     });
+    setError(null);
     setShowModal(true);
   };
 
@@ -180,6 +184,7 @@ const MasterBahan = () => {
       kode_kfa: item.kode_kfa || '',
       ...aturanBawaanDari(item),
     });
+    setError(null);
     setShowModal(true);
   };
 
@@ -209,10 +214,10 @@ const MasterBahan = () => {
 
   return (
     <div className="space-y-6">
-      {error && (
+      {error && !showModal && (
         <div className="bg-red-50 text-red-600 p-4 rounded-lg flex items-center gap-2">
           <AlertCircle size={20} />
-          {error}
+          {terjemahkanGalat(error)}
         </div>
       )}
       {success && (
@@ -307,6 +312,7 @@ const MasterBahan = () => {
             </div>
             
             <div className="p-6 overflow-y-auto space-y-4">
+              {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-300">{terjemahkanGalat(error)}</p>}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Kode Bahan *</label>

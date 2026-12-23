@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   ClipboardList, Search, Calendar, User, FileText, Filter,
   ChevronDown, ChevronUp, X, Eye, CreditCard, Stethoscope,
@@ -16,7 +16,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { parseDateLocal } from '../../utils/dateUtils';
 import { findICD10ByCode } from '../../data/icd10Dental';
 import { ekstrakJamWIB, normalisasiDaftarDiagnosa } from '../../utils/pemeriksaanHelper';
-import { pembayaranKunjungan, statusPembayaranKunjungan } from '../../utils/pembayaranKunjungan';
+import { pembayaranKunjungan } from '../../utils/pembayaranKunjungan';
 
 const JENIS_DIAGNOSA_LABEL = {
   awal: 'Awal',
@@ -491,6 +491,11 @@ const VisitHistory = () => {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [totalCount, setTotalCount] = useState(0);
+  const [stats, setStats] = useState(null); // jumlah dari server atas seluruh hasil saringan
+  const [cari, setCari] = useState('');
+  useEffect(() => { const t = setTimeout(() => setCari(searchTerm.trim()), 400); return () => clearTimeout(t); }, [searchTerm]);
+  // Saringan berubah → kembali ke halaman 1
+  useEffect(() => { setPage(1); }, [cari, patientFilter, dokterFilter, statusFilter, paymentStatusFilter, dateFrom, dateTo]);
 
   const setQuickDate = (mode) => {
     const now = new Date();
@@ -513,55 +518,46 @@ const VisitHistory = () => {
     }
   };
 
+  const permintaan = useRef(0);
   const loadData = useCallback(async () => {
+    permintaan.current += 1;
+    const nomor = permintaan.current;
     setLoading(true);
     setError(null);
-    const [visitsRes, patientsRes, doctorsRes] = await Promise.all([
-      visitService.getAllVisitsWithPayments({
-        patientId: patientFilter || undefined,
-        dokterIdFilter: dokterFilter || undefined,
-        dateFrom: dateFrom || undefined,
-        dateTo: dateTo || undefined,
-        page,
-        limit: pageSize
-      }),
-      patientService.getAllPatients(),
-      visitService.getAllDoctors(),
+    const patientIds = cari.length >= 2 ? await patientService.cariIdPasien(cari) : null;
+    const saringan = {
+      patientId: patientFilter || undefined,
+      patientIds: patientIds || undefined,
+      dokterIdFilter: dokterFilter || undefined,
+      dateFrom: dateFrom || undefined,
+      dateTo: dateTo || undefined,
+      status: statusFilter === 'all' ? undefined : statusFilter,
+      statusBayar: paymentStatusFilter === 'all' ? undefined : paymentStatusFilter,
+    };
+    const [visitsRes, jumlahRes] = await Promise.all([
+      visitService.getAllVisitsWithPayments({ ...saringan, page, limit: pageSize }),
+      visitService.hitungKunjungan(saringan),
     ]);
+    if (nomor !== permintaan.current) return; // sudah ada saringan yang lebih baru
 
     if (!visitsRes.success) setError(visitsRes.error);
     else {
       setVisits(visitsRes.data || []);
       setTotalCount(visitsRes.count || 0);
     }
-
-    if (patientsRes.success) setPatients(patientsRes.data || []);
-    if (doctorsRes.success) setDoctors(doctorsRes.data || []);
-
+    setStats(jumlahRes.success ? jumlahRes.data : null);
     setLoading(false);
-  }, [patientFilter, dokterFilter, dateFrom, dateTo, page, pageSize]);
+  }, [cari, patientFilter, dokterFilter, statusFilter, paymentStatusFilter, dateFrom, dateTo, page, pageSize]);
 
   useEffect(() => { loadData(); }, [loadData]);
 
-  const filteredVisits = visits.filter((v) => {
-    if (statusFilter !== 'all' && v.status !== statusFilter) return false;
-    if (paymentStatusFilter !== 'all') {
-      const ps = statusPembayaranKunjungan(v);
-      if (paymentStatusFilter === 'none') {
-        if (ps) return false;
-      } else if (ps !== paymentStatusFilter) return false;
-    }
-    if (searchTerm) {
-      const q = searchTerm.toLowerCase();
-      return (
-        v.patient?.nama_lengkap?.toLowerCase().includes(q) ||
-        v.patient?.no_rm?.toLowerCase().includes(q) ||
-        v.keluhan?.toLowerCase().includes(q) ||
-        v.diagnosa?.toLowerCase().includes(q)
-      );
-    }
-    return true;
-  });
+  useEffect(() => {
+    patientService.getAllPatients({ page: 1, limit: 1000 }).then((r) => { if (r.success) setPatients(r.data || []); });
+    visitService.getAllDoctors().then((r) => { if (r.success) setDoctors(r.data || []); });
+  }, []);
+
+  const filteredVisits = visits;
+  const jumlahHalaman = Math.max(1, Math.ceil(totalCount / pageSize));
 
   const groupedVisits = groupByPatient
     ? filteredVisits.reduce((acc, v) => {
@@ -571,15 +567,6 @@ const VisitHistory = () => {
         return acc;
       }, {})
     : null;
-
-  const stats = {
-    total: filteredVisits.length,
-    completed: filteredVisits.filter(v => v.status === 'completed').length,
-    ongoing: filteredVisits.filter(v => v.status === 'ongoing').length,
-    scheduled: filteredVisits.filter(v => v.status === 'scheduled').length,
-    paid: filteredVisits.filter(v => statusPembayaranKunjungan(v) === 'paid').length,
-    unpaid: filteredVisits.filter(v => v.status === 'completed' && !pembayaranKunjungan(v)).length,
-  };
 
   const clearFilters = () => {
     setSearchTerm(''); setPatientFilter(''); setDokterFilter('');
@@ -637,7 +624,7 @@ const VisitHistory = () => {
             <Search size={16} className="absolute left-3 top-[28px] text-gray-400" />
             <input
               type="text"
-              placeholder="Nama, No.RM, keluhan..."
+              placeholder="Nama, No. RM, atau No. WA pasien..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="glass-input w-full pl-9 pr-3 py-2 rounded-xl text-sm"
@@ -731,12 +718,12 @@ const VisitHistory = () => {
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
         {[
-          { label: 'Total', value: stats.total, color: 'text-gray-900 dark:text-white', bg: 'bg-white dark:bg-gray-900' },
-          { label: 'Selesai', value: stats.completed, color: 'text-emerald-600 dark:text-emerald-400', bg: 'bg-emerald-50/50 dark:bg-emerald-900/10' },
-          { label: 'Proses', value: stats.ongoing, color: 'text-amber-600 dark:text-amber-400', bg: 'bg-amber-50/50 dark:bg-amber-900/10' },
-          { label: 'Terjadwal', value: stats.scheduled, color: 'text-blue-600 dark:text-blue-400', bg: 'bg-blue-50/50 dark:bg-blue-900/10' },
-          { label: 'Lunas', value: stats.paid, color: 'text-emerald-600 dark:text-emerald-400', bg: 'bg-emerald-50/50 dark:bg-emerald-900/10' },
-          { label: 'Belum Bayar', value: stats.unpaid, color: 'text-rose-600 dark:text-rose-400', bg: 'bg-rose-50/50 dark:bg-rose-900/10' },
+          { label: 'Total', value: stats?.total ?? '–', color: 'text-gray-900 dark:text-white', bg: 'bg-white dark:bg-gray-900' },
+          { label: 'Selesai', value: stats?.completed ?? '–', color: 'text-emerald-600 dark:text-emerald-400', bg: 'bg-emerald-50/50 dark:bg-emerald-900/10' },
+          { label: 'Proses', value: stats?.ongoing ?? '–', color: 'text-amber-600 dark:text-amber-400', bg: 'bg-amber-50/50 dark:bg-amber-900/10' },
+          { label: 'Terjadwal', value: stats?.scheduled ?? '–', color: 'text-blue-600 dark:text-blue-400', bg: 'bg-blue-50/50 dark:bg-blue-900/10' },
+          { label: 'Lunas', value: stats?.paid ?? '–', color: 'text-emerald-600 dark:text-emerald-400', bg: 'bg-emerald-50/50 dark:bg-emerald-900/10' },
+          { label: 'Belum Ditagih', value: stats?.unpaid ?? '–', color: 'text-rose-600 dark:text-rose-400', bg: 'bg-rose-50/50 dark:bg-rose-900/10' },
         ].map(({ label, value, color, bg }) => (
           <div key={label} className={`glass-panel p-4 text-center border-none ${bg}`}>
             <p className={`text-2xl font-semibold ${color}`}>{value}</p>
@@ -752,7 +739,7 @@ const VisitHistory = () => {
             <Calendar size={20} className="text-[var(--color-accent)]" />
             Timeline Kunjungan
           </div>
-          <span className="text-xs font-semibold bg-[var(--color-accent)]/10 text-[var(--color-accent)] px-3 py-1 rounded-full">{filteredVisits.length} kunjungan</span>
+          <span className="text-xs font-semibold bg-[var(--color-accent)]/10 text-[var(--color-accent)] px-3 py-1 rounded-full">{totalCount} kunjungan</span>
         </h2>
 
         {loading ? (
@@ -812,6 +799,19 @@ const VisitHistory = () => {
                 role={role}
               />
             ))}
+          </div>
+        )}
+
+        {!loading && !error && totalCount > pageSize && (
+          <div className="mt-6 pt-4 border-t border-gray-100 dark:border-gray-800 flex flex-wrap items-center justify-between gap-3 text-sm text-gray-600 dark:text-gray-400">
+            <span>Halaman {page} dari {jumlahHalaman}</span>
+            <div className="flex items-center gap-2">
+              <select aria-label="Jumlah per halaman" value={pageSize} onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }} className="glass-input px-2 py-1.5 rounded-lg text-sm">
+                {[20, 50, 100].map((n) => <option key={n} value={n}>{n} per halaman</option>)}
+              </select>
+              <button type="button" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} className="px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 disabled:opacity-40">Sebelumnya</button>
+              <button type="button" disabled={page >= jumlahHalaman} onClick={() => setPage((p) => p + 1)} className="px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 disabled:opacity-40">Berikutnya</button>
+            </div>
           </div>
         )}
       </div>

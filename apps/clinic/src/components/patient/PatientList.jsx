@@ -13,6 +13,8 @@ import StatCard from '../ui/StatCard';
 const PatientList = () => {
   const [patients, setPatients] = useState([]);
   const [loading, setLoading] = useState(true);
+  // Halaman tidak dilepas saat memuat ulang: teks pencarian & jendela impor tetap ada (F28, F29).
+  const [pertamaMuat, setPertamaMuat] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterGender, setFilterGender] = useState('all');
   const [filterStatus, setFilterStatus] = useState('all');
@@ -81,6 +83,7 @@ const PatientList = () => {
       setTotalCount(0);
     } finally {
       setLoading(false);
+      setPertamaMuat(false);
     }
   };
 
@@ -101,7 +104,7 @@ const PatientList = () => {
     });
   };
 
-  if (loading) {
+  if (loading && pertamaMuat) {
     return (
       <div className="flex items-center justify-center h-full min-h-[400px]">
         <LoadingSpinner bentuk="halaman" />
@@ -154,7 +157,7 @@ const PatientList = () => {
       </div>
 
       {/* Filters and Table */}
-      <div className="glass-panel overflow-hidden">
+      <div className="glass-panel overflow-hidden" aria-busy={loading}>
         {/* Search & Filter */}
         <div className="p-4 border-b border-gray-100 dark:border-gray-800 bg-white/50 dark:bg-gray-900/50">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
@@ -166,6 +169,7 @@ const PatientList = () => {
                 type="text"
                 className="glass-input w-full pl-10 pr-4 py-2.5 rounded-xl text-sm"
                 placeholder="Cari nama, No. RM, No. WA, atau alamat..."
+                value={searchTerm}
                 onChange={(e) => handleSearch(e.target.value)}
               />
             </div>

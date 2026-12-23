@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react';
 import { CheckCircle, XCircle, AlertCircle, Info, X } from 'lucide-react';
+import { terjemahkanGalat } from '../../utils/galatDatabase';
 
 const ToastContext = createContext();
 
@@ -21,7 +22,7 @@ export const ToastProvider = ({ children }) => {
 
   const addToast = useCallback((message, type = 'info', duration = 3500) => {
     const id = Date.now() + Math.random();
-    setToasts(prev => [...prev, { id, message, type, duration }]);
+    setToasts(prev => [...prev, { id, message: type === 'error' || type === 'warning' ? terjemahkanGalat(message) : message, type, duration }]);
     if (duration > 0) {
       setTimeout(() => removeToast(id), duration);
     }

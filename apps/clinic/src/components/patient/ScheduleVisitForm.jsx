@@ -1,4 +1,5 @@
 import React from 'react';
+import { getTodayLocal } from '../../utils/dateUtils';
 
 const ScheduleVisitForm = ({ scheduleForm, setScheduleForm, allDoctors }) => {
   return (
@@ -28,6 +29,7 @@ const ScheduleVisitForm = ({ scheduleForm, setScheduleForm, allDoctors }) => {
             type="date"
             id="tanggal_kunjungan"
             required
+            min={getTodayLocal()}
             value={scheduleForm.tanggal_kunjungan || ''}
             onChange={e => setScheduleForm({ ...scheduleForm, tanggal_kunjungan: e.target.value })}
             className="glass-input w-full px-4 py-2.5 rounded-xl text-sm focus:ring-2 focus:ring-[var(--color-primary)]"

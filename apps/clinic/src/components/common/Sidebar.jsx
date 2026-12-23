@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard, Users, FileText, DollarSign,
   BarChart3, Calendar, Settings, UserPlus, X,
@@ -8,6 +8,10 @@ import {
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
 import PengingatLangganan from '../billing/PengingatLangganan';
+
+/** Ada menu lain yang lebih tepat untuk alamat ini? Mis. "Daftar Pasien" (/pasien/daftar) terhadap "Data Pasien" (/pasien) (T7). */
+export const adaMenuLebihTepat = (items, path, pathname) => items.some((m) => m.path
+  && m.path !== path && m.path.startsWith(`${path}/`) && (pathname === m.path || pathname.startsWith(`${m.path}/`)));
 
 export const getSidebarMenuItems = (role = 'admin') => {
   const baseUrl = `/${role}`;
@@ -69,6 +73,7 @@ export const getSidebarMenuItems = (role = 'admin') => {
 };
 
 const Sidebar = ({ isOpen, onClose }) => {
+  const { pathname } = useLocation();
   const { userProfile } = useAuth();
   const role = userProfile?.role || 'admin';
   const [isDesktop, setIsDesktop] = useState(() => window.innerWidth >= 1024);
@@ -140,7 +145,7 @@ const Sidebar = ({ isOpen, onClose }) => {
                 key={item.path}
                 to={item.path}
                 data-tur={item.path}
-                end={item.path === `/${role}`}
+                end={item.path === `/${role}` || adaMenuLebihTepat(items, item.path, pathname)}
                 onClick={() => !isDesktop && onClose()}
                 style={({ isActive }) => 
                   isActive 

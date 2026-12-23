@@ -9,6 +9,7 @@ import { usePermission } from '../../contexts/PermissionsContext';
 import { Plus, Trash2, Printer, Search, Check, AlertCircle, ChevronLeft, MessageSquare, Lock } from 'lucide-react';
 import { useToast } from '../common/ToastNotification';
 import { parseDateLocal } from '../../utils/dateUtils';
+import { cekStokObat, teksStokObat } from '../../utils/stokObat';
 import { escapeHtml as esc } from '../../utils/sanitize';
 import { supabase } from '../../services/supabase';
 import { useClinicSettings } from '../../contexts/ClinicSettingsContext';
@@ -34,6 +35,25 @@ export function findDuplicateTreatment(treatments = [], treatmentId, toothNumber
         normalizeToothNumber(item.tooth_number) === targetTooth
     ) || null
   );
+}
+
+/**
+ * Baris ganda yang BARU dibuat kasir. Baris ganda yang sudah tercatat dokter (punya id) sah ditagih:
+ * dokter memang mengerjakan tindakan yang sama dua kali (bug F46).
+ */
+export function cariDuplikatBaruKasir(treatments = []) {
+  return treatments.find((row, i) => treatments.some((lain, j) =>
+    j !== i && !(row.id && lain.id) && lain.treatment_id === row.treatment_id &&
+    normalizeToothNumber(lain.tooth_number) === normalizeToothNumber(row.tooth_number))) || null;
+}
+
+/**
+ * Uang yang sudah masuk untuk tagihan yang belum lunas (bug F47). `jumlah_bayar` di database adalah total
+ * kumulatif, sedangkan kolom "Uang Diterima" hanya uang yang diterima SEKARANG.
+ */
+export function uangSudahDibayar(payment) {
+  if (!payment || ['paid', 'cancelled'].includes(payment.status_pembayaran)) return 0;
+  return Math.max(0, Number(payment.jumlah_bayar) || 0);
 }
 
 /** Pesan penolakan duplikat tindakan + gigi yang sama. */
@@ -232,6 +252,7 @@ const PaymentForm = () => {
         master_bahan_id: vo.master_bahan_id,
         obat_id: vo.obat_id || vo.master_bahan_id,
         nama_obat: vo.nama_obat,
+        status: vo.status,
         qty: vo.qty,
         harga_satuan: vo.harga_satuan,
         subtotal: vo.subtotal,
@@ -255,7 +276,8 @@ const PaymentForm = () => {
         diskon: paymentResult.data.diskon || 0,
         metode_pembayaran: paymentResult.data.metode_pembayaran || 'cash',
         status_pembayaran: paymentResult.data.status_pembayaran || 'paid',
-        jumlah_bayar: paymentResult.data.jumlah_bayar || 0,
+        // Tagihan belum lunas: kolom ini untuk uang yang diterima sekarang, mulai dari kosong.
+        jumlah_bayar: uangSudahDibayar(paymentResult.data) > 0 ? 0 : paymentResult.data.jumlah_bayar || 0,
       });
     }
 
@@ -364,6 +386,8 @@ const PaymentForm = () => {
     return { totalTreatment, totalObat, biayaTambahan, diskon, totalBayar };
   };
 
+  const sudahDibayar = uangSudahDibayar(existingPayment);
+
   const validateForm = (pd = paymentData) => {
     const errors = {};
     const totals = calculateTotals();
@@ -371,14 +395,8 @@ const PaymentForm = () => {
     if (selectedTreatments.length === 0) {
       errors.treatments = 'Minimal 1 treatment harus dipilih';
     } else {
-      for (let i = 0; i < selectedTreatments.length; i += 1) {
-        const row = selectedTreatments[i];
-        const dup = findDuplicateTreatment(selectedTreatments, row.treatment_id, row.tooth_number, i);
-        if (dup) {
-          errors.treatments = formatDuplicateTreatmentMessage(row.tooth_number);
-          break;
-        }
-      }
+      const dup = cariDuplikatBaruKasir(selectedTreatments);
+      if (dup) errors.treatments = formatDuplicateTreatmentMessage(dup.tooth_number);
     }
     if (!pd.metode_pembayaran) {
       errors.metode_pembayaran = 'Metode pembayaran wajib dipilih';
@@ -389,17 +407,28 @@ const PaymentForm = () => {
     if (parseFloat(pd.diskon) < 0) {
       errors.diskon = 'Diskon tidak boleh negatif';
     }
-    if (parseFloat(pd.biaya_tambahan) < 0) {
+    // gabungBiayaTambahan membulatkan angka negatif ke 0, jadi yang diperiksa isian aslinya (F49).
+    if (parseFloat(pd.biaya_tambahan) < 0 || Number(otherExtraCost) < 0) {
       errors.biaya_tambahan = 'Biaya tambahan tidak boleh negatif';
     }
     if (totals.totalBayar < 0) {
       errors.total = 'Total bayar tidak boleh negatif. Periksa diskon.';
     }
 
-    const paid = Number(pd.jumlah_bayar ?? 0);
-    if (!Number.isFinite(paid) || paid < 0) errors.jumlah_bayar = 'Jumlah bayar tidak valid';
-    if (pd.status_pembayaran === 'paid' && paid < totals.totalBayar) errors.jumlah_bayar = 'Pembayaran lunas harus mencukupi total tagihan';
-    if (pd.status_pembayaran === 'partial' && (paid <= 0 || paid >= totals.totalBayar)) errors.jumlah_bayar = 'Pembayaran sebagian harus lebih dari nol dan kurang dari total tagihan';
+    const diterima = Number(pd.jumlah_bayar ?? 0);
+    const paid = sudahDibayar + diterima;
+    if (!Number.isFinite(diterima) || diterima < 0) errors.jumlah_bayar = 'Jumlah bayar tidak valid';
+    else if (pd.status_pembayaran === 'paid' && paid < totals.totalBayar) {
+      errors.jumlah_bayar = sudahDibayar > 0
+        ? `Belum cukup untuk melunasi. Sisa tagihan ${formatCurrency(totals.totalBayar - sudahDibayar)}.`
+        : 'Pembayaran lunas harus mencukupi total tagihan';
+    } else if (pd.status_pembayaran === 'partial' && paid <= 0) {
+      errors.jumlah_bayar = 'Isi jumlah uang yang diterima untuk pembayaran sebagian';
+    } else if (pd.status_pembayaran === 'partial' && paid >= totals.totalBayar) {
+      errors.jumlah_bayar = 'Uang yang diterima sudah menutup seluruh tagihan. Ubah status menjadi Lunas.';
+    } else if (pd.status_pembayaran === 'pending' && paid > 0) {
+      errors.status_pembayaran = 'Sudah ada uang yang diterima. Pilih Bayar Sebagian atau Lunas.';
+    }
     setFormErrors(errors);
     return Object.keys(errors).length === 0;
   };
@@ -408,7 +437,7 @@ const PaymentForm = () => {
     // Lunas tanpa mengisi "Uang Diterima" → dianggap dibayar pas sesuai total.
     let pdata = paymentData;
     if (pdata.status_pembayaran === 'paid' && !(Number(pdata.jumlah_bayar) > 0)) {
-      pdata = { ...pdata, jumlah_bayar: calculateTotals().totalBayar };
+      pdata = { ...pdata, jumlah_bayar: Math.max(0, calculateTotals().totalBayar - sudahDibayar) };
       setPaymentData(pdata);
     }
     if (!validateForm(pdata)) {
@@ -419,7 +448,10 @@ const PaymentForm = () => {
     setSaving(true);
     try {
       const treatmentsPayload = selectedTreatments.map(({ _rowKey, ...rest }) => rest);
-      const result = await paymentService.saveVisitPayment(visitId, treatmentsPayload, selectedObat, pdata);
+      const result = await paymentService.saveVisitPayment(visitId, treatmentsPayload, selectedObat, {
+        ...pdata,
+        jumlah_bayar: sudahDibayar + (Number(pdata.jumlah_bayar) || 0),
+      });
       if (result.success) {
         if (paymentData.status_pembayaran === 'paid') {
           toast.success('Pembayaran lunas tersimpan!');
@@ -622,7 +654,7 @@ const PaymentForm = () => {
     `).join('');
 
     const { totalTreatment, totalObat, biayaTambahan, diskon, totalBayar } = calculateTotals();
-    const jumlahBayarPrint = Number(paymentData.jumlah_bayar ?? 0);
+    const jumlahBayarPrint = sudahDibayar + Number(paymentData.jumlah_bayar ?? 0);
     const kembalianPrint = paymentData.metode_pembayaran === 'cash' ? Math.max(0, jumlahBayarPrint - totalBayar) : 0;
 
     const html = `<!DOCTYPE html>
@@ -821,7 +853,7 @@ const PaymentForm = () => {
 
   if (isAdmin) {
     const { totalTreatment, totalObat, biayaTambahan, diskon, totalBayar } = calculateTotals();
-    const jumlahBayarPrint = parseFloat(paymentData.jumlah_bayar) || totalBayar;
+    const jumlahBayarPrint = sudahDibayar + (parseFloat(paymentData.jumlah_bayar) || 0) || totalBayar;
     const kembalianPrint = paymentData.metode_pembayaran === 'cash' ? Math.max(0, jumlahBayarPrint - totalBayar) : 0;
 
     return (
@@ -990,6 +1022,7 @@ const PaymentForm = () => {
   }
 
   const isLocked = existingPayment?.status_pembayaran === 'paid';
+  const sisaTagihan = Math.max(0, calculateTotals().totalBayar - sudahDibayar);
   // Sama dengan aturan server: RM terkunci, atau kunjungan selesai yang daftarnya sudah dicatat dokter,
   // tidak boleh diubah kasir (server menolak 'Tindakan/obat kunjungan terkunci atau selesai').
   const visitRmTerkunci = visit?.is_locked === true;
@@ -1285,7 +1318,7 @@ const PaymentForm = () => {
                   <div className="flex justify-between items-center">
                     <div>
                       <p className="font-semibold text-sm text-gray-900 dark:text-white">{obat.nama_obat}</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">Satuan: {obat.satuan} {obat.dosis_default ? `(${obat.dosis_default})` : ''}</p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">Satuan: {obat.satuan} {obat.dosis_default ? `(${obat.dosis_default})` : ''}{teksStokObat(obat) ? ` • ${teksStokObat(obat)}` : ''}</p>
                     </div>
                     <p className="font-semibold text-[var(--color-accent)] text-sm">
                       {formatCurrency(obat.harga_satuan)}
@@ -1336,7 +1369,13 @@ const PaymentForm = () => {
               <tbody className="divide-y divide-gray-50 dark:divide-gray-800/50">
                 {selectedObat.map((obat, index) => (
                   <tr key={index} className="hover:bg-gray-50/50 dark:hover:bg-gray-800/20 transition-colors">
-                    <td className="px-4 py-3 text-gray-900 dark:text-white font-medium">{obat.nama_obat}</td>
+                    <td className="px-4 py-3 text-gray-900 dark:text-white font-medium">
+                      {obat.nama_obat}
+                      {!obatTerkunci && obat.status !== 'diberikan' && existingPayment?.status_pembayaran !== 'paid' && (() => {
+                        const pesan = cekStokObat(allObat.find((o) => o.id === (obat.master_bahan_id || obat.obat_id)), obat.qty);
+                        return pesan ? <span role="alert" className="block text-xs font-medium text-amber-700 dark:text-amber-400 no-print">{pesan}</span> : null;
+                      })()}
+                    </td>
                     <td className="px-4 py-3 text-center">
                       <input
                         type="number"
@@ -1480,20 +1519,30 @@ const PaymentForm = () => {
               <FieldError name="diskon" />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">Uang Diterima (Rp) <span className="text-gray-400 text-xs font-normal">— untuk hitung kembalian</span></label>
+              {sudahDibayar > 0 && (
+                <div className="mb-3 p-3 rounded-xl border border-amber-200 dark:border-amber-500/20 bg-amber-50 dark:bg-amber-500/10 text-sm text-amber-800 dark:text-amber-300 space-y-1">
+                  <div className="flex justify-between"><span>Sudah dibayar:</span><span className="font-semibold">{formatCurrency(sudahDibayar)}</span></div>
+                  <div className="flex justify-between"><span>Sisa tagihan:</span><span className="font-semibold">{formatCurrency(sisaTagihan)}</span></div>
+                </div>
+              )}
+              <label htmlFor="uang-diterima" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">{sudahDibayar > 0 ? 'Uang Diterima Sekarang (Rp)' : 'Uang Diterima (Rp)'} <span className="text-gray-400 text-xs font-normal">{sudahDibayar > 0 ? '— di luar yang sudah dibayar' : '— untuk hitung kembalian'}</span></label>
               <input
+                id="uang-diterima"
                 type="number"
                 min="0"
                 value={paymentData.jumlah_bayar || ''}
-                placeholder={String(totals.totalBayar)}
-                onChange={(e) => setPaymentData({...paymentData, jumlah_bayar: parseFloat(e.target.value) || 0})}
+                placeholder={String(sisaTagihan)}
+                onChange={(e) => {
+                  setPaymentData({...paymentData, jumlah_bayar: parseFloat(e.target.value) || 0});
+                  if (formErrors.jumlah_bayar) setFormErrors(p => ({...p, jumlah_bayar: null}));
+                }}
                 disabled={isLocked}
                 className={`glass-input w-full px-4 py-2.5 rounded-xl disabled:opacity-50 ${formErrors.jumlah_bayar ? 'border-red-500 ring-1 ring-red-500' : ''}`}
               />
               <FieldError name="jumlah_bayar" />
               {paymentData.metode_pembayaran === 'cash' && paymentData.jumlah_bayar > 0 && (
                 <p className="text-sm text-emerald-600 dark:text-emerald-400 mt-2 font-semibold bg-emerald-50 dark:bg-emerald-500/10 p-2 rounded-lg inline-block">
-                  Kembalian: {formatCurrency(Math.max(0, paymentData.jumlah_bayar - totals.totalBayar))}
+                  Kembalian: {formatCurrency(Math.max(0, paymentData.jumlah_bayar - sisaTagihan))}
                 </p>
               )}
             </div>
@@ -1525,7 +1574,7 @@ const PaymentForm = () => {
               </select>
               <FieldError name="metode_pembayaran" />
             </div>
-            {paymentData.metode_pembayaran === 'qris' && <QrisPanel amount={calculateTotals().totalBayar} />}
+            {paymentData.metode_pembayaran === 'qris' && <QrisPanel amount={paymentData.status_pembayaran === 'partial' && paymentData.jumlah_bayar > 0 ? paymentData.jumlah_bayar : sisaTagihan} />}
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">Status Pembayaran <span className="text-red-500">*</span></label>
               <select

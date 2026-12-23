@@ -42,9 +42,14 @@ const DATA = {
   periode: { mulai: '2026-10-01', akhir: '2026-11-30', label: 'Uji' },
   klinik: { name: 'Klinik Uji' },
   pembayaran: [
-    { tanggal_pembayaran: '2026-10-05T03:00:00Z', invoice_number: 'INV-1', no_rm: 'RM-001', nama_pasien: 'Budi', total_treatment: 500000, diskon: 0, total_bayar: 500000, jumlah_bayar: 500000, metode_pembayaran: 'cash', status_pembayaran: 'paid', kasir: 'Rina' },
+    { tanggal_pembayaran: '2026-10-05T03:00:00Z', invoice_number: 'INV-1', no_rm: 'RM-001', total_treatment: 500000, diskon: 0, total_bayar: 500000, jumlah_bayar: 500000, metode_pembayaran: 'cash', status_pembayaran: 'paid', kasir: 'Rina' },
     { tanggal_pembayaran: '2026-11-02T03:00:00Z', invoice_number: 'INV-2', no_rm: 'RM-002', total_bayar: 300000, jumlah_bayar: 100000, metode_pembayaran: 'transfer', status_pembayaran: 'pending' },
     { tanggal_pembayaran: '2026-11-10T03:00:00Z', invoice_number: 'INV-3', no_rm: 'RM-003', total_bayar: 250000, jumlah_bayar: 250000, metode_pembayaran: 'qris', status_pembayaran: 'paid' },
+  ],
+  uangMasuk: [
+    { received_at: '2026-10-05T03:00:00Z', invoice_number: 'INV-1', no_rm: 'RM-001', amount_idr: 500000, metode_pembayaran: 'cash', source: 'kasir', penerima: 'Rina' },
+    { received_at: '2026-11-02T03:00:00Z', invoice_number: 'INV-2', no_rm: 'RM-002', amount_idr: 100000, metode_pembayaran: 'transfer', source: 'kasir' },
+    { received_at: '2026-11-10T03:00:00Z', invoice_number: 'INV-3', no_rm: 'RM-003', amount_idr: 250000, metode_pembayaran: 'qris', source: 'kasir' },
   ],
   pengeluaran: [{ tanggal_expense: '2026-10-10', kategori: 'Sewa', jumlah: 200000 }, { tanggal_expense: '2026-11-11', kategori: 'Listrik', jumlah: 50000 }],
   overhead: [{ nama_biaya: 'Sewa', jumlah_bulanan: 2000000, aktif: true }],
@@ -63,14 +68,14 @@ const DATA = {
 };
 
 describe('susunEksporLengkap', () => {
-  it('ringkasan: pendapatan hanya transaksi lunas, piutang, laba, persediaan', () => {
+  it('ringkasan: pendapatan = uang masuk termasuk angsuran (F51), piutang, laba, persediaan', () => {
     const r = hitungRingkasan(DATA);
-    expect(r.pendapatan).toBe(750000);
+    expect(r.pendapatan).toBe(850000);
     expect(r.transaksiLunas).toBe(2);
     expect(r.piutang).toBe(200000);
     expect(r.pengeluaran).toBe(250000);
-    expect(r.labaBersih).toBe(500000);
-    expect(r.marginPersen).toBe(66.7);
+    expect(r.labaBersih).toBe(600000);
+    expect(r.marginPersen).toBe(70.6);
     expect(r.nilaiPersediaan).toBe(510000);
     expect(r.bahanMenipis).toBe(1);
   });
@@ -80,19 +85,20 @@ describe('susunEksporLengkap', () => {
     expect(sheets.map((s) => s.nama)).toEqual(URUTAN_SHEET);
     const bulanan = sheets.find((s) => s.nama === 'Laporan Bulanan').baris;
     expect(bulanan[1]).toEqual(['Oktober 2026', 500000, 1, 200000, 300000, 60]);
-    expect(bulanan[2]).toEqual(['November 2026', 250000, 1, 50000, 200000, 80]);
+    expect(bulanan[2]).toEqual(['November 2026', 350000, 2, 50000, 300000, 85.7]);
     expect(bulanan.at(-1)[0]).toBe('TOTAL');
   });
 
-  it('nama pasien hanya ikut bila dipilih', () => {
-    const tanpa = susunEksporLengkap(DATA).find((s) => s.nama === 'Transaksi').baris;
-    expect(tanpa[0]).not.toContain('Nama pasien');
-    expect(JSON.stringify(tanpa)).not.toContain('Budi');
-    const dengan = susunEksporLengkap(DATA, { sertakanNama: true }).find((s) => s.nama === 'Transaksi').baris;
-    expect(dengan[0][3]).toBe('Nama pasien');
-    expect(dengan[1][3]).toBe('Budi');
-    expect(dengan[1].at(-4)).toBe('Tunai');
-    expect(dengan[1].at(-3)).toBe('Lunas');
+  it('sheet Transaksi tanpa nama pasien; Uang Masuk berjumlah sama dengan pendapatan', () => {
+    const sheets = susunEksporLengkap(DATA);
+    const trx = sheets.find((s) => s.nama === 'Transaksi').baris;
+    expect(trx[0]).not.toContain('Nama pasien');
+    expect(trx[1].slice(0, 3)).toEqual(['2026-10-05', 'INV-1', 'RM-001']);
+    expect(trx[1].at(-4)).toBe('Tunai');
+    expect(trx[1].at(-3)).toBe('Lunas');
+    const masuk = sheets.find((s) => s.nama === 'Uang Masuk').baris;
+    expect(masuk).toHaveLength(5);
+    expect(masuk.at(-1)[3]).toBe(850000);
   });
 
   it('rekap tindakan: margin kosong bila modal belum dihitung', () => {
@@ -106,7 +112,7 @@ describe('susunEksporLengkap', () => {
     const baca = XLSX.read(XLSX.write(wb, { type: 'array', bookType: 'xlsx' }));
     expect(baca.SheetNames).toEqual(URUTAN_SHEET);
     const ringkas = XLSX.utils.sheet_to_json(baca.Sheets.Ringkasan, { header: 1 });
-    expect(ringkas.find((b) => b[0] === 'Laba bersih')[1]).toBe(500000);
+    expect(ringkas.find((b) => b[0] === 'Laba bersih')[1]).toBe(600000);
     expect(wb.Sheets.Ringkasan.B7.z).toBe('#,##0');
     expect(wb.Sheets.Ringkasan.B10.z).toBeUndefined(); // margin (%) bukan rupiah
     expect(namaBerkasEkspor('Klinik Gigi Sehat & Ceria', DATA.periode)).toBe('Dentiva_Ekspor_Klinik_Gigi_Sehat_Ceria_2026-10-01_sd_2026-11-30.xlsx');

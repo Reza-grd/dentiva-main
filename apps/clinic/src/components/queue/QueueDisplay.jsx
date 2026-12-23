@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useMemo } from 'react';
 import { useParams } from 'react-router-dom';
 import { supabase } from '../../services/supabase';
 import { Stethoscope, Clock, MonitorOff } from 'lucide-react';
@@ -23,6 +23,22 @@ const ANNOUNCE_MS = 7000;
 const MESSAGE_INTERVAL_MS = 9000;
 
 const pad = (n) => String(n ?? '').padStart(2, '0');
+
+/** Berapa baris antrean yang muat utuh di layar ini, supaya "+N lainnya" cocok dengan yang tampak (F23). */
+function useBarisMuat(kunci) {
+  const [el, ref] = useState(null);
+  const [muat, setMuat] = useState(Infinity);
+  useLayoutEffect(() => {
+    if (!el) return undefined;
+    const ukur = () => setMuat(Array.from(el.children).filter((b) => b.offsetTop + b.offsetHeight <= el.clientHeight + 1).length);
+    ukur();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(ukur);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [el, kunci]);
+  return [ref, muat];
+}
 
 /** Angka yang "menghitung" halus menuju nilai baru. */
 function useCountUp(value, duration = 900) {
@@ -106,11 +122,11 @@ const QueueDisplay = () => {
 
   // Pengumuman layar penuh saat ada pasien baru dipanggil (bukan saat layar pertama dibuka)
   useEffect(() => {
-    const current = new Set(ongoing.map((v) => v.no));
+    const current = new Set(ongoing.map((v) => v.kunci || v.no));
     const prev = seenOngoing.current;
     seenOngoing.current = current;
     if (!prev) return undefined;
-    const fresh = ongoing.find((v) => !prev.has(v.no));
+    const fresh = ongoing.find((v) => !prev.has(v.kunci || v.no));
     if (!fresh) return undefined;
     setAnnounce(fresh);
     const t = setTimeout(() => setAnnounce(null), ANNOUNCE_MS);
@@ -159,6 +175,8 @@ const QueueDisplay = () => {
     </div>
   );
 
+  const [refDaftar, barisMuat] = useBarisMuat(waiting.length);
+
   if (unavailable || loading) {
     return (
       <div className="qd qd--center">
@@ -186,6 +204,8 @@ const QueueDisplay = () => {
 
   const next = waiting[0];
   const rest = waiting.slice(1, 6);
+  const tampak = Math.min(barisMuat, rest.length);
+  const lainnya = waiting.length - 1 - tampak;
   const primary = ongoing[0];
   const others = ongoing.slice(1, 4);
 
@@ -271,9 +291,9 @@ const QueueDisplay = () => {
                     {next.time && <span className="qd-time"><Clock size={15} strokeWidth={1.5} /> {next.time}</span>}
                   </div>
                 </div>
-                <ol className="qd-list">
+                <ol className="qd-list" ref={refDaftar}>
                   {rest.map((v, i) => (
-                    <li key={v.no} className="qd-row" style={{ animationDelay: `${i * 90}ms` }}>
+                    <li key={v.no} className="qd-row" style={{ animationDelay: `${i * 90}ms`, visibility: i < tampak ? undefined : 'hidden' }}>
                       <span className="qd-row__no">{pad(v.no)}</span>
                       <span className="qd-row__initials">{v.initials}</span>
                       <span className="qd-row__doctor">{v.doctor || '—'}</span>
@@ -281,7 +301,7 @@ const QueueDisplay = () => {
                     </li>
                   ))}
                 </ol>
-                {waiting.length > 6 && <p className="qd-more">+{waiting.length - 6} pasien lainnya</p>}
+                {lainnya > 0 && <p className="qd-more">+{lainnya} pasien lainnya</p>}
               </>
             ) : (
               <div className="qd-empty qd-empty--small">

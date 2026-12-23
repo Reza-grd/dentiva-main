@@ -1,6 +1,7 @@
 import { supabase } from './supabase.js';
 import { encryptionService } from './encryptionService.js';
 import { getTodayLocal } from '../utils/dateUtils.js';
+import { terjemahkanGalat } from '../utils/galatDatabase.js';
 import { satusehatService } from './satusehatService.js';
 
 async function decryptVisitsList(list) {
@@ -47,6 +48,22 @@ async function decryptVisitsList(list) {
   return list;
 }
 
+const embedBayar = (statusBayar) => (statusBayar && statusBayar !== 'none' ? 'payments!inner' : 'payments');
+
+/** Saringan yang sama untuk daftar dan jumlahnya. */
+function saringKunjungan(q, { patientId, patientIds, dokterIdFilter, dateFrom, dateTo, status, statusBayar }) {
+  let query = q;
+  if (patientId)       query = query.eq('patient_id', patientId);
+  if (patientIds)      query = query.in('patient_id', patientIds);
+  if (dokterIdFilter)  query = query.eq('dokter_id', dokterIdFilter);
+  if (dateFrom)        query = query.gte('tanggal_kunjungan', dateFrom);
+  if (dateTo)          query = query.lte('tanggal_kunjungan', dateTo);
+  if (status)          query = query.eq('status', status);
+  if (statusBayar === 'none') query = query.is('payments', null);
+  else if (statusBayar) query = query.eq('payments.status_pembayaran', statusBayar);
+  return query;
+}
+
 export const visitService = {
   // Get all visits — lengkap dengan dokter, pasien, tindakan, dan payment status
   async getAllVisits({ page = 1, limit = 20 } = {}) {
@@ -79,7 +96,8 @@ export const visitService = {
   },
 
   // Get all visits with payment info — untuk VisitHistory timeline
-  async getAllVisitsWithPayments({ patientId, dokterIdFilter, dateFrom, dateTo, page = 1, limit = 20 } = {}) {
+  // Status kunjungan, status bayar ('none' = belum ada tagihan) & pasien hasil pencarian disaring di server (F48).
+  async getAllVisitsWithPayments({ patientId, patientIds, dokterIdFilter, dateFrom, dateTo, status, statusBayar, page = 1, limit = 20 } = {}) {
     try {
       const offset = (page - 1) * limit;
       let query = supabase
@@ -88,7 +106,7 @@ export const visitService = {
           *,
           patient:patients(id, nama_lengkap, no_rm, no_wa),
           dokter:users!dokter_id(id, full_name),
-          payments(id, invoice_number, total_bayar, status_pembayaran, metode_pembayaran, tanggal_pembayaran),
+          ${embedBayar(statusBayar)}(id, invoice_number, total_bayar, status_pembayaran, metode_pembayaran, tanggal_pembayaran),
           visit_treatments(
             id, treatment_id, tooth_number, quantity, harga_satuan, subtotal, notes,
             petugas_id, mulai_pada, selesai_pada, alat_medis,
@@ -99,10 +117,7 @@ export const visitService = {
         .is('deleted_at', null)
         .order('tanggal_kunjungan', { ascending: false });
 
-      if (patientId)       query = query.eq('patient_id', patientId);
-      if (dokterIdFilter)  query = query.eq('dokter_id', dokterIdFilter);
-      if (dateFrom)        query = query.gte('tanggal_kunjungan', dateFrom);
-      if (dateTo)          query = query.lte('tanggal_kunjungan', dateTo);
+      query = saringKunjungan(query, { patientId, patientIds, dokterIdFilter, dateFrom, dateTo, status, statusBayar });
 
       // Apply pagination
       query = query.range(offset, offset + limit - 1);
@@ -113,6 +128,30 @@ export const visitService = {
       return { success: true, data: decryptedData, count };
     } catch (error) {
       console.error('Error fetching visits with payments:', error);
+      return { success: false, error: error.message };
+    }
+  },
+
+  // Jumlah kunjungan atas SELURUH hasil saringan, bukan hanya halaman yang tampil (F48)
+  async hitungKunjungan(saringan = {}) {
+    try {
+      const hitung = async (tambahan) => {
+        if (tambahan.status && saringan.status && tambahan.status !== saringan.status) return 0;
+        if (tambahan.statusBayar && saringan.statusBayar && tambahan.statusBayar !== saringan.statusBayar) return 0;
+        const f = { ...saringan, ...tambahan };
+        const { count, error } = await saringKunjungan(
+          supabase.from('visits').select(f.statusBayar ? `id, ${embedBayar(f.statusBayar)}(id)` : 'id', { count: 'exact', head: true }).is('deleted_at', null), f,
+        );
+        if (error) throw error;
+        return count || 0;
+      };
+      const [total, completed, ongoing, scheduled, paid, unpaid] = await Promise.all([
+        hitung({}), hitung({ status: 'completed' }), hitung({ status: 'ongoing' }), hitung({ status: 'scheduled' }),
+        hitung({ statusBayar: 'paid' }), hitung({ status: 'completed', statusBayar: 'none' }),
+      ]);
+      return { success: true, data: { total, completed, ongoing, scheduled, paid, unpaid } };
+    } catch (error) {
+      console.error('Error counting visits:', error);
       return { success: false, error: error.message };
     }
   },
@@ -304,8 +343,25 @@ export const visitService = {
           error: 'Akun Anda belum berizin membuat kunjungan (peran/izin akun belum lengkap). Minta admin klinik atau tim Dentiva memeriksa peran akun Anda.',
         };
       }
-      return { success: false, error: error.message };
+      return { success: false, error: terjemahkanGalat(error.message) };
     }
+  },
+
+  /** Ada kunjungan yang sudah dikunci? Bila gagal dibaca dianggap tidak: penguncian tetap dijaga server. */
+  async adaYangTerkunci(ids) {
+    try {
+      const { data } = await supabase.from('visits').select('id').in('id', ids).eq('is_locked', true);
+      return Array.isArray(data) && data.length > 0;
+    } catch {
+      return false;
+    }
+  },
+
+  // Booking online yang sudah menjadi kunjungan: jamnya tidak dihitung dua kali (F10).
+  async tautkanBooking(bookingId, visitId) {
+    const { error } = await supabase.from('booking_requests').update({ visit_id: visitId }).eq('id', bookingId);
+    if (error) console.error('Error linking booking:', error);
+    return { success: !error };
   },
 
   async updateVisit(visitId, visitData) {
@@ -354,7 +410,7 @@ export const visitService = {
       return { success: true, data: decryptedData };
     } catch (error) {
       console.error('Error updating visit:', error);
-      return { success: false, error: error.message };
+      return { success: false, error: terjemahkanGalat(error.message) };
     }
   },
 

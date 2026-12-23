@@ -2,6 +2,7 @@ import { supabase } from './supabase.js';
 import { encryptionService } from './encryptionService.js';
 import logger from '../utils/logger.js';
 import { sanitizeSearchTerm } from '../utils/stringUtils.js';
+import { getTodayLocal } from '../utils/dateUtils';
 
 const K1_OPTIONAL_FIELDS = [
   'nama_ibu_kandung',
@@ -105,9 +106,27 @@ async function decryptPatientList(list) {
   return list;
 }
 
+/** Kolom ya/tidak di medical_history selain hipertensi, jantung, asma, diabetes, alergi. Dipakai saat MEMUAT dan MENYIMPAN. */
+const PENYAKIT_LAIN = [
+  'stroke', 'ginjal', 'hepatitis', 'tuberkulosis', 'hiv', 'thalassemia', 'hemofilia', 'osteoporosis',
+  'tiroid', 'epilepsi', 'kanker', 'asam_urat', 'reumatik', 'glaukoma', 'covid19',
+];
+
 export const patientService = {
   // VIEW FIX: gunakan v_patient_summary untuk mendapat total_visits, last_visit, total_spent dengan paginasi server-side
-  async getAllPatients({ page = 1, limit = 20, searchTerm = '', gender = 'all', status = 'all' } = {}) {
+  /** Id pasien yang cocok (nama, No. RM, WA, alamat) dari SELURUH pasien klinik; null bila server tidak bisa mencari. */
+  async cariIdPasien(kata) {
+    try {
+      // Paling banyak 150 pasien (terbaru dulu) agar alamat permintaan berikutnya tidak terlalu panjang.
+      const { data, error } = await supabase.rpc('cari_pasien_id', { p_kata: kata, p_batas: 150 });
+      if (error || !Array.isArray(data)) return null;
+      return data.map((x) => (typeof x === 'string' ? x : x.cari_pasien_id)).filter(Boolean);
+    } catch {
+      return null;
+    }
+  },
+
+  async getAllPatients({ page = 1, limit = 20, searchTerm = '', gender = 'all', status = 'all', terdaftarSejak = null } = {}) {
     try {
       const offset = (page - 1) * limit;
 
@@ -115,8 +134,12 @@ export const patientService = {
         .from('v_patient_summary')
         .select('*', { count: 'exact' });
 
-      // Apply search term if specified
-      if (searchTerm && searchTerm.trim()) {
+      // Nama, WA & alamat terenkripsi: pencarian dikerjakan server atas seluruh pasien.
+      const idCocok = searchTerm?.trim().length >= 2 ? await this.cariIdPasien(searchTerm.trim()) : null;
+      if (idCocok) {
+        if (!idCocok.length) return { success: true, data: [], count: 0 };
+        query = query.in('id', idCocok);
+      } else if (searchTerm && searchTerm.trim()) {
         const term = sanitizeSearchTerm(searchTerm);
         if (term) {
           query = query.or(`nama_lengkap.ilike.%${term}%,no_rm.ilike.%${term}%,no_rm_lama.ilike.%${term}%,no_wa.ilike.%${term}%,alamat.ilike.%${term}%,alamat_detail.ilike.%${term}%`);
@@ -130,6 +153,7 @@ export const patientService = {
       if (status && status !== 'all') {
         query = query.eq('status', status);
       }
+      if (terdaftarSejak) query = query.gte('created_at', terdaftarSejak);
 
       // Add ordering, offset, and limit
       query = query
@@ -142,7 +166,7 @@ export const patientService = {
 
        // Workaround sementara untuk pencarian pada field terenkripsi
        // idealnya pakai blind-index/hash kolom terpisah untuk pencarian.
-       if (data.length === 0 && searchTerm && searchTerm.trim() && !/^\d+$/.test(searchTerm.trim())) {
+       if (!idCocok && data.length === 0 && searchTerm && searchTerm.trim() && !/^\d+$/.test(searchTerm.trim())) {
          const term = sanitizeSearchTerm(searchTerm).toLowerCase();
          let fallbackQuery = supabase.from('v_patient_summary').select('*').order('created_at', { ascending: false }).limit(200);
          if (gender && gender !== 'all') fallbackQuery = fallbackQuery.eq('jenis_kelamin', gender);
@@ -253,7 +277,10 @@ export const patientService = {
         asma: mh.asma || false,
         diabetes: mh.diabetes || false,
         alergi: mh.alergi || false,
+        // Semua kolom wajib dimuat: yang tidak dimuat akan tersimpan ulang sebagai "tidak" (bug F34).
+        ...Object.fromEntries(PENYAKIT_LAIN.map((k) => [k, mh[k] || false])),
         alergi_detail: mh.alergi_detail || '',
+        konsumsi_obat: mh.konsumsi_obat || '',
         riwayat_lain: mh.riwayat_lain || ''
       } : null;
 
@@ -268,7 +295,7 @@ export const patientService = {
         diastema: cd.diastema || '',
         gigi_anomali: cd.gigi_anomali || '',
         lain_lain: cd.lain_lain || '',
-        tanggal_pencatatan: cd.tanggal_pencatatan || new Date().toISOString().split('T')[0],
+        tanggal_pencatatan: cd.tanggal_pencatatan || getTodayLocal(),
         diagnosis_list: cd.diagnosis_list || [],
         treatment_list: cd.treatment_list || [],
         total_treatment_cost: cd.total_treatment_cost || 0,
@@ -459,6 +486,20 @@ export const patientService = {
     }
   },
 
+  /** Pasien yang sudah terdaftar di antara baris ini (NIK sama, atau nama & tanggal lahir sama): [{ indeks, no_rm, nama, alasan }]. */
+  async cekTerdaftar(baris) {
+    try {
+      const { data, error } = await supabase.rpc('cek_pasien_terdaftar', {
+        p_baris: baris.map((b) => ({ nama: b.nama_lengkap || '', tanggal_lahir: b.tanggal_lahir || null, nik: b.nik || null, no_wa: b.no_wa || null })),
+      });
+      if (error) throw error;
+      return { success: true, data: data || [] };
+    } catch (error) {
+      console.error('Error checking registered patients:', error);
+      return { success: false, error: error.message, data: [] };
+    }
+  },
+
   /**
    * Impor banyak pasien sekaligus (hasil utils/patientImport). Dienkripsi di server
    * per potongan 50 baris; nomor RM dibuat trigger generate_no_rm. Batas kuota paket
@@ -553,7 +594,11 @@ export const patientService = {
   async searchPatients(searchTerm) {
     try {
       let query = supabase.from('v_patient_summary').select('*');
-      if (searchTerm && searchTerm.trim()) {
+      const idCocok = searchTerm?.trim().length >= 2 ? await this.cariIdPasien(searchTerm.trim()) : null;
+      if (idCocok) {
+        if (!idCocok.length) return { success: true, data: [] };
+        query = query.in('id', idCocok);
+      } else if (searchTerm && searchTerm.trim()) {
         const term = sanitizeSearchTerm(searchTerm);
         if (term) {
           query = query.or(`nama_lengkap.ilike.%${term}%,no_rm.ilike.%${term}%,no_rm_lama.ilike.%${term}%,no_wa.ilike.%${term}%`);
@@ -565,7 +610,7 @@ export const patientService = {
 
       // Workaround sementara untuk pencarian pada field terenkripsi
       // idealnya pakai blind-index/hash kolom terpisah untuk pencarian.
-      if (data.length === 0 && searchTerm && searchTerm.trim() && !/^\d+$/.test(searchTerm.trim())) {
+      if (!idCocok && data.length === 0 && searchTerm && searchTerm.trim() && !/^\d+$/.test(searchTerm.trim())) {
         const term = sanitizeSearchTerm(searchTerm).toLowerCase();
         const { data: fallbackData, error: fallbackError } = await supabase.from('v_patient_summary').select('*').order('created_at', { ascending: false }).limit(200);
         if (!fallbackError && fallbackData) {
@@ -601,21 +646,7 @@ export const patientService = {
         asma: historyData.asma || false,
         diabetes: historyData.diabetes || false,
         alergi: historyData.alergi || false,
-        stroke: historyData.stroke || false,
-        ginjal: historyData.ginjal || false,
-        hepatitis: historyData.hepatitis || false,
-        tuberkulosis: historyData.tuberkulosis || false,
-        hiv: historyData.hiv || false,
-        thalassemia: historyData.thalassemia || false,
-        hemofilia: historyData.hemofilia || false,
-        osteoporosis: historyData.osteoporosis || false,
-        tiroid: historyData.tiroid || false,
-        epilepsi: historyData.epilepsi || false,
-        kanker: historyData.kanker || false,
-        asam_urat: historyData.asam_urat || false,
-        reumatik: historyData.reumatik || false,
-        glaukoma: historyData.glaukoma || false,
-        covid19: historyData.covid19 || false,
+        ...Object.fromEntries(PENYAKIT_LAIN.map((k) => [k, historyData[k] || false])),
         alergi_detail: encrypted[0],
         konsumsi_obat: encrypted[1],
         riwayat_lain: encrypted[2]
@@ -653,7 +684,7 @@ export const patientService = {
         diastema: clinicalData.diastema || '',
         gigi_anomali: clinicalData.gigi_anomali || '',
         lain_lain: clinicalData.lain_lain || '',
-        tanggal_pencatatan: clinicalData.tanggal_pencatatan || new Date().toISOString().split('T')[0],
+        tanggal_pencatatan: clinicalData.tanggal_pencatatan || getTodayLocal(),
         diagnosis_list: clinicalData.diagnosis_list || [],
         treatment_list: clinicalData.treatment_list || [],
         total_treatment_cost: clinicalData.total_treatment_cost || 0,
@@ -968,6 +999,18 @@ export const patientService = {
   // =====================================================
   // SAVE REFERRAL LETTER
   // =====================================================
+  async getReferralLetters(patientId) {
+    try {
+      const { data, error } = await supabase.from('patient_referrals').select('*')
+        .eq('patient_id', patientId).is('deleted_at', null).order('created_at', { ascending: false });
+      if (error) throw error;
+      return { success: true, data: data || [] };
+    } catch (error) {
+      console.error('Error loading referral letters:', error);
+      return { success: false, error: error.message, data: [] };
+    }
+  },
+
   async saveReferralLetter(referralData) {
     try {
       const { data, error } = await supabase

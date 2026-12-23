@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
+import { getTodayLocal } from '../../utils/dateUtils';
 import { Plus, Pencil, Trash2, CheckCircle, AlertCircle, Calendar as CalendarIcon, Save } from 'lucide-react';
 import LoadingSpinner from '../common/LoadingSpinner';
+import { terjemahkanGalat } from '../../utils/galatDatabase';
 import ConfirmDialog from '../common/ConfirmDialog';
 import { costingService } from '../../services/costingService';
 
-const OverheadCosts = () => {
+const OverheadCosts = ({ onBerubah }) => {
   const [costs, setCosts] = useState([]);
   const [target, setTarget] = useState(null);
   const [deleteTargetId, setDeleteTargetId] = useState(null);
@@ -26,7 +28,7 @@ const OverheadCosts = () => {
   });
 
   // Target Form
-  const currentMonth = new Date().toISOString().substring(0, 8) + '01'; // YYYY-MM-01
+  const currentMonth = getTodayLocal().substring(0, 8) + '01'; // YYYY-MM-01
   const [targetForm, setTargetForm] = useState({
     periode: currentMonth,
     total_overhead_bulanan: '',
@@ -94,6 +96,7 @@ const OverheadCosts = () => {
     const res = await costingService.upsertOverheadCost(payload);
     if (res.success) {
       setSuccess('Biaya operasional berhasil disimpan');
+      onBerubah?.();
       closeModal();
       loadData();
     } else {
@@ -111,6 +114,7 @@ const OverheadCosts = () => {
     const res = await costingService.deleteOverheadCost(deleteTargetId);
     if (res.success) {
       setSuccess('Biaya berhasil dihapus');
+      onBerubah?.();
       loadData();
     } else {
       setError(res.error);
@@ -131,6 +135,7 @@ const OverheadCosts = () => {
     );
     if (res.success) {
       setSuccess('Target bulanan berhasil dikunci');
+      onBerubah?.();
       setIsEditingTarget(false);
       loadData();
     } else {
@@ -142,6 +147,7 @@ const OverheadCosts = () => {
   const openAddModal = () => {
     setEditTarget(null);
     setFormData({ nama_biaya: '', kategori: '', jumlah_bulanan: '', aktif: true, catatan: '' });
+    setError(null);
     setShowModal(true);
   };
 
@@ -154,6 +160,7 @@ const OverheadCosts = () => {
       aktif: cost.aktif,
       catatan: cost.catatan || ''
     });
+    setError(null);
     setShowModal(true);
   };
 
@@ -169,10 +176,10 @@ const OverheadCosts = () => {
 
   return (
     <div className="space-y-6">
-      {error && (
+      {error && !showModal && (
         <div className="bg-red-50 text-red-600 p-4 rounded-lg flex items-center gap-2">
           <AlertCircle size={20} />
-          {error}
+          {terjemahkanGalat(error)}
         </div>
       )}
       {success && (
@@ -342,6 +349,7 @@ const OverheadCosts = () => {
             </div>
             
             <div className="p-6 space-y-4">
+              {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-300">{terjemahkanGalat(error)}</p>}
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Kategori</label>
                 <input 

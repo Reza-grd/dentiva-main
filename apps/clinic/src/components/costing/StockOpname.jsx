@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { Settings, Plus, CheckCircle, AlertCircle, FileText } from 'lucide-react';
 import LoadingSpinner from '../common/LoadingSpinner';
+import { terjemahkanGalat } from '../../utils/galatDatabase';
 import { inventoryService } from '../../services/inventoryService';
 import { useAuth } from '../../contexts/AuthContext';
+import { getTodayLocal } from '../../utils/dateUtils';
 
-const StockOpname = () => {
+const StockOpname = ({ onBerubah }) => {
   const { userProfile } = useAuth();
   const [opnames, setOpnames] = useState([]);
   const [materials, setMaterials] = useState([]);
@@ -15,7 +17,7 @@ const StockOpname = () => {
 
   const [showModal, setShowModal] = useState(false);
   const [formData, setFormData] = useState({
-    tanggal: new Date().toISOString().substring(0, 10),
+    tanggal: getTodayLocal(),
     material_id: '',
     stok_sistem: 0,
     stok_fisik: '',
@@ -79,6 +81,7 @@ const StockOpname = () => {
     
     if (res.success) {
       setSuccess('Stok opname berhasil dicatat dan saldo disesuaikan');
+      onBerubah?.();
       setShowModal(false);
       loadData();
     } else {
@@ -91,10 +94,10 @@ const StockOpname = () => {
 
   return (
     <div className="space-y-6">
-      {error && (
+      {error && !showModal && (
         <div className="bg-red-50 text-red-600 p-4 rounded-lg flex items-center gap-2">
           <AlertCircle size={20} />
-          {error}
+          {terjemahkanGalat(error)}
         </div>
       )}
       {success && (
@@ -112,14 +115,15 @@ const StockOpname = () => {
         <button
           onClick={() => {
             setFormData({
-              tanggal: new Date().toISOString().substring(0, 10),
+              tanggal: getTodayLocal(),
               material_id: '',
               stok_sistem: 0,
               stok_fisik: '',
               catatan: ''
             });
             setSelectedMaterial(null);
-            setShowModal(true);
+            setError(null);
+    setShowModal(true);
           }}
           className="flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-lg text-sm font-medium hover:bg-primary-700 transition-colors"
         >
@@ -187,6 +191,7 @@ const StockOpname = () => {
             </div>
             
             <form onSubmit={handleSave} className="p-6 space-y-4">
+              {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-300">{terjemahkanGalat(error)}</p>}
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Tanggal</label>
                 <input 

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { getTodayLocal } from '../../utils/dateUtils';
 import Memuat from '../ui/Memuat';
 import { FlaskConical, Receipt, CheckCircle2, RefreshCw } from 'lucide-react';
 import {
@@ -25,7 +26,7 @@ function getMonthRange(ym) {
  */
 export default function AdminLabCostsTable() {
   const toast = useToast();
-  const [month, setMonth] = useState(() => new Date().toISOString().slice(0, 7));
+  const [month, setMonth] = useState(() => getTodayLocal().slice(0, 7));
   const [loading, setLoading] = useState(true);
   const [rows, setRows] = useState([]);
   const [recordingId, setRecordingId] = useState(null);
@@ -47,13 +48,15 @@ export default function AdminLabCostsTable() {
   }, [loadRows]);
 
   const totals = useMemo(() => {
-    const totalBiaya = rows.reduce((sum, r) => sum + (Number(r.lab_cost_idr) || 0), 0);
-    const tercatat = rows.filter((r) => Boolean(r.expense_id)).length;
-    return { totalBiaya, tercatat };
+    // Order yang dibatalkan tetap tampil di tabel, tetapi tidak dijumlahkan (F54).
+    const aktif = rows.filter((r) => r.status !== 'batal');
+    const totalBiaya = aktif.reduce((sum, r) => sum + (Number(r.lab_cost_idr) || 0), 0);
+    const tercatat = aktif.filter((r) => Boolean(r.expense_id)).length;
+    return { totalBiaya, tercatat, jumlah: aktif.length, batal: rows.length - aktif.length };
   }, [rows]);
 
   const handleRecordExpense = async (row) => {
-    if (row.expense_id || (Number(row.lab_cost_idr) || 0) <= 0) return;
+    if (row.expense_id || row.status === 'batal' || (Number(row.lab_cost_idr) || 0) <= 0) return;
     setRecordingId(row.id);
     const res = await dentalLabService.catatBiayaKePengeluaran({ orderId: row.id });
     setRecordingId(null);
@@ -113,13 +116,13 @@ export default function AdminLabCostsTable() {
         <div className="p-3 rounded-xl bg-gray-50/80 dark:bg-gray-800/40 border border-border">
           <span className="text-text-muted block">Jumlah Order</span>
           <span className="text-base font-semibold text-text-primary tabular-nums mt-0.5 block">
-            {rows.length} order
+            {totals.jumlah} order{totals.batal ? ` (+${totals.batal} batal)` : ''}
           </span>
         </div>
         <div className="p-3 rounded-xl bg-gray-50/80 dark:bg-gray-800/40 border border-border">
           <span className="text-text-muted block">Tercatat ke Pengeluaran</span>
           <span className="text-base font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums mt-0.5 block">
-            {totals.tercatat} / {rows.length} order
+            {totals.tercatat} / {totals.jumlah} order
           </span>
         </div>
       </div>
@@ -169,6 +172,8 @@ export default function AdminLabCostsTable() {
                         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-semibold text-[11px]">
                           <CheckCircle2 size={12} /> Tercatat
                         </span>
+                      ) : row.status === 'batal' ? (
+                        <span className="text-text-muted">Tidak dihitung</span>
                       ) : (
                         <button
                           type="button"

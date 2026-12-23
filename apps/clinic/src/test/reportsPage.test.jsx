@@ -13,11 +13,10 @@ vi.mock('../services/financialService', () => ({
     })),
   },
 }));
-vi.mock('../services/treatmentService', () => ({
-  treatmentService: { getPopularTreatments: vi.fn(async () => ({ data: [{ nama: 'Scaling', jumlah: 30 }, { nama: 'Tambal', jumlah: 10 }] })) },
-}));
 vi.mock('../services/dashboardService', () => ({
-  dashboardService: { getMonthlyVisits: vi.fn(async () => ({ data: BULAN.map((label, i) => ({ label: label.slice(0, 3), kunjungan: i === 2 ? 12 : 0 })) })) },
+  dashboardService: {
+    getPopularTreatments: vi.fn(async () => ({ data: [{ nama: 'Scaling', jumlah: 30 }, { nama: 'Tambal', jumlah: 10 }] })),
+    getMonthlyVisits: vi.fn(async () => ({ data: BULAN.map((label, i) => ({ label: label.slice(0, 3), kunjungan: i === 2 ? 12 : 0 })) })) },
 }));
 vi.mock('../contexts/PermissionsContext', () => ({ usePermission: () => ({ hasFeature: () => false }) }));
 vi.mock('../components/common/ToastNotification', () => ({ useToast: () => ({ showToast: vi.fn(), success: vi.fn(), error: vi.fn() }) }));

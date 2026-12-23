@@ -7,6 +7,8 @@ import { cashierShiftService } from '../../services/cashierShiftService';
 import StatCard from '../ui/StatCard';
 import CashierClosingModal from './CashierClosingModal';
 import AccountsReceivableTab from '../financial/AccountsReceivableTab';
+import SiapDitagihTab from './SiapDitagihTab';
+import { visitService } from '../../services/visitService';
 
 const PaymentList = () => {
   const [payments, setPayments] = useState([]);
@@ -32,6 +34,12 @@ const PaymentList = () => {
   useEffect(() => { if (tabUrl) setActiveTab(tabUrl); }, [tabUrl, kunciLokasi]);
   const [cashierModalOpen, setCashierModalOpen] = useState(false);
   const [hasOpenShift, setHasOpenShift] = useState(false);
+
+  const [jumlahBelumDitagih, setJumlahBelumDitagih] = useState(null);
+  useEffect(() => {
+    visitService.getAllVisitsWithPayments({ status: 'completed', statusBayar: 'none', page: 1, limit: 1 })
+      .then((r) => { if (r?.success) setJumlahBelumDitagih(r.count || 0); });
+  }, []);
 
   const loadShiftStatus = useCallback(async () => {
     const res = await cashierShiftService.getShifts({ limit: 5 });
@@ -182,6 +190,20 @@ const PaymentList = () => {
         <button
           type="button"
           role="tab"
+          aria-selected={activeTab === 'ditagih'}
+          onClick={() => setActiveTab('ditagih')}
+          className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium border transition-colors ${
+            activeTab === 'ditagih'
+              ? 'bg-accent-primary text-white border-transparent shadow-sm'
+              : 'bg-card text-text-muted border-border hover:text-text-primary'
+          }`}
+        >
+          <CheckCircle size={15} />
+          Siap Ditagih{jumlahBelumDitagih ? ` (${jumlahBelumDitagih})` : ''}
+        </button>
+        <button
+          type="button"
+          role="tab"
           aria-selected={activeTab === 'piutang'}
           onClick={() => setActiveTab('piutang')}
           className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium border transition-colors ${
@@ -197,6 +219,8 @@ const PaymentList = () => {
 
       {activeTab === 'piutang' ? (
         <AccountsReceivableTab />
+      ) : activeTab === 'ditagih' ? (
+        <SiapDitagihTab onJumlah={setJumlahBelumDitagih} />
       ) : (
         <>
 

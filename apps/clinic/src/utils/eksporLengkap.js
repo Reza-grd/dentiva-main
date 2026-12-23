@@ -10,19 +10,19 @@ import { daftarBulan, formatTanggal, tanggalWib } from './periodeEkspor';
 const n = (v) => (v === null || v === undefined || v === '' ? 0 : Number(v) || 0);
 const bulat = (v) => Math.round(n(v));
 const persen = (a, b) => (n(b) > 0 ? Math.round((n(a) / n(b)) * 1000) / 10 : 0);
-const LABEL_METODE = { cash: 'Tunai', tunai: 'Tunai', transfer: 'Transfer', qris: 'QRIS', debit: 'Kartu debit', kredit: 'Kartu kredit', card: 'Kartu' };
+const LABEL_METODE = { cash: 'Tunai', tunai: 'Tunai', transfer: 'Transfer', qris: 'QRIS', debit: 'Kartu debit', kredit: 'Kartu kredit', card: 'Kartu', credit: 'Kartu kredit', insurance: 'Asuransi' };
 const LABEL_STATUS = { paid: 'Lunas', pending: 'Belum lunas', unpaid: 'Belum lunas', partial: 'Sebagian', refunded: 'Dikembalikan', cancelled: 'Dibatalkan' };
 const label = (peta, v) => peta[String(v || '').toLowerCase()] || v || '';
 
 export const URUTAN_SHEET = [
-  'Ringkasan', 'Laporan Bulanan', 'Transaksi', 'Pengeluaran', 'Biaya Overhead',
+  'Ringkasan', 'Laporan Bulanan', 'Transaksi', 'Uang Masuk', 'Pengeluaran', 'Biaya Overhead',
   'Tindakan & HPP', 'Rekap Tindakan', 'Stok Bahan', 'Mutasi Stok', 'Pembelian Bahan', 'Keterangan',
 ];
 
 /** Hitung angka ringkasan dari data mentah (dipakai sheet Ringkasan & diuji terpisah). */
 export function hitungRingkasan(d) {
   const lunas = (d.pembayaran || []).filter((p) => String(p.status_pembayaran).toLowerCase() === 'paid');
-  const pendapatan = lunas.reduce((s, p) => s + n(p.total_bayar), 0);
+  const pendapatan = (d.uangMasuk || []).reduce((s, u) => s + n(u.amount_idr), 0);
   const pengeluaran = (d.pengeluaran || []).reduce((s, e) => s + n(e.jumlah), 0);
   const pembelianBahan = (d.pembelian || []).reduce((s, b) => s + n(b.total_harga), 0);
   const nilaiPersediaan = (d.bahan || []).reduce((s, b) => s + n(b.stok_saat_ini) * n(b.harga_rata2), 0);
@@ -46,7 +46,7 @@ export function hitungRingkasan(d) {
 }
 
 /** Susun semua sheet → [{ nama, baris: any[][], uang: number[] (indeks kolom rupiah), lebar: number[] }]. */
-export function susunEksporLengkap(d, { sertakanNama = false } = {}) {
+export function susunEksporLengkap(d) {
   const { periode } = d;
   const r = hitungRingkasan(d);
   const sheets = [];
@@ -59,7 +59,7 @@ export function susunEksporLengkap(d, { sertakanNama = false } = {}) {
     ['Dibuat', `${d.dibuatPada || ''} oleh ${d.dibuatOleh || ''}`],
     [],
     ['KEUANGAN', 'Nilai (Rp)'],
-    ['Pendapatan (pembayaran lunas)', bulat(r.pendapatan)],
+    ['Pendapatan (uang yang diterima)', bulat(r.pendapatan)],
     ['Pengeluaran', bulat(r.pengeluaran)],
     ['Laba bersih', bulat(r.labaBersih)],
     ['Margin laba (%)', r.marginPersen],
@@ -83,28 +83,35 @@ export function susunEksporLengkap(d, { sertakanNama = false } = {}) {
 
   // Laporan bulanan
   const perBulan = Object.fromEntries(daftarBulan(periode.mulai, periode.akhir).map((b) => [b.kunci, { ...b, pend: 0, trx: 0, peng: 0 }]));
-  (d.pembayaran || []).forEach((p) => {
-    if (String(p.status_pembayaran).toLowerCase() !== 'paid') return;
-    const k = tanggalWib(p.tanggal_pembayaran).slice(0, 7);
-    if (perBulan[k]) { perBulan[k].pend += n(p.total_bayar); perBulan[k].trx += 1; }
+  (d.uangMasuk || []).forEach((u) => {
+    const k = tanggalWib(u.received_at).slice(0, 7);
+    if (perBulan[k]) { perBulan[k].pend += n(u.amount_idr); perBulan[k].trx += 1; }
   });
   (d.pengeluaran || []).forEach((e) => { const k = String(e.tanggal_expense).slice(0, 7); if (perBulan[k]) perBulan[k].peng += n(e.jumlah); });
   const bulanan = Object.values(perBulan);
   tambah('Laporan Bulanan', [
-    ['Bulan', 'Pendapatan', 'Jumlah transaksi', 'Pengeluaran', 'Laba bersih', 'Margin (%)'],
+    ['Bulan', 'Pendapatan', 'Jumlah penerimaan', 'Pengeluaran', 'Laba bersih', 'Margin (%)'],
     ...bulanan.map((b) => [b.label, bulat(b.pend), b.trx, bulat(b.peng), bulat(b.pend - b.peng), persen(b.pend - b.peng, b.pend)]),
-    ['TOTAL', bulat(r.pendapatan), r.transaksiLunas, bulat(r.pengeluaran), bulat(r.labaBersih), r.marginPersen],
+    ['TOTAL', bulat(r.pendapatan), (d.uangMasuk || []).length, bulat(r.pengeluaran), bulat(r.labaBersih), r.marginPersen],
   ], [1, 3, 4], [18, 16, 16, 16, 16, 11]);
 
-  const kolomNama = sertakanNama ? ['Nama pasien'] : [];
   tambah('Transaksi', [
-    ['Tanggal', 'No. invoice', 'No. RM', ...kolomNama, 'Total tindakan', 'Biaya tambahan', 'Diskon', 'Total tagihan', 'Dibayar', 'Kembalian', 'Metode', 'Status', 'Kasir', 'Keterangan'],
+    ['Tanggal', 'No. invoice', 'No. RM', 'Total tindakan', 'Biaya tambahan', 'Diskon', 'Total tagihan', 'Dibayar', 'Kembalian', 'Metode', 'Status', 'Kasir', 'Keterangan'],
     ...(d.pembayaran || []).map((p) => [
-      tanggalWib(p.tanggal_pembayaran), p.invoice_number || '', p.no_rm || '', ...(sertakanNama ? [p.nama_pasien || ''] : []),
+      tanggalWib(p.tanggal_pembayaran), p.invoice_number || '', p.no_rm || '',
       bulat(p.total_treatment), bulat(p.biaya_tambahan), bulat(p.diskon), bulat(p.total_bayar), bulat(p.jumlah_bayar), bulat(p.kembalian),
       label(LABEL_METODE, p.metode_pembayaran), label(LABEL_STATUS, p.status_pembayaran), p.kasir || '', p.keterangan_tambahan || '',
     ]),
-  ], [3, 4, 5, 6, 7, 8].map((i) => i + kolomNama.length), [12, 20, 12, ...(sertakanNama ? [24] : []), 14, 14, 12, 14, 14, 12, 12, 12, 18, 24]);
+  ], [3, 4, 5, 6, 7, 8], [12, 20, 12, 14, 14, 12, 14, 14, 12, 12, 12, 18, 24]);
+
+  tambah('Uang Masuk', [
+    ['Tanggal', 'No. invoice', 'No. RM', 'Jumlah', 'Metode', 'Jenis', 'Penerima'],
+    ...(d.uangMasuk || []).map((u) => [
+      tanggalWib(u.received_at), u.invoice_number || '', u.no_rm || '', bulat(u.amount_idr), label(LABEL_METODE, u.metode_pembayaran),
+      u.source === 'koreksi' ? 'Koreksi' : 'Pembayaran', u.penerima || '',
+    ]),
+    ['TOTAL', '', '', bulat(r.pendapatan), '', '', ''],
+  ], [3], [12, 20, 12, 14, 14, 14, 18]);
 
   tambah('Pengeluaran', [
     ['Tanggal', 'Kategori', 'Deskripsi', 'Pemasok', 'No. nota', 'Jumlah', 'Sumber'],
@@ -162,14 +169,14 @@ export function susunEksporLengkap(d, { sertakanNama = false } = {}) {
 
   tambah('Keterangan', [
     ['Istilah', 'Arti'],
-    ['Pendapatan', 'Jumlah "Total tagihan" transaksi berstatus Lunas, menurut tanggal pembayaran (WIB). Sama dengan halaman Laporan.'],
+    ['Pendapatan', 'Uang yang benar-benar diterima pada periode, termasuk angsuran dan dikurangi koreksi, menurut tanggal terima (WIB). Sama dengan Dashboard, Laporan Keuangan, dan Laba Rugi.'],
     ['Pengeluaran', 'Semua catatan pengeluaran pada periode (menurut tanggal pengeluaran).'],
     ['Laba bersih', 'Pendapatan dikurangi pengeluaran. Belum memperhitungkan penyusutan atau pajak.'],
     ['Piutang', 'Sisa tagihan transaksi yang belum lunas (tidak termasuk yang dibatalkan/dikembalikan).'],
     ['Tindakan & HPP', 'Tindakan menurut tanggal kunjungan. Total modal = biaya bahan + bagian overhead saat tindakan dicatat; kosong bila belum dihitung.'],
     ['Stok Bahan', 'Posisi stok SAAT berkas dibuat (bukan per akhir periode). Nilai persediaan = stok × harga rata-rata.'],
     ['Mutasi Stok', 'Semua perubahan stok pada periode: masuk, keluar (pemakaian), penyesuaian/opname.'],
-    ['Data pasien', sertakanNama ? 'Berkas ini memuat nama pasien — simpan dengan aman (UU PDP).' : 'Pasien ditampilkan dengan No. RM saja (tanpa nama).'],
+    ['Data pasien', 'Pasien ditampilkan dengan No. RM saja (tanpa nama).'],
   ], [], [22, 100]);
 
   return sheets;

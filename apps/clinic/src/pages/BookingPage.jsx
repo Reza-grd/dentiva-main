@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { CalendarCheck, CheckCircle2, AlertCircle, MapPin, Phone } from 'lucide-react';
 import { Button, Card, CardContent, Input } from '@dentiva/ui';
 import { supabase } from '../services/supabase';
+import { terjemahkanGalat } from '../utils/galatDatabase';
 
 const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 const toMin = (hhmm) => {
@@ -46,21 +47,24 @@ export default function BookingPage() {
     const out = [];
     for (let i = 0; i <= 60; i++) {
       const iso = addDays(today, i);
-      if (days.has(dowOf(iso))) out.push(iso);
+      if (days.has(dowOf(iso)) && !doctor.penuh?.includes(iso)) out.push(iso);
     }
     return out;
   }, [doctor, today]);
 
-  // Slot 30 menit dalam jam praktik hari terpilih
+  // Slot jam praktik hari terpilih; lama slot & jam terisi dari server (F12, F15)
   const slots = useMemo(() => {
     if (!doctor || !form.date) return [];
     const dow = dowOf(form.date);
-    const now = new Date();
-    const nowMin = form.date === today ? now.getHours() * 60 + now.getMinutes() : -1;
+    // Jam sekarang menurut WIB, bukan jam perangkat pasien.
+    const [hh, mm] = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date()).split(':').map(Number);
+    const nowMin = form.date === today ? hh * 60 + mm : -1;
+    const terisi = (doctor.terisi || []).filter((t) => t.startsWith(form.date)).map((t) => toMin(t.slice(11, 16)));
     const out = [];
     for (const s of doctor.schedules.filter((x) => x.hari === dow)) {
-      for (let m = toMin(s.mulai); m + 30 <= toMin(s.selesai); m += 30) {
-        if (m > nowMin) out.push(toHHMM(m));
+      const lama = s.menit || 30;
+      for (let m = toMin(s.mulai); m + lama <= toMin(s.selesai); m += lama) {
+        if (m > nowMin && !terisi.some((t) => t >= m && t < m + lama)) out.push(toHHMM(m));
       }
     }
     return [...new Set(out)];
@@ -84,7 +88,14 @@ export default function BookingPage() {
       p_name: form.name.trim(), p_phone: form.phone.trim(), p_complaint: form.complaint.trim() || null,
     });
     setSubmitting(false);
-    if (err) return setError(err.message);
+    if (err) {
+      // Jam bisa baru saja diambil orang lain: muat ulang daftar jam supaya pilihannya benar.
+      if (/terisi|penuh/i.test(err.message)) {
+        setForm((f) => ({ ...f, time: '' }));
+        supabase.rpc('get_booking_page', { p_slug: slug }).then(({ data: baru }) => { if (baru?.ok) setPage(baru); });
+      }
+      return setError(terjemahkanGalat(err.message));
+    }
     setDone({ ...data, doctor: doctor?.name, date: form.date, time: form.time });
   };
 
@@ -164,7 +175,7 @@ export default function BookingPage() {
             </Label>
             <Label text="Jam">
               <select value={form.time} onChange={set('time')} disabled={!form.date} className="glass-input w-full px-4 py-2.5 rounded-xl disabled:opacity-50">
-                <option value="">{form.date ? (slots.length ? 'Pilih jam…' : 'Tidak ada slot') : 'Pilih tanggal dulu'}</option>
+                <option value="">{form.date ? (slots.length ? 'Pilih jam…' : 'Semua jam sudah terisi') : 'Pilih tanggal dulu'}</option>
                 {slots.map((t) => <option key={t} value={t}>{t} WIB</option>)}
               </select>
             </Label>

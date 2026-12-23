@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 
 import ScheduleVisitForm from './ScheduleVisitForm';
+import usePeriksaJadwal from '../schedule/usePeriksaJadwal';
+import { getTodayLocal } from '../../utils/dateUtils';
 import LoadingSpinner from '../common/LoadingSpinner';
 import PhotoUpload from '../common/PhotoUpload';
 import { patientService } from '../../services/patientService';
@@ -61,7 +63,7 @@ const PatientDetail = () => {
   const [allDoctors, setAllDoctors] = useState([]);
   const [showScheduleModal, setShowScheduleModal] = useState(false);
   const [scheduleForm, setScheduleForm] = useState({
-    tanggal_kunjungan: new Date().toISOString().split('T')[0],
+    tanggal_kunjungan: getTodayLocal(),
     jam_kunjungan: '',
     dokter_id: '',
     keluhan: '',
@@ -367,6 +369,7 @@ const PatientDetail = () => {
     }
   };
 
+  const { periksaJadwal, dialogJadwal } = usePeriksaJadwal(toast);
   const handleSaveSchedule = async () => {
     if (!scheduleForm.tanggal_kunjungan) {
       toast.error('Tanggal kunjungan wajib diisi');
@@ -376,6 +379,11 @@ const PatientDetail = () => {
       toast.error('Pilih dokter terlebih dahulu');
       return;
     }
+    if (!scheduleForm.jam_kunjungan) {
+      toast.error('Jam kunjungan wajib diisi');
+      return;
+    }
+    if (!(await periksaJadwal({ dokterId: scheduleForm.dokter_id, tanggal: scheduleForm.tanggal_kunjungan, jam: scheduleForm.jam_kunjungan }))) return;
     
     setSchedulingVisit(true);
     try {
@@ -392,7 +400,7 @@ const PatientDetail = () => {
         toast.success('Kunjungan ulang berhasil dijadwalkan!');
         setShowScheduleModal(false);
         setScheduleForm({
-          tanggal_kunjungan: new Date().toISOString().split('T')[0],
+          tanggal_kunjungan: getTodayLocal(),
           jam_kunjungan: '',
           dokter_id: '',
           keluhan: '',
@@ -871,9 +879,9 @@ const PatientDetail = () => {
                 <div className="flex flex-col gap-1">
                   {fieldView('No. WhatsApp', patient?.no_wa)}
                   <div className="mt-1 flex items-center gap-2 px-1">
-                    <span className={`w-2 h-2 rounded-full ${patient?.wa_consent ? 'bg-green-500' : 'bg-red-500'}`}></span>
+                    <span className={`w-2 h-2 rounded-full ${patient?.wa_consent ? 'bg-green-500' : 'bg-gray-400'}`}></span>
                     <span className="text-xs text-gray-500 dark:text-gray-400">
-                      {patient?.wa_consent ? 'Menerima Notifikasi WA' : 'Menolak Notifikasi WA'}
+                      {patient?.wa_consent ? 'Menerima Notifikasi WA' : 'Belum menyetujui notifikasi WA'}
                     </span>
                   </div>
                 </div>
@@ -1101,6 +1109,7 @@ const PatientDetail = () => {
       </div>
       )}
 
+      {dialogJadwal}
       {/* Modal Jadwalkan Kunjungan Ulang */}
       {showScheduleModal && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 animate-fade-in p-4 no-print">
