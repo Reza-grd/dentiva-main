@@ -107,6 +107,10 @@ const PaymentForm = () => {
   const { settings } = useClinicSettings();
   const [allObat, setAllObat] = useState([]);
   const [selectedObat, setSelectedObat] = useState([]);
+  // Resep luar stok (tanpa id Master Bahan): catatan klinis dokter, tidak ditagihkan kasir.
+  const [resepLuar, setResepLuar] = useState([]);
+  // Jumlah tindakan/obat yang sudah dicatat dokter saat form dimuat (aturan kunci server save_visit_payment).
+  const [jumlahAwal, setJumlahAwal] = useState({ tindakan: 0, obat: 0 });
   const [searchObat, setSearchObat] = useState('');
   const [showObatSearch, setShowObatSearch] = useState(false);
 
@@ -173,6 +177,8 @@ const PaymentForm = () => {
     const visitResult = await visitService.getVisitById(visitId);
     if (visitResult.success) {
       setVisit(visitResult.data);
+      const nTindakan = visitResult.data.treatments?.length || 0;
+      setJumlahAwal((prev) => ({ ...prev, tindakan: nTindakan }));
       if (visitResult.data.treatments && visitResult.data.treatments.length > 0) {
         setSelectedTreatments(visitResult.data.treatments.map((vt, idx) => ({
           _rowKey: vt.id || `loaded-${idx}-${nextTreatmentRowKey()}`,
@@ -217,8 +223,11 @@ const PaymentForm = () => {
       .select('*')
       .eq('visit_id', visitId);
 
-    if (!existingObatErr && existingObatData && existingObatData.length > 0) {
-      setSelectedObat(existingObatData.map(vo => ({
+    const obatStok = (existingObatData || []).filter((vo) => vo.master_bahan_id || vo.obat_id);
+    setResepLuar(existingObatErr ? [] : (existingObatData || []).filter((vo) => !(vo.master_bahan_id || vo.obat_id)));
+    setJumlahAwal((prev) => ({ ...prev, obat: existingObatErr ? 0 : obatStok.length }));
+    if (!existingObatErr && obatStok.length > 0) {
+      setSelectedObat(obatStok.map(vo => ({
         id: vo.id,
         master_bahan_id: vo.master_bahan_id,
         obat_id: vo.obat_id || vo.master_bahan_id,
@@ -511,7 +520,7 @@ const PaymentForm = () => {
         setSaving(false);
         return; 
       } else {
-        toast.error('Gagal menyimpan pembayaran: ' + result.error);
+        toast.error('Gagal menyimpan pembayaran: ' + result.error, 12000);
       }
     } catch (error) {
       toast.error('Terjadi kesalahan: ' + error.message);
@@ -979,6 +988,12 @@ const PaymentForm = () => {
   }
 
   const isLocked = existingPayment?.status_pembayaran === 'paid';
+  // Sama dengan aturan server: RM terkunci, atau kunjungan selesai yang daftarnya sudah dicatat dokter,
+  // tidak boleh diubah kasir (server menolak 'Tindakan/obat kunjungan terkunci atau selesai').
+  const visitRmTerkunci = visit?.is_locked === true;
+  const visitSelesai = visit?.status === 'completed';
+  const tindakanTerkunci = isLocked || visitRmTerkunci || (visitSelesai && jumlahAwal.tindakan > 0);
+  const obatTerkunci = isLocked || visitRmTerkunci || (visitSelesai && jumlahAwal.obat > 0);
 
   return (
     <div className="max-w-5xl mx-auto space-y-6">
@@ -1028,6 +1043,17 @@ const PaymentForm = () => {
           )}
         </div>
       </div>
+
+      {!isLocked && (tindakanTerkunci || obatTerkunci) && (
+        <div role="note" className="bg-sky-50 dark:bg-sky-900/20 border border-sky-200 dark:border-sky-800 rounded-xl p-4 flex items-center gap-3 no-print">
+          <AlertCircle className="text-sky-600 dark:text-sky-400 shrink-0" size={20} />
+          <p className="text-sky-800 dark:text-sky-300 text-sm">
+            {visitRmTerkunci ? 'Rekam medis kunjungan ini sudah dikunci dokter. ' : 'Kunjungan ini sudah diselesaikan dokter. '}
+            {tindakanTerkunci && obatTerkunci ? 'Daftar tindakan dan obat' : tindakanTerkunci ? 'Daftar tindakan' : 'Daftar obat'}
+            {' '}mengikuti catatan dokter dan tidak dapat diubah di kasir. Bila ada yang keliru, minta dokter memperbaikinya.
+          </p>
+        </div>
+      )}
 
       {isLocked && (
         <div className="bg-amber-100 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-800 rounded-xl p-4 flex items-center gap-3 no-print">
@@ -1085,7 +1111,7 @@ const PaymentForm = () => {
       <div className="glass-panel p-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6 gap-4">
           <h3 className="font-semibold text-lg text-gray-900 dark:text-white">Daftar Perawatan</h3>
-          {!isLocked && (
+          {!tindakanTerkunci && (
             <button
               className="flex items-center justify-center gap-2 px-4 py-2 bg-[var(--color-accent)]/10 text-[var(--color-accent)] hover:bg-[var(--color-accent)]/20 rounded-xl font-semibold transition-colors text-sm w-full sm:w-auto no-print"
               onClick={() => setShowTreatmentSearch(!showTreatmentSearch)}
@@ -1167,8 +1193,9 @@ const PaymentForm = () => {
                         max="48"
                         value={treatment.tooth_number || ''}
                         onChange={(e) => updateTreatment(index, 'tooth_number', e.target.value ? parseInt(e.target.value) : null)}
+                        disabled={tindakanTerkunci}
                         placeholder="No"
-                        className="glass-input w-16 px-2 py-1.5 rounded-lg text-sm text-center no-print"
+                        className="glass-input w-16 px-2 py-1.5 rounded-lg text-sm text-center no-print disabled:opacity-50 disabled:cursor-not-allowed"
                       />
                       <span className="hidden print:inline">{treatment.tooth_number || '-'}</span>
                     </td>
@@ -1178,7 +1205,8 @@ const PaymentForm = () => {
                         min="1"
                         value={treatment.quantity}
                         onChange={(e) => updateTreatment(index, 'quantity', parseInt(e.target.value) || 1)}
-                        className="glass-input w-16 px-2 py-1.5 rounded-lg text-sm text-center no-print"
+                        disabled={tindakanTerkunci}
+                        className="glass-input w-16 px-2 py-1.5 rounded-lg text-sm text-center no-print disabled:opacity-50 disabled:cursor-not-allowed"
                       />
                       <span className="hidden print:inline">{treatment.quantity}</span>
                     </td>
@@ -1187,7 +1215,7 @@ const PaymentForm = () => {
                           type="number"
                           value={treatment.harga_satuan}
                           onChange={(e) => updateTreatment(index, 'harga_satuan', parseFloat(e.target.value) || 0)}
-                          disabled={isLocked}
+                          disabled={tindakanTerkunci}
                           className="glass-input w-28 px-2 py-1.5 rounded-lg text-sm text-right no-print disabled:opacity-50 disabled:cursor-not-allowed"
                         />
                         <span className="hidden print:inline">{formatCurrency(treatment.harga_satuan)}</span>
@@ -1196,7 +1224,7 @@ const PaymentForm = () => {
                       {formatCurrency(treatment.subtotal)}
                     </td>
                     <td className="px-4 py-3 text-center no-print">
-                      {!isLocked && (
+                      {!tindakanTerkunci && (
                         <button
                           onClick={() => removeTreatment(treatment._rowKey || index)}
                           className="text-rose-500 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-500/10 p-1.5 rounded-lg transition-colors inline-flex"
@@ -1217,7 +1245,7 @@ const PaymentForm = () => {
       <div className="glass-panel p-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6 gap-4">
           <h3 className="font-semibold text-lg text-gray-900 dark:text-white">Resep Obat / Farmasi</h3>
-          {!isLocked && (
+          {!obatTerkunci && (
             <button
               type="button"
               className="flex items-center justify-center gap-2 px-4 py-2 bg-[var(--color-accent)]/10 text-[var(--color-accent)] hover:bg-[var(--color-accent)]/20 rounded-xl font-semibold transition-colors text-sm w-full sm:w-auto no-print"
@@ -1267,9 +1295,27 @@ const PaymentForm = () => {
           </div>
         )}
 
+        {resepLuar.length > 0 && (
+          <div className="mb-4 p-4 rounded-xl border border-gray-200 dark:border-gray-800 bg-gray-50/60 dark:bg-gray-800/30" data-testid="resep-luar">
+            <p className="text-xs font-semibold text-gray-600 dark:text-gray-300 mb-2">
+              Resep luar stok (tidak ditagihkan, pasien menebus di luar klinik)
+            </p>
+            <ul className="space-y-1">
+              {resepLuar.map((r) => (
+                <li key={r.id} className="text-sm text-gray-700 dark:text-gray-200">
+                  {r.nama_obat}
+                  <span className="text-gray-500 dark:text-gray-400">
+                    {' '}· {r.qty} {r.sediaan || ''}{r.frekuensi ? ` · ${r.frekuensi}` : ''}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         {selectedObat.length === 0 ? (
           <div className="text-center py-10 border-2 border-dashed border-gray-200 dark:border-gray-800 rounded-xl">
-            <p className="text-gray-500 dark:text-gray-400 text-sm">Belum ada obat yang diresepkan</p>
+            <p className="text-gray-500 dark:text-gray-400 text-sm">{resepLuar.length > 0 ? 'Tidak ada obat dari stok klinik yang ditagihkan' : 'Belum ada obat yang diresepkan'}</p>
           </div>
         ) : (
           <div className="overflow-x-auto rounded-xl border border-gray-100 dark:border-gray-800">
@@ -1294,7 +1340,7 @@ const PaymentForm = () => {
                         type="number"
                         min="1"
                         value={obat.qty}
-                        disabled={isLocked}
+                        disabled={obatTerkunci}
                         onChange={(e) => updateObat(index, 'qty', parseInt(e.target.value) || 1)}
                         className="glass-input w-16 px-2 py-1.5 rounded-lg text-sm text-center no-print"
                       />
@@ -1304,7 +1350,7 @@ const PaymentForm = () => {
                       <input
                         type="text"
                         value={obat.dosis}
-                        disabled={isLocked}
+                        disabled={obatTerkunci}
                         onChange={(e) => updateObat(index, 'dosis', e.target.value)}
                         placeholder="1 tablet"
                         className="glass-input w-28 px-2 py-1.5 rounded-lg text-sm no-print"
@@ -1315,7 +1361,7 @@ const PaymentForm = () => {
                       <input
                         type="text"
                         value={obat.frekuensi}
-                        disabled={isLocked}
+                        disabled={obatTerkunci}
                         onChange={(e) => updateObat(index, 'frekuensi', e.target.value)}
                         placeholder="3x sehari"
                         className="glass-input w-36 px-2 py-1.5 rounded-lg text-sm no-print"
@@ -1326,7 +1372,7 @@ const PaymentForm = () => {
                       <input
                         type="number"
                         value={obat.harga_satuan}
-                        disabled={isLocked}
+                        disabled={obatTerkunci}
                         onChange={(e) => updateObat(index, 'harga_satuan', parseFloat(e.target.value) || 0)}
                         className="glass-input w-24 px-2 py-1.5 rounded-lg text-sm text-right no-print disabled:opacity-50"
                       />
@@ -1336,7 +1382,7 @@ const PaymentForm = () => {
                       {formatCurrency(obat.subtotal)}
                     </td>
                     <td className="px-4 py-3 text-center no-print">
-                      {!isLocked && (
+                      {!obatTerkunci && (
                         <button
                           type="button"
                           onClick={() => removeObat(index)}

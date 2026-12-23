@@ -25,6 +25,7 @@ import CashierClosingModal from '../payment/CashierClosingModal';
 import StandarStat from '../ui/StatCard';
 import { gerakGrafik } from '../../utils/gerak';
 import { namaPanggilan } from '../../utils/stringUtils';
+import { statusPembayaranKunjungan } from '../../utils/pembayaranKunjungan';
 
 // ─── Status Badge ─────────────────────────────────────────────────────────────
 const StatusBadge = ({ status }) => {
@@ -148,7 +149,11 @@ const ReceptionistDashboard = () => {
 
 
   const sudahBayar = todayVisits.filter((v) => v.status === 'completed').length;
-  const belumBayar = pendingPayments.length;
+  // Kunjungan selesai 7 hari terakhir yang belum lunas, termasuk yang belum punya tagihan sama sekali
+  // (dulu hanya menghitung baris payments berstatus pending, sehingga kunjungan tanpa tagihan tidak terhitung).
+  const belumBayar = weeklyVisits.filter(
+    (v) => v.status === 'completed' && statusPembayaranKunjungan(v) !== 'paid'
+  ).length;
   const totalPending = pendingPayments.reduce((s, p) => s + parseFloat(p.total_bayar || 0), 0);
 
   const weekData = buildReceptionistLast7DaysSeries(weeklyVisits);
@@ -223,6 +228,7 @@ const ReceptionistDashboard = () => {
             <StatCard
               label="Belum Bayar"
               value={belumBayar}
+              subtitle="kunjungan selesai 7 hari"
               icon={Clock}
               iconBg="bg-amber-50"
               iconColor="text-amber-500"
@@ -327,7 +333,7 @@ const ReceptionistDashboard = () => {
                                 Selesai Perawatan
                               </button>
                             )}
-                            {visit.status === 'completed' && visit.payments?.[0]?.status_pembayaran !== 'paid' && (
+                            {visit.status === 'completed' && statusPembayaranKunjungan(visit) !== 'paid' && (
                               <button
                                 onClick={() => navigate(`/pembayaran/${visit.id}`)}
                                 className="px-3 py-1.5 rounded-lg border border-accent-primary/25 bg-accent-primary/10 text-accent-primary hover:bg-accent-primary/15 text-xs font-semibold transition-colors disabled:opacity-50"
@@ -335,7 +341,7 @@ const ReceptionistDashboard = () => {
                                 Bayar
                               </button>
                             )}
-                            {visit.payments?.[0]?.status_pembayaran === 'paid' && (
+                            {statusPembayaranKunjungan(visit) === 'paid' && (
                               <span className="px-3 py-1.5 bg-green-100 text-green-700 text-xs font-semibold rounded-lg">
                                 Lunas
                               </span>
@@ -365,9 +371,9 @@ const ReceptionistDashboard = () => {
               <CardHeader className="flex flex-row items-center gap-2 py-4 border-b border-gray-100 dark:border-gray-800">
                 <AlertCircle size={18} className="text-amber-500" />
                 <CardTitle className="text-sm font-semibold text-gray-900 dark:text-gray-100">Pembayaran Belum Lunas</CardTitle>
-                {belumBayar > 0 && (
+                {pendingPayments.length > 0 && (
                   <Badge variant="secondary" className="ml-auto bg-amber-100 text-amber-700">
-                    {belumBayar}
+                    {pendingPayments.length}
                   </Badge>
                 )}
               </CardHeader>

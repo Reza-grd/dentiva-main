@@ -16,6 +16,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { parseDateLocal } from '../../utils/dateUtils';
 import { findICD10ByCode } from '../../data/icd10Dental';
 import { ekstrakJamWIB, normalisasiDaftarDiagnosa } from '../../utils/pemeriksaanHelper';
+import { pembayaranKunjungan, statusPembayaranKunjungan } from '../../utils/pembayaranKunjungan';
 
 const JENIS_DIAGNOSA_LABEL = {
   awal: 'Awal',
@@ -336,7 +337,7 @@ const Field = ({ label, value, mono = false }) =>
 
 const TimelineItem = ({ visit, isFirst, isLast, onViewDetail, role }) => {
   const [expanded, setExpanded] = useState(false);
-  const payment = visit.payments?.[0] || null;
+  const payment = pembayaranKunjungan(visit);
   const statusCfg = VISIT_STATUS[visit.status] || VISIT_STATUS.completed;
 
   return (
@@ -545,7 +546,7 @@ const VisitHistory = () => {
   const filteredVisits = visits.filter((v) => {
     if (statusFilter !== 'all' && v.status !== statusFilter) return false;
     if (paymentStatusFilter !== 'all') {
-      const ps = v.payments?.[0]?.status_pembayaran;
+      const ps = statusPembayaranKunjungan(v);
       if (paymentStatusFilter === 'none') {
         if (ps) return false;
       } else if (ps !== paymentStatusFilter) return false;
@@ -576,8 +577,8 @@ const VisitHistory = () => {
     completed: filteredVisits.filter(v => v.status === 'completed').length,
     ongoing: filteredVisits.filter(v => v.status === 'ongoing').length,
     scheduled: filteredVisits.filter(v => v.status === 'scheduled').length,
-    paid: filteredVisits.filter(v => v.payments?.[0]?.status_pembayaran === 'paid').length,
-    unpaid: filteredVisits.filter(v => v.status === 'completed' && !v.payments?.[0]).length,
+    paid: filteredVisits.filter(v => statusPembayaranKunjungan(v) === 'paid').length,
+    unpaid: filteredVisits.filter(v => v.status === 'completed' && !pembayaranKunjungan(v)).length,
   };
 
   const clearFilters = () => {

@@ -19,6 +19,7 @@ import BookingSettings from './BookingSettings';
 import SopRecallSettings from './SopRecallSettings';
 import KodeKlinikWa from './KodeKlinikWa';
 import Turnstile from '../auth/Turnstile';
+import { deskripsiLogAudit } from '../../utils/deskripsiLogAudit';
 
 const SettingsPage = () => {
   const { user, userProfile } = useAuth();
@@ -863,7 +864,7 @@ const SettingsPage = () => {
                               <span className="font-semibold text-xs bg-gray-100 dark:bg-gray-800 px-2 py-0.5 rounded text-gray-600 dark:text-gray-400 mr-2">
                                 {log.action}
                               </span>
-                              {log.visit_id ? 'Detail rekam medis diakses' : log.patient_id ? 'Profil pasien diakses' : 'Aktivitas sistem'}
+                              {deskripsiLogAudit(log)}
                             </td>
                              <td className="py-3 px-4 text-xs font-semibold text-gray-500 capitalize">
                               {log.user_role}

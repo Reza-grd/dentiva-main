@@ -728,5 +728,36 @@ await db.exec("reset role");
   ok(nNull === 0, "backfill: tidak ada staf admin/dokter ber-role_id NULL", nNull);
 }
 
+// Uji langsung produksi 23 Des 2026 (T11): resep luar stok (tanpa master_bahan_id) tidak boleh
+// menghalangi kasir menyimpan pembayaran kunjungan selesai, dan tidak boleh dihapus kasir.
+await db.exec("reset role");
+{
+  const uK = "e3000000-0000-4000-8000-0000000000e3";
+  await q(`insert into auth.users (id, email, raw_app_meta_data) values ($1, 'kasir@x.test', $2::jsonb)`, [uK, JSON.stringify({ clinic_id: B })]);
+  await q(`insert into public.users (id, email, full_name, role, clinic_id) values ($1, 'kasir@x.test', 'Kasir Uji', 'resepsionis', $2)`, [uK, B]);
+  const pas = await one(`select id from public.patients where clinic_id = $1 limit 1`, [B]);
+  const trt = await one(`insert into public.treatments (kode_treatment, nama, clinic_id) values ('TRT-T11', 'Tambal T11', $1) returning id`, [B]);
+  const mbT = await one(`insert into public.master_bahan (kode_bahan, clinic_id) values ('OBT-T11', $1) returning id`, [B]);
+  const vis = await one(`insert into public.visits (patient_id, clinic_id) values ($1, $2) returning id`, [pas.id, B]);
+  await q(`insert into public.visit_treatments (visit_id, treatment_id, quantity, harga_satuan, subtotal, clinic_id) values ($1, $2, 1, 300000, 300000, $3)`, [vis.id, trt.id, B]);
+  await q(`insert into public.visit_obat (clinic_id, visit_id, master_bahan_id, nama_obat, qty, harga_satuan) values ($1, $2, $3, 'Amoxicillin 500 mg', 15, 1000)`, [B, vis.id, mbT.id]);
+  await q(`insert into public.visit_obat (clinic_id, visit_id, nama_obat, qty, harga_satuan) values ($1, $2, 'Asam Mefenamat 500 mg', 10, 0)`, [B, vis.id]);
+  await q(`update public.visits set status = 'completed' where id = $1`, [vis.id]);
+  await loginAs(uK);
+  const bayar = { status_pembayaran: "paid", metode_pembayaran: "cash", jumlah_bayar: 320000, biaya_tambahan: 0, diskon: 0 };
+  let hasil = null, galat = null;
+  try {
+    hasil = await one(`select public.save_visit_payment($1, $2::jsonb, $3::jsonb, $4::jsonb) as r`, [vis.id,
+      JSON.stringify([{ treatment_id: trt.id, tooth_number: null, quantity: 1, harga_satuan: 300000 }]),
+      JSON.stringify([{ master_bahan_id: mbT.id, obat_id: mbT.id, qty: 15, harga_satuan: 1000 }]),
+      JSON.stringify(bayar)]);
+  } catch (e) { galat = e.message; }
+  await logout();
+  await db.exec("reset role");
+  ok(hasil?.r?.status_pembayaran === "paid" && Number(hasil.r.total_bayar) === 315000, "T11: kasir menyimpan pembayaran kunjungan selesai yang punya resep luar stok", galat);
+  const nLuar = (await one(`select count(*)::int as n from public.visit_obat where visit_id = $1 and master_bahan_id is null and obat_id is null`, [vis.id])).n;
+  ok(nLuar === 1, "T11: resep luar stok tetap tersimpan (tidak dihapus kasir)", nLuar);
+}
+
 console.log(`\nHasil: ${pass} lulus, ${fail} gagal`);
 process.exit(fail ? 1 : 0);

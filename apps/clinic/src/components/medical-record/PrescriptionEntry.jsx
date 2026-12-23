@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Search, X, Plus, Trash2, Pill, AlertTriangle, CheckCircle2, Clock, Sparkles, Lock } from 'lucide-react';
+import { Search, X, Plus, Trash2, Pill, AlertTriangle, CheckCircle2, Clock, Sparkles, Lock, Info } from 'lucide-react';
 import { prescriptionService } from '../../services/prescriptionService';
 import { useAuth } from '../../contexts/AuthContext';
 
@@ -112,6 +112,14 @@ export const DENTAL_PRESCRIPTION_PRESETS = [
   },
 ];
 
+/** Cari obat stok klinik yang cocok dengan preset (nama generik ID/EN). */
+export function cariObatUntukPreset(preset, masterObat = []) {
+  return masterObat.find((obat) => {
+    const nameLower = (obat.nama_obat || '').toLowerCase();
+    return preset.keywords.some((kw) => nameLower.includes(kw));
+  }) || null;
+}
+
 /**
  * PrescriptionEntry component allows adding and managing structured prescriptions (K-7) for a visit.
  *
@@ -151,6 +159,7 @@ const PrescriptionEntry = ({
   const [qty, setQty] = useState('');
 
   const [allergyWarning, setAllergyWarning] = useState(null);
+  const [presetLuarStok, setPresetLuarStok] = useState(null);
   const [markingIdx, setMarkingIdx] = useState(null);
   const [statusError, setStatusError] = useState(null);
 
@@ -173,6 +182,11 @@ const PrescriptionEntry = ({
 
   // Filter results when query changes
   useEffect(() => {
+    // Obat yang sudah dipilih (dari daftar atau preset) tidak perlu membuka daftar/pesan "tidak ditemukan".
+    if (selectedDrug && query === selectedDrug.nama_obat) {
+      setIsOpen(false);
+      return;
+    }
     if (query.trim().length >= 2) {
       const q = query.trim().toLowerCase();
       setResults(masterObat.filter((obat) => obat.nama_obat.toLowerCase().includes(q)).slice(0, 10));
@@ -181,7 +195,7 @@ const PrescriptionEntry = ({
       setResults([]);
       setIsOpen(false);
     }
-  }, [query, masterObat]);
+  }, [query, masterObat, selectedDrug]);
 
   // Click outside to close autocomplete
   useEffect(() => {
@@ -214,6 +228,7 @@ const PrescriptionEntry = ({
   };
 
   const handleSelectDrug = (obat) => {
+    setPresetLuarStok(null);
     setSelectedDrug(obat);
     setQuery(obat.nama_obat);
     setDosis(obat.dosis_default || '');
@@ -225,10 +240,8 @@ const PrescriptionEntry = ({
 
   const handleApplyPreset = (preset) => {
     if (clinicalLocked) return;
-    const matched = masterObat.find((obat) => {
-      const nameLower = (obat.nama_obat || '').toLowerCase();
-      return preset.keywords.some((kw) => nameLower.includes(kw));
-    });
+    const matched = cariObatUntukPreset(preset, masterObat);
+    setPresetLuarStok(matched ? null : preset.nama_obat);
     const drugObj = matched || {
       id: null,
       nama_obat: preset.nama_obat,
@@ -258,6 +271,7 @@ const PrescriptionEntry = ({
     setAturanTambahan('');
     setQty('');
     setAllergyWarning(null);
+    setPresetLuarStok(null);
   };
 
   const handleAdd = () => {
@@ -339,17 +353,23 @@ const PrescriptionEntry = ({
               Preset Cepat Obat Gigi
             </div>
             <div className="flex flex-wrap gap-1.5">
-              {DENTAL_PRESCRIPTION_PRESETS.map((preset) => (
+              {DENTAL_PRESCRIPTION_PRESETS.map((preset) => {
+                const adaDiStok = !!cariObatUntukPreset(preset, masterObat);
+                return (
                 <button
                   key={preset.id}
                   type="button"
                   disabled={clinicalLocked}
                   onClick={() => handleApplyPreset(preset)}
+                  title={adaDiStok ? 'Ada di stok klinik' : 'Tidak ada di stok klinik: dicatat sebagai resep luar tanpa harga'}
+                  data-luar-stok={adaDiStok ? undefined : 'true'}
                   className="px-2.5 py-1 text-xs font-medium rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 hover:border-[var(--color-accent)] hover:text-[var(--color-accent)] text-gray-700 dark:text-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {preset.label}
+                  {!adaDiStok && <span className="ml-1 text-[10px] text-gray-400">(luar stok)</span>}
                 </button>
-              ))}
+                );
+              })}
             </div>
           </div>
 
@@ -369,6 +389,7 @@ const PrescriptionEntry = ({
                   disabled={clinicalLocked}
                   onChange={(e) => {
                     setQuery(e.target.value);
+                    setPresetLuarStok(null);
                     if (selectedDrug && e.target.value !== selectedDrug.nama_obat) {
                       setSelectedDrug(null);
                       setAllergyWarning(null);
@@ -548,6 +569,13 @@ const PrescriptionEntry = ({
               </button>
             </div>
           </div>
+
+          {presetLuarStok && (
+            <div role="note" className="flex items-center gap-2 p-3 bg-sky-50 dark:bg-sky-500/10 border border-sky-200 dark:border-sky-500/20 text-sky-700 dark:text-sky-300 rounded-lg text-xs font-medium">
+              <Info size={16} className="shrink-0" />
+              <p>{`"${presetLuarStok}" tidak ada di stok klinik (Inventori → Master Bahan). Obat ini dicatat sebagai resep luar tanpa harga dan tidak ditagihkan di kasir.`}</p>
+            </div>
+          )}
 
           {allergyWarning && (
             <div className="flex items-center gap-2 p-3 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 text-amber-700 dark:text-amber-400 rounded-lg text-xs font-medium">
