@@ -4,6 +4,7 @@ import { CheckCircle2, Circle, ChevronRight, Rocket, X } from 'lucide-react';
 import { Card, CardContent } from '@dentiva/ui';
 import { supabase } from '../../services/supabase';
 import { clinicSettingsService } from '../../services/clinicSettingsService';
+import TombolPenyiapan from '../penyiapan/TombolPenyiapan';
 
 // Urutan = urutan yang disarankan untuk klinik baru. `optional` tidak menghalangi "selesai".
 const STEPS = [
@@ -61,6 +62,7 @@ const OnboardingChecklist = () => {
               <p className="text-sm text-gray-500 dark:text-gray-400">
                 {doneAll} dari {STEPS.length} langkah selesai — lengkapi agar klinik siap menerima pasien.
               </p>
+              <TombolPenyiapan className="mt-3" />
             </div>
           </div>
           <button

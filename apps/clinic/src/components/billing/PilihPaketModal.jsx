@@ -5,7 +5,8 @@ import { supabase } from '../../services/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { usePermission } from '../../contexts/PermissionsContext';
 import { statusPengingat } from './PengingatLangganan';
-import { sudahTur, akunBaru } from '../tour/eiraTourState';
+import { sudahTur, akunBaru, turSedangJalan } from '../tour/eiraTourState';
+import { usePenyiapan, sambutanSudahTampil } from '../penyiapan/penyiapanState';
 
 const rupiah = (n) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(n || 0);
 const tanpaBatas = (n) => Number(n) >= 9999;
@@ -28,17 +29,21 @@ export default function PilihPaketModal() {
   const { subscription, plan } = usePermission();
   const navigate = useNavigate();
   const location = useLocation();
+  const { giliran } = usePenyiapan();
   const [buka, setBuka] = useState(false);
   const [paket, setPaket] = useState([]);
   const [siklus, setSiklus] = useState('monthly');
 
   const st = statusPengingat(subscription);
-  const layak = userProfile?.role === 'admin' && Boolean(st) && location.pathname !== '/pricing';
+  // Urutan sambutan: penyiapan klinik → tur → popup ini. Selama penyiapan belum selesai, popup menunggu.
+  const layak = userProfile?.role === 'admin' && Boolean(st) && location.pathname !== '/pricing' && giliran === 'bebas';
 
   useEffect(() => {
     if (!layak || !user) return;
     // Akun baru yang belum ikut tur pengenalan: biarkan tur Eira tampil dulu, popup menyusul di login berikutnya.
     if (!sudahTur(user) && akunBaru(user)) return;
+    // Penyiapan atau tur baru saja tampil pada sesi masuk ini: jangan menumpuk popup sesudahnya.
+    if (turSedangJalan(user) || sambutanSudahTampil(user)) return;
     try { if (localStorage.getItem(kunciSesi(user))) return; } catch { /* tetap tampilkan */ }
     let batal = false;
     supabase.from('subscription_plans').select('*').eq('is_active', true).order('price_monthly', { ascending: true })

@@ -18,6 +18,7 @@ import PaymentSettings from './PaymentSettings';
 import BookingSettings from './BookingSettings';
 import SopRecallSettings from './SopRecallSettings';
 import KodeKlinikWa from './KodeKlinikWa';
+import TombolPenyiapan from '../penyiapan/TombolPenyiapan';
 import Turnstile from '../auth/Turnstile';
 import { deskripsiLogAudit } from '../../utils/deskripsiLogAudit';
 import { modulPerubahan, namaAksi, namaModul, namaPeran, namaRisiko, ringkasPerubahan } from '../../utils/logAudit';
@@ -505,7 +506,10 @@ const SettingsPage = () => {
             {/* Profile Tab */}
             {activeTab === 'profile' && (
               <div>
-                <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-6">Profil Klinik</h2>
+                <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="text-2xl font-semibold text-gray-900 dark:text-white">Profil Klinik</h2>
+                  {isAdmin && <TombolPenyiapan />}
+                </div>
                 <div className="space-y-5">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">

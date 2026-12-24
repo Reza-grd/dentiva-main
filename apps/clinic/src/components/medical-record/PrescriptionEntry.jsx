@@ -12,90 +12,13 @@ import {
 } from '../../utils/aturanPakaiObat';
 import { cekAlergiObat } from '../../utils/alergiObat';
 import { cekStokObat, teksStokObat } from '../../utils/stokObat';
+import { DENTAL_PRESCRIPTION_PRESETS } from '../../data/resepGigiBawaan';
 
 // Pilihan isian dipindah ke utils/aturanPakaiObat.js (dipakai juga di Master Bahan); tetap diekspor dari sini.
 export { SEDIAAN_OPTIONS, RUTE_OPTIONS, UNIT_DOSIS_OPTIONS };
 
-export const DENTAL_PRESCRIPTION_PRESETS = [
-  {
-    id: 'amoksisilin-500',
-    label: 'Amoksisilin 500 mg',
-    nama_obat: 'Amoksisilin 500 mg',
-    keywords: ['amoksisilin', 'amoxicillin'],
-    dosis: '500',
-    unit_dosis: 'mg',
-    sediaan: 'tablet',
-    rute: 'oral',
-    frekuensi: '3×1',
-    aturan_tambahan: 'sesudah makan',
-    qty: '10',
-  },
-  {
-    id: 'asam-mefenamat-500',
-    label: 'Asam Mefenamat 500 mg',
-    nama_obat: 'Asam Mefenamat 500 mg',
-    keywords: ['asam mefenamat', 'mefenamat', 'mefenamic'],
-    dosis: '500',
-    unit_dosis: 'mg',
-    sediaan: 'tablet',
-    rute: 'oral',
-    frekuensi: '3×1',
-    aturan_tambahan: 'sesudah makan',
-    qty: '10',
-  },
-  {
-    id: 'ibuprofen-400',
-    label: 'Ibuprofen 400 mg',
-    nama_obat: 'Ibuprofen 400 mg',
-    keywords: ['ibuprofen'],
-    dosis: '400',
-    unit_dosis: 'mg',
-    sediaan: 'tablet',
-    rute: 'oral',
-    frekuensi: '3×1',
-    aturan_tambahan: 'sesudah makan',
-    qty: '10',
-  },
-  {
-    id: 'klorheksidin-02',
-    label: 'Klorheksidin 0,2%',
-    nama_obat: 'Klorheksidin 0,2%',
-    keywords: ['klorheksidin', 'chlorhexidine'],
-    dosis: '0,2%',
-    unit_dosis: 'ml',
-    sediaan: 'obat kumur',
-    rute: 'kumur',
-    frekuensi: '2×1',
-    aturan_tambahan: 'kumur 30 detik sesudah sikat gigi',
-    qty: '1',
-  },
-  {
-    id: 'parasetamol-500',
-    label: 'Parasetamol 500 mg',
-    nama_obat: 'Parasetamol 500 mg',
-    keywords: ['parasetamol', 'paracetamol'],
-    dosis: '500',
-    unit_dosis: 'mg',
-    sediaan: 'tablet',
-    rute: 'oral',
-    frekuensi: '3×1',
-    aturan_tambahan: 'bila nyeri/demam',
-    qty: '10',
-  },
-  {
-    id: 'metronidazol-500',
-    label: 'Metronidazol 500 mg',
-    nama_obat: 'Metronidazol 500 mg',
-    keywords: ['metronidazol', 'metronidazole'],
-    dosis: '500',
-    unit_dosis: 'mg',
-    sediaan: 'tablet',
-    rute: 'oral',
-    frekuensi: '3×1',
-    aturan_tambahan: 'sesudah makan',
-    qty: '10',
-  },
-];
+// Dipindah ke data/resepGigiBawaan.js (dipakai juga di penyiapan klinik); tetap diekspor dari sini.
+export { DENTAL_PRESCRIPTION_PRESETS };
 
 /** Cari obat stok klinik yang cocok dengan preset (nama generik ID/EN). */
 export function cariObatUntukPreset(preset, masterObat = []) {

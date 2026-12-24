@@ -6,6 +6,8 @@ import BottomNav from '../common/BottomNav';
 import AnnouncementBanner from './AnnouncementBanner';
 import LoadingSpinner from '../common/LoadingSpinner';
 import PageTransition from '../common/PageTransition';
+import PemicuPenyiapan from '../penyiapan/PemicuPenyiapan';
+import { usePenyiapan } from '../penyiapan/penyiapanState';
 
 const DentiGuideWidget = lazy(() => import('../ai/DentiGuideWidget'));
 const EiraTour = lazy(() => import('../tour/EiraTour'));
@@ -14,6 +16,7 @@ const PilihPaketModal = lazy(() => import('../billing/PilihPaketModal'));
 const MainLayout = ({ children }) => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const location = useLocation();
+  const { versiLatar } = usePenyiapan();
 
   return (
     <div className="flex h-screen overflow-hidden bg-background transition-colors duration-300">
@@ -38,7 +41,7 @@ const MainLayout = ({ children }) => {
           <div className="max-w-[1400px] mx-auto w-full">
             <AnnouncementBanner />
             <Suspense fallback={<LoadingSpinner bentuk="halaman" />}>
-              <PageTransition key={location.pathname}>
+              <PageTransition key={versiLatar ? `${location.pathname}#${versiLatar}` : location.pathname}>
                 {children ?? <Outlet />}
               </PageTransition>
             </Suspense>
@@ -53,6 +56,9 @@ const MainLayout = ({ children }) => {
       <Suspense fallback={null}>
         <DentiGuideWidget />
       </Suspense>
+
+      {/* Penyiapan klinik baru bersama Eira: khusus manajer, tampil sebelum tur dan popup paket */}
+      <PemicuPenyiapan />
 
       {/* Tur pengenalan bersama Eira untuk pengguna baru (bisa diulang dari menu profil) */}
       <Suspense fallback={null}>

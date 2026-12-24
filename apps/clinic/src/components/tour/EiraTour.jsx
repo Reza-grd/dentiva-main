@@ -8,7 +8,9 @@ import { supabase } from '../../services/supabase';
 import { miniMarkdown } from '../../utils/miniMarkdown';
 import { getGreeting } from '../../utils/dateUtils';
 import { namaPanggilan } from '../../utils/stringUtils';
-import { TUR_VERSI, TUR_EVENT, mulaiTur, sudahTur, akunBaru } from './eiraTourState';
+import { TUR_VERSI, TUR_EVENT, TUR_LEWATI_EVENT, KUNCI_JALAN, mulaiTur, sudahTur, akunBaru } from './eiraTourState';
+import { usePenyiapan, tandaiSambutan } from '../penyiapan/penyiapanState';
+import TigaPeran from './TigaPeran';
 import { PERAN_LABEL, PEMBUKA, LANJUTAN, langkahUntuk, babUntuk } from './tourSteps';
 import './eira-tour.css';
 
@@ -21,7 +23,6 @@ import './eira-tour.css';
  */
 export { TUR_EVENT, mulaiTur, sudahTur, akunBaru };
 
-const KUNCI_JALAN = 'dentiva-tur-jalan';
 const bacaJalan = (uid) => {
   try {
     const j = JSON.parse(sessionStorage.getItem(KUNCI_JALAN) || 'null');
@@ -59,6 +60,7 @@ export default function EiraTour() {
   const nama = namaPanggilan(userProfile?.full_name);
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
+  const { giliran } = usePenyiapan();
   const langkah = langkahUntuk(peran);
   const daftarBab = babUntuk(langkah);
 
@@ -94,17 +96,22 @@ export default function EiraTour() {
   useEffect(() => {
     if (sudahDitawarkan.current || !user || !userProfile || fase !== 'tutup') return undefined;
     if (sudahTur(user) || !akunBaru(user)) return undefined;
-    sudahDitawarkan.current = true;
-    const t = setTimeout(() => setFase('sambut'), 1200);
+    // Manajer: penyiapan klinik lebih dulu. Tur menyusul sesudah penyiapan selesai atau dilewati.
+    if (peran === 'admin' && giliran !== 'bebas') return undefined;
+    const t = setTimeout(() => { sudahDitawarkan.current = true; setFase('sambut'); }, 1200);
     return () => clearTimeout(t);
-  }, [user, userProfile, fase]);
+  }, [user, userProfile, fase, peran, giliran]);
+  // Popup pilihan paket tidak menyusul tur pada sesi masuk yang sama.
+  useEffect(() => { if (fase !== 'tutup') tandaiSambutan(user); }, [fase, user]);
 
   // Dipanggil ulang dari menu profil atau perintah "mulai tur" ke Eira.
   useEffect(() => {
-    const buka = () => { setI(0); setFase('sambut'); };
+    const buka = (e) => { sudahDitawarkan.current = true; setI(0); setFase(e?.detail?.langsung ? 'langkah' : 'sambut'); };
+    const lewati = () => { sudahDitawarkan.current = true; simpan('dilewati'); };
     window.addEventListener(TUR_EVENT, buka);
-    return () => window.removeEventListener(TUR_EVENT, buka);
-  }, []);
+    window.addEventListener(TUR_LEWATI_EVENT, lewati);
+    return () => { window.removeEventListener(TUR_EVENT, buka); window.removeEventListener(TUR_LEWATI_EVENT, lewati); };
+  }, [simpan]);
 
   // Gerak Eira: tenang & formal — salam saat menyambut, satu gestur singkat per langkah, terima kasih di akhir.
   const { sequence } = eira;
@@ -191,7 +198,6 @@ export default function EiraTour() {
   const babKini = daftarBab.findIndex((b) => i >= b.mulai && i < b.mulai + b.jumlah);
   const babBerikut = daftarBab[babKini + 1];
   const lewatiBab = useCallback(() => (babBerikut ? setI(babBerikut.mulai) : setFase('selesai')), [babBerikut]);
-  const mulaiDari = (idx) => { setI(idx); setFase('langkah'); };
 
   useEffect(() => {
     if (fase === 'tutup') return undefined;
@@ -232,7 +238,7 @@ export default function EiraTour() {
     const selesai = fase === 'selesai';
     return (
       <div className="eira-tur eira-tur--modal" role="presentation">
-        <section className="eira-tur__sambut" role="dialog" aria-modal="true" aria-labelledby="eira-tur-judul">
+        <section className={`eira-tur__sambut${!selesai && peran !== 'admin' ? ' eira-tur__sambut--lebar' : ''}`} role="dialog" aria-modal="true" aria-labelledby="eira-tur-judul">
           <button type="button" className="eira-tur__x" onClick={() => tutup(selesai ? 'selesai' : 'dilewati')} aria-label="Tutup perkenalan"><X size={18} /></button>
           <div className="eira-tur__panggung" aria-hidden="true">
             <span className="eira-tur__halo" />
@@ -242,11 +248,13 @@ export default function EiraTour() {
           <h2 id="eira-tur-judul" className="eira-tur__judul">
             {selesai ? <>Anda siap memulai{nama ? `, ${nama}` : ''}.</> : <>{getGreeting()}{nama ? `, ${nama}` : ''}. Saya Eira.</>}
           </h2>
-          <p className="eira-tur__lead">
-            {selesai
-              ? 'Berikut langkah pertama yang kami sarankan. Bila ragu di tengah jalan, klik saya di pojok kanan bawah.'
-              : `Pemandu Anda di Dentiva. ${PEMBUKA[peran] || PEMBUKA.admin}`}
-          </p>
+          {selesai
+            ? <p className="eira-tur__lead">Berikut langkah pertama yang kami sarankan. Bila ragu di tengah jalan, klik saya di pojok kanan bawah.</p>
+            : (
+              <div className="eira-tur__lead">
+                <Md text={peran === 'admin' ? PEMBUKA.admin : `Di Dentiva ada tiga peran, dan Anda masuk sebagai **${PERAN_LABEL[peran]}**. ${PEMBUKA[peran]}`} />
+              </div>
+            )}
           {selesai ? (
             <div className="eira-tur__lanjutan">
               {(LANJUTAN[peran] || []).map(([label, ke]) => (
@@ -257,17 +265,13 @@ export default function EiraTour() {
             </div>
           ) : (
             <>
+              {/* Manajer sudah berkenalan dengan tiga peran di penyiapan klinik. */}
+              {peran !== 'admin' && <div className="eira-tur__peran"><TigaPeran saya={peran} /></div>}
               <ul className="eira-tur__meta" aria-label="Ringkasan perkenalan">
-                <li><Check size={14} /> {daftarBab.length} bagian · {langkah.length} langkah</li>
+                <li><Check size={14} /> {langkah.length} langkah singkat</li>
                 <li><Clock size={14} /> ± {Math.max(1, Math.round(langkah.length * 0.2))} menit</li>
                 <li><MessageCircle size={14} /> Bisa bertanya di setiap langkah</li>
               </ul>
-              <div className="eira-tur__bab-daftar" aria-label="Mulai dari bagian tertentu">
-                <span>Atau langsung ke bagian:</span>
-                {daftarBab.filter((b) => b.nama !== 'Penutup').map((b) => (
-                  <button key={b.nama} type="button" onClick={() => mulaiDari(b.mulai)}>{b.nama}</button>
-                ))}
-              </div>
             </>
           )}
           <div className="eira-tur__aksi eira-tur__aksi--tengah">
@@ -276,7 +280,7 @@ export default function EiraTour() {
               ref={tombolUtamaRef} type="button" className="eira-tur__btn eira-tur__btn--utama"
               onClick={() => (selesai ? tutup('selesai') : (setI(0), setFase('langkah')))}
             >
-              {selesai ? 'Selesai' : 'Ikuti semua'} {!selesai && <ArrowRight size={16} />}
+              {selesai ? 'Selesai' : 'Mulai'} {!selesai && <ArrowRight size={16} />}
             </button>
           </div>
           <p className="eira-tur__catatan">Ulangi kapan saja dari menu profil → <b>Tur pengenalan</b>, atau ketik “mulai tur” kepada Eira.</p>

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { LANGKAH, LANJUTAN, langkahUntuk, babUntuk } from '../components/tour/tourSteps';
+import { LANGKAH, LANJUTAN, MAKS_LANGKAH, langkahUntuk, babUntuk } from '../components/tour/tourSteps';
 import { DENTI_STATES } from '../components/mascot/dentiSvg';
 import { smallTalk } from '../utils/dentiMood';
 
@@ -50,12 +50,12 @@ describe('Tur pengenalan Eira', () => {
         expect(langkah.every((s) => s.bab)).toBe(true);
         const bab = babUntuk(langkah).map((b) => b.nama);
         expect(new Set(bab).size).toBe(bab.length);
-        expect(bab.length).toBeGreaterThan(4);
+        expect(bab.length).toBeGreaterThan(1);
       });
 
-      it('setiap halaman menu dibuka dan isinya disorot (bukan hanya menu)', () => {
-        const isi = langkah.filter((s) => s.ke && (s.teks || (s.target && !jalurMenu(s.target))));
-        expect(isi.length).toBeGreaterThan(langkah.filter((s) => jalurMenu(s.target)).length);
+      it('paling banyak 8 langkah, termasuk penutup', () => {
+        expect(MAKS_LANGKAH).toBe(8);
+        expect(langkah.length).toBeLessThanOrEqual(8);
       });
 
       it('setiap teks sasaran ada di sumber aplikasi', () => {
@@ -71,7 +71,7 @@ describe('Tur pengenalan Eira', () => {
   }
 
   it('dokter berlatih rekam medis di pasien simulasi', () => {
-    expect(LANGKAH.dokter.filter((s) => s.ke === '/rekam-medis/simulasi').length).toBeGreaterThan(10);
+    expect(LANGKAH.dokter.filter((s) => s.ke === '/rekam-medis/simulasi').length).toBeGreaterThan(1);
     expect(LANGKAH.dokter.some((s) => s.coba)).toBe(true);
   });
 
