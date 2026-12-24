@@ -2790,6 +2790,7 @@ export type Database = {
           nama_bahan: string
           satuan_beli: string | null
           satuan_dasar: string
+          stok_belum_dihitung: boolean
           stok_minimum: number | null
           stok_saat_ini: number
           supplier: string | null
@@ -2815,6 +2816,7 @@ export type Database = {
           nama_bahan: string
           satuan_beli?: string | null
           satuan_dasar: string
+          stok_belum_dihitung?: boolean
           stok_minimum?: number | null
           stok_saat_ini?: number
           supplier?: string | null
@@ -2840,6 +2842,7 @@ export type Database = {
           nama_bahan?: string
           satuan_beli?: string | null
           satuan_dasar?: string
+          stok_belum_dihitung?: boolean
           stok_minimum?: number | null
           stok_saat_ini?: number
           supplier?: string | null
@@ -5279,6 +5282,7 @@ export type Database = {
       }
       soap_templates: {
         Row: {
+          bawaan_perlu_ditinjau: boolean
           clinic_id: string
           created_at: string
           diagnosa: string | null
@@ -5290,6 +5294,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          bawaan_perlu_ditinjau?: boolean
           clinic_id: string
           created_at?: string
           diagnosa?: string | null
@@ -5301,6 +5306,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          bawaan_perlu_ditinjau?: boolean
           clinic_id?: string
           created_at?: string
           diagnosa?: string | null
@@ -5971,6 +5977,7 @@ export type Database = {
       }
       treatment_education_templates: {
         Row: {
+          bawaan_perlu_ditinjau: boolean
           clinic_id: string
           education_text: string | null
           id: string
@@ -5981,6 +5988,7 @@ export type Database = {
           treatment_type: string
         }
         Insert: {
+          bawaan_perlu_ditinjau?: boolean
           clinic_id: string
           education_text?: string | null
           id?: string
@@ -5991,6 +5999,7 @@ export type Database = {
           treatment_type: string
         }
         Update: {
+          bawaan_perlu_ditinjau?: boolean
           clinic_id?: string
           education_text?: string | null
           id?: string
@@ -8096,6 +8105,34 @@ export type Database = {
       }
       payroll_run_total: { Args: { p_run: string }; Returns: undefined }
       payroll_status_run: { Args: { p_run: string }; Returns: string }
+      penyiapan_klinik_gaji_bawaan: { Args: never; Returns: Json }
+      penyiapan_klinik_kemajuan: {
+        Args: {
+          p_bagian?: Json
+          p_draf?: Json
+          p_layar?: string
+          p_status: string
+        }
+        Returns: Json
+      }
+      penyiapan_klinik_keuangan: {
+        Args: { p_isi: Json; p_kunci: string }
+        Returns: Json
+      }
+      penyiapan_klinik_layanan: {
+        Args: { p_isi: Json; p_kunci: string }
+        Returns: Json
+      }
+      penyiapan_klinik_profil: {
+        Args: { p_isi: Json; p_kunci: string }
+        Returns: Json
+      }
+      penyiapan_klinik_selesai: { Args: never; Returns: Json }
+      penyiapan_klinik_status: { Args: never; Returns: Json }
+      penyiapan_klinik_stok: {
+        Args: { p_isi: Json; p_kunci: string }
+        Returns: Json
+      }
       pilih_audit_acak: { Args: { p_period_month?: string }; Returns: Json }
       queue_initials: { Args: { p_name: string }; Returns: string }
       queue_today: {
@@ -8453,6 +8490,10 @@ export type Database = {
         Returns: Json
       }
       tandai_semua_notifikasi_dibaca: { Args: never; Returns: number }
+      templat_tandai_ditinjau: {
+        Args: { p_id: string; p_jenis: string }
+        Returns: boolean
+      }
       tutup_kasir: {
         Args: {
           p_actual_cash_idr: number

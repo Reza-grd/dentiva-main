@@ -21,6 +21,7 @@ import { Card, CardContent, Button, Badge } from '@dentiva/ui';
 import { useToast } from '../common/ToastNotification';
 import { userManagementService } from '../../services/userManagementService';
 import { treatmentService } from '../../services/treatmentService';
+import { penyiapanService } from '../../services/penyiapanService';
 import {
   payrollService,
   STAFF_CATEGORY_LABELS,
@@ -289,6 +290,21 @@ export default function StaffCompensationSettings() {
     return Array.from(set).sort((a, b) => a.localeCompare(b));
   }, [treatments]);
 
+  // Aturan yang diisi manajer saat penyiapan klinik mengisi formulir staf baru; tanpa itu, isian awal tetap seperti biasa.
+  const [gajiBawaan, setGajiBawaan] = useState({});
+  useEffect(() => { penyiapanService.gajiBawaan().then((g) => setGajiBawaan(g || {})); }, []);
+  const isiBawaan = (peran) => {
+    const a = gajiBawaan[peran];
+    if (!a?.lengkap) return {};
+    return {
+      compensation_scheme: a.compensation_scheme,
+      base_salary_idr: a.base_salary_idr ?? 0,
+      default_fee_type: a.default_fee_type || 'persen_net',
+      default_fee_value: a.default_fee_value ?? 0,
+      modal_deduction_mode: a.modal_deduction_mode || 'bahan_dan_lab',
+    };
+  };
+
   const openCreateFromUser = (user) => {
     setProfileError('');
     setProfileModal(
@@ -298,6 +314,7 @@ export default function StaffCompensationSettings() {
         staff_category: mapRoleToCategory(user.role),
         compensation_scheme: user.role === 'dokter' ? 'fee_plus_gaji' : 'gaji_saja',
         default_fee_type: user.role === 'resepsionis' ? 'nominal_per_pasien' : 'persen_net',
+        ...isiBawaan(user.role),
       })
     );
   };
@@ -312,6 +329,7 @@ export default function StaffCompensationSettings() {
         compensation_scheme: 'fee_saja',
         default_fee_type: 'nominal_per_tindakan',
         default_fee_value: 15000,
+        ...isiBawaan('perawat'),
       })
     );
   };

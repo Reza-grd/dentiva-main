@@ -289,7 +289,8 @@ async function composeEducation(db: any, visitId: string, clinicId: string, s: R
   const [{ data: vt, error: e1 }, { data: vo, error: e2 }, { data: templates, error: e3 }] = await Promise.all([
     db.from("visit_treatments").select("treatment_id, treatment:treatments(nama_treatment)").eq("visit_id", visitId).order("created_at"),
     db.from("visit_obat").select("nama_obat, dosis, frekuensi").eq("visit_id", visitId).order("created_at"),
-    db.from("treatment_education_templates").select("treatment_type, keywords, education_text, medication_instructions").or(`clinic_id.eq.${clinicId},clinic_id.is.null`),
+    db.from("treatment_education_templates").select("*") // "*": tanda "belum ditinjau" ikut terbaca, dan tetap jalan bila kolomnya belum ada
+      .or(`clinic_id.eq.${clinicId},clinic_id.is.null`),
   ])
   if (e1 || e2 || e3) throw new Error("Gagal membaca data edukasi")
   const ids = [...new Set((vt ?? []).map((t: any) => t.treatment_id).filter(Boolean))]

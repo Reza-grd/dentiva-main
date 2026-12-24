@@ -2,6 +2,7 @@
  * Mode coba penyiapan klinik di laptop.
  *   node apps/clinic/tests/coba-penyiapan/mulai.mjs            → pakai build yang ada (dibuat bila belum ada)
  *   node apps/clinic/tests/coba-penyiapan/mulai.mjs --bangun   → buat ulang build dari kode terbaru
+ * PORT_COBA dan FOLDER_COBA (folder build) boleh diisi untuk menjalankan server coba kedua tanpa mengganggu yang pertama.
  * Data hanya ada di memori: hilang saat server dimatikan (Ctrl+C) atau saat membuka /ulang.
  */
 import { spawnSync } from 'node:child_process';
@@ -13,7 +14,7 @@ import { buatServer } from './server.mjs';
 
 const sini = dirname(fileURLToPath(import.meta.url));
 const klinik = resolve(sini, '..', '..');
-const dist = join(sini, 'dist');
+const dist = process.env.FOLDER_COBA ? resolve(process.env.FOLDER_COBA) : join(sini, 'dist');
 const port = Number(process.env.PORT_COBA) || 4180;
 
 if (process.argv.includes('--bangun') || !existsSync(join(dist, 'index.html'))) {

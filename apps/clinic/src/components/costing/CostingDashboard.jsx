@@ -13,6 +13,7 @@ import ProfitabilityReport from './ProfitabilityReport';
 import { inventoryService } from '../../services/inventoryService';
 import { costingService } from '../../services/costingService';
 import PageHeader from '../ui/PageHeader';
+import { stokBelumDihitung, stokDiBawahMinimum } from '../../utils/stokBahan';
 
 /**
  * Biaya & Modal — dikelompokkan mengikuti alur kerja:
@@ -55,8 +56,9 @@ function useRingkasan(kunci) {
       setR({
         jumlahBahan: bahan.length,
         nilaiStok: bahan.reduce((s, x) => s + Math.max(0, Number(x.stok_saat_ini) || 0) * (Number(x.harga_rata2) || 0), 0),
-        habis: bahan.filter((x) => Number(x.stok_saat_ini) <= 0).length,
-        menipis: bahan.filter((x) => Number(x.stok_saat_ini) > 0 && Number(x.stok_saat_ini) <= Number(x.stok_minimum || 0)).length,
+        habis: bahan.filter((x) => !stokBelumDihitung(x) && Number(x.stok_saat_ini) <= 0).length,
+        menipis: bahan.filter((x) => Number(x.stok_saat_ini) > 0 && stokDiBawahMinimum(x)).length,
+        belumDihitung: bahan.filter(stokBelumDihitung).length,
         biayaBulanan: biaya.reduce((s, x) => s + (Number(x.jumlah_bulanan) || 0), 0),
         jumlahBiaya: biaya.length,
       });
@@ -117,9 +119,9 @@ export default function CostingDashboard() {
         {!r ? [0, 1, 2, 3].map((i) => <div key={i} className="h-[84px] animate-pulse rounded-2xl border border-border bg-card" />) : (
           <>
             <Kpi icon={Boxes} label="Nilai stok gudang" nilai={rupiah(r.nilaiStok)} ket={`${r.jumlahBahan} bahan aktif`} onClick={() => buka('gudang', 'bahan')} />
-            <Kpi icon={AlertTriangle} label="Perlu dipesan" nada={r.jumlahBahan === 0 ? 'netral' : r.habis + r.menipis > 0 ? 'waspada' : 'baik'}
-              nilai={r.jumlahBahan === 0 ? '–' : r.habis + r.menipis > 0 ? `${r.habis + r.menipis} bahan` : 'Stok aman'}
-              ket={r.jumlahBahan === 0 ? 'Belum ada bahan di gudang' : r.habis + r.menipis > 0 ? `${r.habis} habis · ${r.menipis} menipis` : 'Semua di atas minimum'}
+            <Kpi icon={AlertTriangle} label="Perlu dipesan" nada={r.jumlahBahan === 0 || (r.belumDihitung > 0 && r.habis + r.menipis === 0) ? 'netral' : r.habis + r.menipis > 0 ? 'waspada' : 'baik'}
+              nilai={r.jumlahBahan === 0 ? '–' : r.habis + r.menipis > 0 ? `${r.habis + r.menipis} bahan` : r.belumDihitung > 0 ? 'Belum lengkap' : 'Stok aman'}
+              ket={r.jumlahBahan === 0 ? 'Belum ada bahan di gudang' : r.habis + r.menipis > 0 ? `${r.habis} habis · ${r.menipis} menipis` : r.belumDihitung > 0 ? `${r.belumDihitung} bahan belum dihitung` : 'Semua di atas minimum'}
               onClick={() => buka('gudang', 'bahan')} />
             <Kpi icon={Layers} label="Resep & margin" nilai="Per tindakan" ket="Lihat HPP dan profitabilitas" onClick={() => buka('resep', 'profit')} />
             <Kpi icon={Receipt} label="Biaya operasional / bulan" nilai={rupiah(r.biayaBulanan)} ket={`${r.jumlahBiaya} pos biaya aktif`} onClick={() => buka('operasional')} />

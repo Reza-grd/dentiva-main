@@ -13,6 +13,7 @@ const TABEL_KOSONG = [
   'treatments', 'overhead_costs', 'overhead_monthly_target', 'master_bahan', 'material_batches', 'material_purchases', 'stok_movements', 'stok_opname', 'treatment_materials',
   'treatment_cost_snapshot', 'staff_compensation_profiles', 'staff_treatment_fee_rules', 'staff_fee_tiers', 'clinic_bonus_rules', 'payroll_runs', 'payroll_items', 'payroll_fee_details',
   'doctor_schedules', 'recall_sop', 'recall_jadwal', 'patients', 'visits', 'visit_treatments', 'payments', 'expenses', 'audit_logs', 'v_popular_treatments',
+  'soap_templates', 'treatment_education_templates',
 ];
 
 export function klinikKosong() {

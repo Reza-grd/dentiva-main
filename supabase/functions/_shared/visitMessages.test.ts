@@ -95,3 +95,10 @@ Deno.test("template pengingat: placeholder diganti, yang tak dikenal tetap, koso
   assert(!bawaan.includes("{"));
   assertEquals(renderTemplate("a".repeat(1501), v, "cadangan"), "cadangan");
 });
+
+Deno.test("templat bawaan yang belum ditinjau tidak pernah dikirim ke pasien", () => {
+  const bawaan = [{ treatment_type: "Scaling", keywords: ["scaling"], education_text: "Teks bawaan.", bawaan_perlu_ditinjau: true }];
+  assertEquals(matchEducation({ treatmentId: null, name: "Scaling" }, bawaan, []).source, "none");
+  assertEquals(matchEducation({ treatmentId: null, name: "Scaling Rahang Atas" }, bawaan, []).source, "none");
+  assertEquals(matchEducation({ treatmentId: null, name: "Scaling" }, [{ ...bawaan[0], bawaan_perlu_ditinjau: false }], []).text, "Teks bawaan.");
+});

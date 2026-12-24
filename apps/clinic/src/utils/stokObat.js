@@ -1,7 +1,9 @@
+import { stokBelumDihitung } from './stokBahan';
+
 /** Sisa stok obat klinik; null untuk resep luar atau stok yang tidak diketahui. */
 export const sisaStokObat = (obat) => {
   const n = obat?.stok_saat_ini;
-  return !obat?.id || n === null || n === undefined || Number.isNaN(Number(n)) ? null : Number(n);
+  return !obat?.id || stokBelumDihitung(obat) || n === null || n === undefined || Number.isNaN(Number(n)) ? null : Number(n);
 };
 const satuanObat = (obat) => obat?.satuan || obat?.satuan_dasar || '';
 

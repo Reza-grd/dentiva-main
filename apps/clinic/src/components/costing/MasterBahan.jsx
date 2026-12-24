@@ -8,6 +8,7 @@ import { inventoryService } from '../../services/inventoryService';
 import { supabase } from '../../services/supabase';
 import KfaPicker from './KfaPicker';
 import {
+import { stokBelumDihitung, stokDiBawahMinimum, teksStokBahan } from '../../utils/stokBahan';
   SEDIAAN_OPTIONS,
   RUTE_OPTIONS,
   UNIT_DOSIS_OPTIONS,
@@ -267,7 +268,7 @@ const MasterBahan = ({ onBerubah }) => {
                           KFA {m.kode_kfa} · {m.kfa_verified_at ? 'terverifikasi' : 'belum terverifikasi'}
                         </div>
                       )}
-                      {m.stok_saat_ini <= m.stok_minimum && (
+                      {stokDiBawahMinimum(m) && (
                         <span className="mt-1 inline-flex px-1.5 py-0.5 rounded text-xs font-medium bg-red-100 text-red-700">
                           Low Stock
                         </span>
@@ -275,8 +276,8 @@ const MasterBahan = ({ onBerubah }) => {
                     </td>
                     <td className="px-4 py-3 text-sm text-gray-500 dark:text-gray-400">{m.kategori}</td>
                     <td className="px-4 py-3 text-sm text-right font-medium">
-                      <span className={m.stok_saat_ini <= m.stok_minimum ? 'text-red-600' : 'text-gray-900 dark:text-gray-200'}>
-                        {m.stok_saat_ini} {m.satuan_dasar}
+                      <span className={stokBelumDihitung(m) ? 'text-gray-500 dark:text-gray-400' : stokDiBawahMinimum(m) ? 'text-red-600' : 'text-gray-900 dark:text-gray-200'}>
+                        {teksStokBahan(m)}
                       </span>
                     </td>
                     <td className="px-4 py-3 text-sm text-gray-900 dark:text-gray-200 text-right">
@@ -461,7 +462,7 @@ const MasterBahan = ({ onBerubah }) => {
             <div className="p-6 bg-gray-50 dark:bg-gray-900/20">
               <div className="mb-4">
                 <p className="text-sm text-gray-500">Bahan: <span className="font-semibold text-gray-900 dark:text-gray-100">{selectedMaterial?.nama_bahan}</span></p>
-                <p className="text-xs text-gray-400">Total Stok Sistem: {selectedMaterial?.stok_saat_ini} {selectedMaterial?.satuan_dasar}</p>
+                <p className="text-xs text-gray-400">Total Stok Sistem: {teksStokBahan(selectedMaterial)}</p>
               </div>
 
               {batchLoading ? (

@@ -130,6 +130,8 @@ const INTENTS: Intent[] = [
       if (!st) return null;
       const low = st.stok_menipis || [];
       const exp = st.kadaluarsa_60_hari || [];
+      const belum = Number(st.belum_dihitung) || 0; // belum pernah dihitung: bukan 0 dan bukan menipis
+      if (!low.length && !exp.length && belum) return `Belum bisa dipastikan aman: **${num(belum)} bahan** belum dihitung stoknya. Hitung lewat **Biaya & Modal → Gudang → Stok Opname**. Dari bahan yang sudah dihitung, tidak ada yang menipis atau kedaluwarsa dalam 60 hari.`;
       if (!low.length && !exp.length) return "Stok aman: tidak ada bahan di bawah stok minimum dan tidak ada yang kedaluwarsa dalam 60 hari.";
       const parts: string[] = [];
       if (low.length) {
@@ -140,6 +142,7 @@ const INTENTS: Intent[] = [
         parts.push(`**${num(exp.length)} batch** kedaluwarsa dalam 60 hari:\n` +
           exp.slice(0, 10).map((b: Snap) => `- ${b.bahan ?? b.nama ?? "Bahan"} — ${b.tanggal_kadaluarsa ?? b.kadaluarsa ?? ""}`).join("\n"));
       }
+      if (belum) parts.push(`**${num(belum)} bahan** lain belum dihitung stoknya, jadi belum termasuk di atas.`);
       parts.push("Lakukan pembelian lewat **Biaya & Modal → Gudang → Stok Masuk**.");
       return parts.join("\n\n");
     },
@@ -247,7 +250,7 @@ const GUIDES: Guide[] = [
   {
     id: "hpp",
     match: (q) => has(q, /\b(hpp|margin|modal|bom|resep bahan|overhead|biaya operasional)\b/),
-    answer: "Agar HPP dan margin tindakan terhitung:\n1. **Biaya & Modal → Gudang → Daftar Bahan**: isi bahan beserta harga dan satuannya.\n2. **Gudang → Stok Masuk**: catat pembelian bahan.\n3. **Resep & HPP → Resep Bahan**: tentukan bahan yang dipakai tiap tindakan.\n4. **Biaya Operasional**: isi overhead bulanan (sewa, gaji, listrik, dll.).\n5. Hasilnya tampil di **Resep & HPP → Profitabilitas**, dan Asisten AI dapat menghitung margin serta titik impas.",
+    answer: "Agar HPP dan margin tindakan terhitung:\n1. **Biaya & Modal → Gudang → Daftar Bahan**: isi bahan beserta harga dan satuannya.\n2. **Gudang → Stok Masuk**: catat pembelian bahan.\n3. **Resep & HPP → Resep Bahan**: tentukan bahan yang dipakai tiap tindakan.\n4. **Biaya Operasional**: isi overhead bulanan (sewa, listrik, internet, dll.). Gaji staf diatur di **Penggajian & Fee**, tidak perlu dimasukkan di sini.\n5. Hasilnya tampil di **Resep & HPP → Profitabilitas**, dan Asisten AI dapat menghitung margin serta titik impas.",
   },
   {
     id: "pengeluaran",

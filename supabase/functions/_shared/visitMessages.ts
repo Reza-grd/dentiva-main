@@ -81,7 +81,7 @@ export function buildReceipt(r: ReceiptInput): string {
 
 // ── Edukasi ─────────────────────────────────────────────────────────────────
 export interface EduTreatment { treatmentId: string | null; name: string }
-export interface EduTemplate { treatment_type: string; keywords?: string[] | null; education_text?: string | null; medication_instructions?: string | null }
+export interface EduTemplate { treatment_type: string; keywords?: string[] | null; education_text?: string | null; medication_instructions?: string | null; bawaan_perlu_ditinjau?: boolean | null }
 export interface EduLinked { treatment_id: string; judul?: string | null; isi_edukasi?: string | null; edukasi_obat?: string | null; is_active?: boolean | null }
 export interface EduMedicine { name: string; dosis?: string | null; frekuensi?: string | null }
 export interface EduInput {
@@ -105,8 +105,10 @@ const PLACEHOLDER_OBAT = /^\[.*\]$/
  *   1. template klinik yang namanya persis sama (kustomisasi klinik di Pengaturan)
  *   2. edukasi yang terhubung langsung ke treatment_id (treatment_education, aktif)
  *   3. template berdasarkan kata kunci (skor terbanyak, lalu kata kunci terpanjang)
+ * Templat bawaan Dentiva yang belum ditinjau dokter/manajer tidak pernah dikirim.
  */
-export function matchEducation(t: EduTreatment, templates: EduTemplate[], linked: EduLinked[]): EduMatch {
+export function matchEducation(t: EduTreatment, semua: EduTemplate[], linked: EduLinked[]): EduMatch {
+  const templates = semua.filter((x) => !x.bawaan_perlu_ditinjau)
   const nt = normalize(t.name)
   const clean = (s?: string | null) => (s ?? '').trim()
   const med = (s?: string | null) => (PLACEHOLDER_OBAT.test(clean(s)) ? '' : clean(s))

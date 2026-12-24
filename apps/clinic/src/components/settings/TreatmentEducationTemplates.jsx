@@ -106,6 +106,14 @@ const TreatmentEducationTemplates = () => {
     }
   };
 
+  // Templat bawaan Dentiva: hilang tandanya setelah ditinjau atau disunting.
+  const tandaiDitinjau = async (id) => {
+    const { error } = await supabase.rpc('templat_tandai_ditinjau', { p_jenis: 'edukasi', p_id: id });
+    if (error) { toast.error('Gagal menandai templat: ' + error.message); return; }
+    toast.success('Templat ditandai sudah ditinjau');
+    await loadTemplates();
+  };
+
   const handleDelete = (id, type) => {
     setDeleteTarget({ id, type });
   };
@@ -211,6 +219,12 @@ const TreatmentEducationTemplates = () => {
               </button>
             </div>
             <h3 className="font-semibold text-gray-900 dark:text-white mb-2">{tmpl.treatment_type}</h3>
+            {tmpl.bawaan_perlu_ditinjau && (
+              <div className="mb-3 flex flex-wrap items-center gap-2 text-xs">
+                <span className="rounded-md bg-amber-100 px-2 py-0.5 font-medium text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">Bawaan Dentiva, periksa dulu. Belum dikirim ke pasien</span>
+                <button type="button" onClick={() => tandaiDitinjau(tmpl.id)} className="font-semibold text-[var(--color-accent)] hover:underline">Tandai sudah ditinjau</button>
+              </div>
+            )}
             {tmpl.keywords && tmpl.keywords.length > 0 && (
               <div className="flex flex-wrap gap-1 mb-2">
                 {tmpl.keywords.map((kw, i) => (

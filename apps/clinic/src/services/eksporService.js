@@ -45,7 +45,7 @@ export async function kumpulkanDataEkspor(periode, { onTahap } = {}) {
 
   tahap('Stok, mutasi & pembelian bahan');
   const [bahanMentah, batch, mutasiMentah, pembelianMentah] = await Promise.all([
-    ambilSemua(() => supabase.from('master_bahan').select('id, kode_bahan, nama_bahan, kategori, satuan_dasar, stok_saat_ini, stok_minimum, harga_rata2, is_active').order('nama_bahan')),
+    ambilSemua(() => supabase.from('master_bahan').select('*').order('nama_bahan')),
     ambilSemua(() => supabase.from('material_batches').select('material_id, tanggal_kadaluarsa').gt('qty_sisa', 0).not('tanggal_kadaluarsa', 'is', null)),
     ambilSemua(() => supabase.from('stok_movements').select('created_at, tipe, jumlah, stok_sebelum, stok_sesudah, harga_saat_itu, referensi_tipe, catatan, master_bahan(nama_bahan)')
       .gte('created_at', dari).lt('created_at', sebelum).order('created_at', { ascending: true })),

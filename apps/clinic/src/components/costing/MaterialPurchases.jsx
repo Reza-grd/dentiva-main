@@ -4,6 +4,7 @@ import LoadingSpinner from '../common/LoadingSpinner';
 import { terjemahkanGalat } from '../../utils/galatDatabase';
 import { inventoryService } from '../../services/inventoryService';
 import { getTodayLocal } from '../../utils/dateUtils';
+import { teksStokBahan } from '../../utils/stokBahan';
 
 const MaterialPurchases = ({ onBerubah }) => {
   const [materials, setMaterials] = useState([]);
@@ -153,7 +154,7 @@ const MaterialPurchases = ({ onBerubah }) => {
                 </select>
                 {selectedMaterial && (
                   <p className="mt-1 text-xs text-gray-500">
-                    Stok saat ini: {selectedMaterial.stok_saat_ini} {selectedMaterial.satuan_dasar} &bull; Harga Rata2: {formatCurrency(selectedMaterial.harga_rata2)}
+                    Stok saat ini: {teksStokBahan(selectedMaterial)} &bull; Harga Rata2: {formatCurrency(selectedMaterial.harga_rata2)}
                   </p>
                 )}
               </div>

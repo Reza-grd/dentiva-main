@@ -383,10 +383,13 @@ export function takaranUntuk(kodeTindakan, kodeBahan) {
     .filter((t) => t.isi.length);
 }
 
+/** Kode yang sama bisa dipakai klinik untuk hal lain; takaran bawaan hanya cocok bila namanya juga sama. */
+const namaSama = (a, b) => Boolean(a) && String(a).trim().toLowerCase() === String(b || '').trim().toLowerCase();
+
 /** Kode tindakan dan bahan bawaan yang akan/sudah ada di klinik, untuk mencocokkan takaran. */
 export function takaranKlinik(jawaban, ada = {}) {
-  const tindakan = [...new Set([...tindakanDipilih(jawaban, ada).map((t) => t.kode), ...(ada.tindakan || []).map((t) => t.kode).filter((k) => TINDAKAN_PER_KODE[k])])];
-  const bahan = [...new Set([...bahanDipilih(jawaban, ada).flatMap((k) => k.bahan.map((x) => x.kode)), ...(ada.bahan || []).map((x) => x.kode).filter((k) => BAHAN_PER_KODE[k])])];
+  const tindakan = [...new Set([...tindakanDipilih(jawaban, ada).map((t) => t.kode), ...(ada.tindakan || []).filter((t) => namaSama(TINDAKAN_PER_KODE[t.kode]?.nama_treatment, t.nama)).map((t) => t.kode)])];
+  const bahan = [...new Set([...bahanDipilih(jawaban, ada).flatMap((k) => k.bahan.map((x) => x.kode)), ...(ada.bahan || []).filter((x) => namaSama(BAHAN_PER_KODE[x.kode]?.nama, x.nama)).map((x) => x.kode)])];
   return takaranUntuk(tindakan, bahan);
 }
 

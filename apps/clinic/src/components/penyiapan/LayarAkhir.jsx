@@ -44,7 +44,7 @@ function barisHasil(bagian, jawaban, hasil) {
   return [
     ...(d.bahan ? [`${d.bahan} bahan masuk ke Gudang`] : []),
     ...(d.stok ? [`Sisa ${d.stok} bahan dicatat sebagai stok awal`] : []),
-    ...(hasil?.belum_diisi?.stok ? [`${hasil.belum_diisi.stok} bahan belum dihitung. Di Gudang sementara tertulis 0`] : []),
+    ...(hasil?.belum_diisi?.stok ? [`${hasil.belum_diisi.stok} bahan ditandai belum dihitung. Hitung kapan saja lewat Stok Opname`] : []),
     ...(d.takaran ? [`Takaran bawaan terpasang di ${d.takaran} tindakan`] : []),
     ...sisa(biar.bahan, 'bahan'),
   ];

@@ -49,17 +49,23 @@ export const costingService = {
     }
   },
 
-  // Target Bulanan Overhead
+  /**
+   * Target biaya bulan itu. Bulan yang belum diatur memakai target terakhir sebelumnya (aturan server yang sama);
+   * hasilnya memakai periode yang diminta dan `diteruskan_dari` = bulan asalnya, tanpa menulis apa pun.
+   */
   async getMonthlyOverheadTarget(periode) {
     try {
       // periode format YYYY-MM-01
       const { data, error } = await supabase
         .from('overhead_monthly_target')
         .select('*')
-        .eq('periode', periode)
+        .lte('periode', periode)
+        .order('periode', { ascending: false })
+        .limit(1)
         .maybeSingle();
       if (error) throw error;
-      return { success: true, data };
+      if (!data || data.periode === periode) return { success: true, data };
+      return { success: true, data: { ...data, id: null, periode, diteruskan_dari: data.periode } };
     } catch (error) {
       logger.error('Error fetching monthly overhead target:', error);
       return { success: false, error: error.message };
@@ -168,7 +174,9 @@ export const costingService = {
       const { data: target, error: targetErr } = await supabase
         .from('overhead_monthly_target')
         .select('overhead_per_unit_bobot')
-        .eq('periode', currentMonth)
+        .lte('periode', currentMonth) // bulan yang belum diatur memakai target terakhir
+        .order('periode', { ascending: false })
+        .limit(1)
         .maybeSingle();
       if (targetErr) throw targetErr;
       

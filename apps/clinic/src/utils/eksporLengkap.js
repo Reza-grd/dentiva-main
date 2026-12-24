@@ -25,7 +25,7 @@ export function hitungRingkasan(d) {
   const pendapatan = (d.uangMasuk || []).reduce((s, u) => s + n(u.amount_idr), 0);
   const pengeluaran = (d.pengeluaran || []).reduce((s, e) => s + n(e.jumlah), 0);
   const pembelianBahan = (d.pembelian || []).reduce((s, b) => s + n(b.total_harga), 0);
-  const nilaiPersediaan = (d.bahan || []).reduce((s, b) => s + n(b.stok_saat_ini) * n(b.harga_rata2), 0);
+  const nilaiPersediaan = (d.bahan || []).reduce((s, b) => s + (stokBelumDihitung(b) ? 0 : n(b.stok_saat_ini) * n(b.harga_rata2)), 0);
   const biayaBahanTindakan = (d.tindakan || []).reduce((s, t) => s + n(t.biaya_bahan), 0);
   return {
     pendapatan,
@@ -41,7 +41,7 @@ export function hitungRingkasan(d) {
     biayaBahanTindakan,
     kunjungan: n(d.hitungan?.kunjungan),
     pasienBaru: n(d.hitungan?.pasien_baru),
-    bahanMenipis: (d.bahan || []).filter((b) => b.is_active !== false && n(b.stok_minimum) > 0 && n(b.stok_saat_ini) <= n(b.stok_minimum)).length,
+    bahanMenipis: (d.bahan || []).filter((b) => b.is_active !== false && !stokBelumDihitung(b) && n(b.stok_minimum) > 0 && n(b.stok_saat_ini) <= n(b.stok_minimum)).length,
   };
 }
 
@@ -149,9 +149,10 @@ export function susunEksporLengkap(d) {
   tambah('Stok Bahan', [
     ['Kode', 'Nama bahan', 'Kategori', 'Satuan', 'Stok', 'Stok minimum', 'Harga rata-rata', 'Nilai persediaan', 'Status', 'Kedaluwarsa terdekat', 'Aktif'],
     ...(d.bahan || []).map((b) => {
-      const menipis = n(b.stok_minimum) > 0 && n(b.stok_saat_ini) <= n(b.stok_minimum);
-      return [b.kode_bahan || '', b.nama_bahan || '', b.kategori || '', b.satuan_dasar || '', n(b.stok_saat_ini), n(b.stok_minimum), bulat(b.harga_rata2),
-        bulat(n(b.stok_saat_ini) * n(b.harga_rata2)), menipis ? 'Menipis' : 'Aman', b.kadaluarsa_terdekat || '', b.is_active === false ? 'Tidak' : 'Ya'];
+      const belum = stokBelumDihitung(b);
+      const menipis = !belum && n(b.stok_minimum) > 0 && n(b.stok_saat_ini) <= n(b.stok_minimum);
+      return [b.kode_bahan || '', b.nama_bahan || '', b.kategori || '', b.satuan_dasar || '', belum ? '' : n(b.stok_saat_ini), n(b.stok_minimum), bulat(b.harga_rata2),
+        belum ? '' : bulat(n(b.stok_saat_ini) * n(b.harga_rata2)), belum ? 'Belum dihitung' : menipis ? 'Menipis' : 'Aman', b.kadaluarsa_terdekat || '', b.is_active === false ? 'Tidak' : 'Ya'];
     }),
   ], [6, 7], [12, 28, 16, 10, 10, 12, 14, 16, 10, 16, 8]);
 

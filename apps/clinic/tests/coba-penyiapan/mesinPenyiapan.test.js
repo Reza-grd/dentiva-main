@@ -13,7 +13,7 @@ beforeEach(() => { db = klinikKosong(); manajer = db.users[0]; });
 describe('Mesin penyiapan (kontrak)', () => {
   it('status: hanya manajer yang boleh, dan klinik yang berisi tidak dianggap kosong', () => {
     expect(jawabRpc(db, 'penyiapan_klinik_status', {}, manajer)).toMatchObject({ boleh: true, kosong: true, status: 'belum' });
-    expect(jawabRpc(db, 'penyiapan_klinik_status', {}, { role: 'dokter' }).boleh).toBe(false);
+    expect(jawabRpc(db, 'penyiapan_klinik_status', {}, { role: 'dokter' })).toEqual({ boleh: false });
     expect(() => jawabRpc(db, 'penyiapan_klinik_stok', { p_isi: {} }, { role: 'resepsionis' })).toThrow(/manajer/);
     db.treatments.push({ id: 't', kode_treatment: 'A', nama_treatment: 'Tindakan klinik' });
     expect(jawabRpc(db, 'penyiapan_klinik_status', {}, manajer).kosong).toBe(false);
@@ -46,6 +46,7 @@ describe('Mesin penyiapan (kontrak)', () => {
     const isi = isiBagian('stok', J()); isi.bahan[0].stok_awal = 12;
     const r = kirim('stok', isi);
     expect(db.stok_opname).toHaveLength(1); expect(db.stok_opname[0]).toMatchObject({ stok_sistem: 0, stok_fisik: 12 });
+    expect(db.master_bahan.filter((m) => !m.stok_belum_dihitung)).toHaveLength(1);
     expect(db.material_purchases).toHaveLength(0); expect(r.belum_diisi.stok).toBe(isi.bahan.length - 1);
   });
   it('takaran menempel ke tindakan yang resepnya kosong saja', () => {
@@ -65,6 +66,14 @@ describe('Mesin penyiapan (kontrak)', () => {
   it('gaji yang belum lengkap tidak menjadi profil gaji Rp 0', () => {
     kirim('keuangan', isiBagian('keuangan', J({ gaji: { dokter: { skema: 'tetap', gaji: null } } })));
     const d = { id: 'd1', role: 'dokter', full_name: 'drg. Uji' }; stafBaru(db, d); expect(db.staff_compensation_profiles).toHaveLength(0);
+  });
+  it('tarif tersimpan: kontrol ulang dan templat yang perlu ditinjau ikut terpasang, sekali saja', () => {
+    kirim('layanan', isiBagian('layanan', J())); const n = db.soap_templates.length;
+    expect(db.recall_sop.length).toBeGreaterThan(3); expect(n).toBeGreaterThan(3);
+    expect([...db.soap_templates, ...db.treatment_education_templates].every((t) => t.bawaan_perlu_ditinjau)).toBe(true);
+    db.soap_templates.pop(); kirim('layanan', isiBagian('layanan', J())); expect(db.soap_templates).toHaveLength(n - 1);
+    jawabRpc(db, 'templat_tandai_ditinjau', { p_jenis: 'soap', p_id: db.soap_templates[0].id }, { role: 'dokter' });
+    expect(db.soap_templates[0].bawaan_perlu_ditinjau).toBe(false);
   });
   it('kemajuan tidak memundurkan bagian yang sudah tersimpan', () => {
     kirim('profil', isiBagian('profil', J()));

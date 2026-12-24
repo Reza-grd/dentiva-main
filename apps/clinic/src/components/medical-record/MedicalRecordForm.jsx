@@ -305,6 +305,7 @@ const MedicalRecordForm = () => {
   }, [clinicalData, tandaVitalForm, visits]);
   const tvTidakNormal = tandaVitalTidakNormal(tandaVitalForm, patient?.umur);
   const [soapTemplates, setSoapTemplates] = useState([]);
+  const [templatDipakai, setTemplatDipakai] = useState(null); // templat bawaan yang baru diterapkan dan belum ditinjau
 
   // Active Tab state for Right Panel hybrid workflow
   
@@ -938,6 +939,15 @@ const MedicalRecordForm = () => {
       return v;
     }));
     toast.success('Template berhasil diterapkan');
+    setTemplatDipakai(template.bawaan_perlu_ditinjau ? template : null);
+  };
+
+  const tandaiTemplatDitinjau = async () => {
+    const { error } = await supabase.rpc('templat_tandai_ditinjau', { p_jenis: 'soap', p_id: templatDipakai.id });
+    if (error) { toast.error('Gagal menandai templat: ' + error.message); return; }
+    setSoapTemplates((d) => d.map((x) => (x.id === templatDipakai.id ? { ...x, bawaan_perlu_ditinjau: false } : x)));
+    setTemplatDipakai(null);
+    toast.success('Templat ditandai sudah ditinjau');
   };
 
   const handleToggleLock = (visitId, currentLockStatus) => {
@@ -2545,10 +2555,16 @@ const MedicalRecordForm = () => {
                             >
                               <option value="">-- Pilih Template Tindakan --</option>
                               {soapTemplates.map(t => (
-                                <option key={t.id} value={t.id}>{t.treatment_type}</option>
+                                <option key={t.id} value={t.id}>{t.treatment_type}{t.bawaan_perlu_ditinjau ? ' (bawaan Dentiva, periksa dulu)' : ''}</option>
                               ))}
                             </select>
                           </div>
+                        )}
+                        {templatDipakai && !isTreatmentLocked && !visit.is_locked && (
+                          <p className="-mt-2 mb-4 text-xs text-gray-600 dark:text-gray-400">
+                            Templat "{templatDipakai.treatment_type}" bawaan Dentiva, periksa dulu.{' '}
+                            <button type="button" onClick={tandaiTemplatDitinjau} className="font-semibold text-[var(--color-accent)] hover:underline">Tandai sudah ditinjau</button>
+                          </p>
                         )}
 
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
@@ -2883,7 +2899,7 @@ const MedicalRecordForm = () => {
         message={
           confirmDialog.action === 'tindakanBelumDipilih' ? 'Terapi/Tindakan (P) sudah diisi, tetapi tindakan belum dipilih dari daftar "Perawatan (Tindakan)". Tanpa itu tindakan tidak tercatat di kasir dan tidak terkirim ke SATUSEHAT. Tetap simpan?' :
           confirmDialog.action === 'clearTooth' ? `Apakah Anda yakin ingin menghapus kondisi gigi ${confirmDialog.data}?` :
-          confirmDialog.action === 'applySoapTemplate' ? `Ganti isi SOAP dengan template "${confirmDialog.data?.template?.treatment_type || ''}"? Isi yang ada saat ini akan tertimpa.` :
+          confirmDialog.action === 'applySoapTemplate' ? `Ganti isi SOAP dengan template "${confirmDialog.data?.template?.treatment_type || ''}"? Isi yang ada saat ini akan tertimpa.${confirmDialog.data?.template?.bawaan_perlu_ditinjau ? ' Templat ini bawaan Dentiva dan belum ditinjau. Lengkapi titik-titiknya sesuai hasil pemeriksaan.' : ''}` :
           confirmDialog.action === 'lockVisit' ? 'Apakah Anda yakin ingin mengunci catatan ini? Catatan yang dikunci akan menjadi read-only.' :
           'Apakah Anda yakin ingin menghapus catatan kunjungan ini?'
         }

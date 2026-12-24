@@ -5,6 +5,7 @@ import { terjemahkanGalat } from '../../utils/galatDatabase';
 import { inventoryService } from '../../services/inventoryService';
 import { useAuth } from '../../contexts/AuthContext';
 import { getTodayLocal } from '../../utils/dateUtils';
+import { stokBelumDihitung } from '../../utils/stokBahan';
 
 const StockOpname = ({ onBerubah }) => {
   const { userProfile } = useAuth();
@@ -220,7 +221,7 @@ const StockOpname = ({ onBerubah }) => {
                   <div className="bg-gray-50 dark:bg-gray-900/50 p-3 rounded-lg border border-gray-200 dark:border-gray-700">
                     <label className="block text-xs text-gray-500 mb-1">Stok Sistem (Saat Ini)</label>
                     <div className="text-lg font-semibold text-gray-900 dark:text-white">
-                      {formData.stok_sistem} <span className="text-sm font-normal text-gray-500">{selectedMaterial.satuan_dasar}</span>
+                      {stokBelumDihitung(selectedMaterial) ? 'Belum dihitung' : <>{formData.stok_sistem} <span className="text-sm font-normal text-gray-500">{selectedMaterial.satuan_dasar}</span></>}
                     </div>
                   </div>
                   <div>
@@ -235,7 +236,7 @@ const StockOpname = ({ onBerubah }) => {
                 </div>
               )}
 
-              {selectedMaterial && formData.stok_fisik !== '' && (
+              {selectedMaterial && !stokBelumDihitung(selectedMaterial) && formData.stok_fisik !== '' && (
                 <div className={`p-3 rounded-lg text-sm font-medium ${Number(formData.stok_fisik) === formData.stok_sistem ? 'bg-green-50 text-green-700' : 'bg-orange-50 text-orange-700'}`}>
                   Selisih: {Number(formData.stok_fisik) - formData.stok_sistem} {selectedMaterial.satuan_dasar}
                   {Number(formData.stok_fisik) !== formData.stok_sistem && ' (Stok sistem akan disesuaikan)'}

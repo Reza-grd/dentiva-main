@@ -96,6 +96,14 @@ const SoapTemplates = () => {
     }
   };
 
+  // Templat bawaan Dentiva: hilang tandanya setelah ditinjau atau disunting.
+  const tandaiDitinjau = async (id) => {
+    const { error } = await supabase.rpc('templat_tandai_ditinjau', { p_jenis: 'soap', p_id: id });
+    if (error) { toast.error('Gagal menandai templat: ' + error.message); return; }
+    toast.success('Templat ditandai sudah ditinjau');
+    await loadTemplates();
+  };
+
   const handleDelete = (id, type) => {
     setDeleteTarget({ id, type });
   };
@@ -211,6 +219,12 @@ const SoapTemplates = () => {
               </button>
             </div>
             <h3 className="font-semibold text-gray-900 dark:text-white mb-4 text-lg">{tmpl.treatment_type}</h3>
+            {tmpl.bawaan_perlu_ditinjau && (
+              <div className="mb-3 flex flex-wrap items-center gap-2 text-xs">
+                <span className="rounded-md bg-amber-100 px-2 py-0.5 font-medium text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">Bawaan Dentiva, periksa dulu</span>
+                <button type="button" onClick={() => tandaiDitinjau(tmpl.id)} className="font-semibold text-[var(--color-accent)] hover:underline">Tandai sudah ditinjau</button>
+              </div>
+            )}
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="bg-white dark:bg-gray-800 p-3 rounded-xl border border-gray-100 dark:border-gray-700">

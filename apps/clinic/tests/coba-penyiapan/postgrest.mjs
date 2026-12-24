@@ -51,11 +51,20 @@ function sematkan(db, tabel, baris) {
 /** Pemicu database yang terlihat di layar: stok masuk menambah stok dan harga rata-rata, target bulanan menghitung pembagi. */
 function pemicu(db, tabel, b) {
   if (tabel === 'overhead_monthly_target') b.overhead_per_unit_bobot = Number(b.total_bobot_estimasi) > 0 ? Number(b.total_overhead_bulanan) / Number(b.total_bobot_estimasi) : 0;
-  if (tabel === 'stok_opname') b.selisih = Number(b.stok_fisik) - Number(b.stok_sistem);
+  if (tabel === 'stok_opname') {
+    b.selisih = Number(b.stok_fisik) - Number(b.stok_sistem);
+    const m = db.master_bahan.find((x) => x.id === b.material_id);
+    if (m) m.stok_belum_dihitung = false;
+  }
   if (tabel === 'material_purchases' && !b.total_harga) {
     b.total_harga = Number(b.jumlah_beli) * Number(b.harga_satuan_beli);
     const m = db.master_bahan.find((x) => x.id === b.material_id);
     if (!m) return;
+    if (m.stok_belum_dihitung && Number(m.stok_saat_ini)) { // stok masuk pertama dimulai dari 0
+      db.stok_movements.push({ id: randomUUID(), clinic_id: b.clinic_id, material_id: m.id, tipe: 'penyesuaian', jumlah: -m.stok_saat_ini, stok_sebelum: m.stok_saat_ini, stok_sesudah: 0, referensi_tipe: 'purchase', referensi_id: b.id, catatan: 'Stok belum pernah dihitung: dimulai dari 0 sebelum stok masuk pertama', created_at: new Date().toISOString() });
+      m.stok_saat_ini = 0;
+    }
+    m.stok_belum_dihitung = false;
     const lama = Number(m.stok_saat_ini) || 0; const masuk = Number(b.jumlah_dasar) || 0; const satuan = masuk ? b.total_harga / masuk : 0;
     m.harga_rata2 = Number(m.harga_rata2) > 0 && lama > 0 ? (lama * Number(m.harga_rata2) + b.total_harga) / (lama + masuk) : satuan;
     m.stok_saat_ini = lama + masuk;
@@ -100,7 +109,7 @@ export function jawabTabel(db, tabel, metode, params, body, prefer = '') {
     return { status: 201, data: hasil.map((b) => sematkan(db, tabel, b)), total: hasil.length };
   }
   const kena = saring(semua, params);
-  if (metode === 'PATCH') { kena.forEach((b) => { Object.assign(b, body, { updated_at: new Date().toISOString() }); pemicu(db, tabel, b); }); return { status: 200, data: kena.map((b) => sematkan(db, tabel, b)), total: kena.length }; }
+  if (metode === 'PATCH') { kena.forEach((b) => { if (tabel.endsWith('_templates')) b.bawaan_perlu_ditinjau = false; Object.assign(b, body, { updated_at: new Date().toISOString() }); pemicu(db, tabel, b); }); return { status: 200, data: kena.map((b) => sematkan(db, tabel, b)), total: kena.length }; }
   if (metode === 'DELETE') { db[tabel] = semua.filter((b) => !kena.includes(b)); return { status: 200, data: kena, total: kena.length }; }
   return { status: 405, data: { message: 'Metode tidak didukung' } };
 }

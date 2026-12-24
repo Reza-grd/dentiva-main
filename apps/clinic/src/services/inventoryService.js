@@ -217,7 +217,7 @@ export const inventoryService = {
         
       if (error) throw error;
       
-      const alerts = data.filter(item => item.stok_saat_ini <= item.stok_minimum);
+      const alerts = data.filter(item => !item.stok_belum_dihitung && item.stok_saat_ini <= item.stok_minimum);
       return { success: true, data: alerts };
     } catch (error) {
       logger.error('Error fetching low stock alerts:', error);

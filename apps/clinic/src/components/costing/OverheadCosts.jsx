@@ -216,6 +216,11 @@ const OverheadCosts = ({ onBerubah }) => {
 
               {target && !isEditingTarget ? (
                 <div className="p-4 bg-primary-50 dark:bg-primary-900/20 rounded-lg space-y-3">
+                  {target.diteruskan_dari && (
+                    <p className="text-xs text-gray-600 dark:text-gray-400">
+                      Diteruskan dari {new Date(`${target.diteruskan_dari}T00:00:00`).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })}. Tekan Edit Target untuk mengatur bulan ini.
+                    </p>
+                  )}
                   <div className="flex justify-between items-center text-sm">
                     <span className="text-gray-600 dark:text-gray-400">Total Overhead</span>
                     <span className="font-semibold text-gray-900 dark:text-white">{formatCurrency(target.total_overhead_bulanan)}</span>
@@ -356,7 +361,7 @@ const OverheadCosts = ({ onBerubah }) => {
                   type="text" 
                   value={formData.kategori}
                   onChange={(e) => setFormData({...formData, kategori: e.target.value})}
-                  placeholder="Utilitas, Sewa, Gaji..."
+                  placeholder="Utilitas, Sewa, Langganan..."
                   className="w-full border rounded-lg px-3 py-2 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
                 />
               </div>
@@ -369,6 +374,7 @@ const OverheadCosts = ({ onBerubah }) => {
                   placeholder="Listrik, Internet..."
                   className="w-full border rounded-lg px-3 py-2 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
                 />
+                <p className="mt-1 text-xs text-gray-500">Gaji dan fee staf tidak perlu dicatat di sini. Aturannya ada di Penggajian & Fee.</p>
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Jumlah Bulanan (Rp)</label>

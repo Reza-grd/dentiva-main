@@ -6,6 +6,7 @@ import ConfirmDialog from '../common/ConfirmDialog';
 import { costingService } from '../../services/costingService';
 import { inventoryService } from '../../services/inventoryService';
 import { treatmentService } from '../../services/treatmentService';
+import { teksStokBahan } from '../../utils/stokBahan';
 
 const TreatmentBOM = () => {
   const [treatments, setTreatments] = useState([]);
@@ -270,7 +271,7 @@ const TreatmentBOM = () => {
                 >
                   <option value="">-- Pilih Bahan --</option>
                   {materials.map(m => (
-                    <option key={m.id} value={m.id}>{m.nama_bahan} ({m.stok_saat_ini} {m.satuan_dasar})</option>
+                    <option key={m.id} value={m.id}>{m.nama_bahan} ({teksStokBahan(m)})</option>
                   ))}
                 </select>
               </div>

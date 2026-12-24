@@ -244,7 +244,7 @@ const TUTORIALS = [
     tip: 'Isi juga **bahan yang dipakai** di Biaya & Modal agar HPP dan margin terhitung otomatis.' },
   { id: 'costing', re: /(hitung|atur|isi|cara kerja)( biaya)? (hpp?|modal|biaya modal|costing|overhead|margin)|cara kerja biaya (dan )?modal|bagaimana (hpp?|margin) dihitung/,
     title: 'memahami Biaya & Modal (HPP)', to: '/admin/costing', label: 'Biaya & Modal', roles: ['admin'],
-    steps: ['Buka **Biaya & Modal**.', 'Isi **biaya overhead** bulanan (sewa, listrik, gaji) dan target tindakan per bulan.', 'Hubungkan **bahan** ke tiap tindakan agar biaya bahan terhitung.', 'Sistem menghitung HPP, margin, dan titik impas per tindakan secara otomatis.'],
+    steps: ['Buka **Biaya & Modal**.', 'Isi **biaya overhead** bulanan (sewa, listrik, internet) dan target tindakan per bulan. Gaji staf diatur di **Penggajian & Fee**, jadi tidak perlu dimasukkan di sini.', 'Hubungkan **bahan** ke tiap tindakan agar biaya bahan terhitung.', 'Sistem menghitung HPP, margin, dan titik impas per tindakan secara otomatis.'],
     tip: 'Saat kunjungan selesai, snapshot biaya & stok tindakan dicatat otomatis.' },
   { id: 'pengeluaran', re: /(catat|input|tambah|isi|masukkan|bikin)( data)? (pengeluaran|biaya keluar|expense)|pengeluaran (dicatat|diinput|ditambah)/,
     title: 'mencatat pengeluaran klinik', to: '/admin/pengeluaran', label: 'Pengeluaran', roles: ['admin'],

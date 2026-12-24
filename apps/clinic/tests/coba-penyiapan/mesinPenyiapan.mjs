@@ -10,6 +10,10 @@
  *  - null = belum diisi, tidak pernah diartikan sebagai jawaban 0.
  */
 import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+
+/** Isi templat diambil dari migrasinya, supaya server coba selalu sama dengan server sungguhan. */
+const TEMPLAT = JSON.parse(readFileSync(new URL('../../../../supabase/migrations/20261231140300_templat_bawaan.sql', import.meta.url), 'utf8').split('$templat$')[1]);
 
 export class GalatPenyiapan extends Error {}
 const tolak = (pesan) => { throw new GalatPenyiapan(pesan); };
@@ -18,7 +22,7 @@ const kini = () => new Date().toISOString();
 export const bulanIni = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`; };
 const hariIni = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
-export const keadaanAwal = () => ({ status: 'belum', layar: null, bagian: {}, draf: {}, jejak: {}, kunci: {}, jadwal: null, gaji: {}, bobot: null });
+export const keadaanAwal = () => ({ status: 'belum', layar: null, bagian: {}, draf: {}, jejak: {}, kunci: {}, jadwal: null, gaji: {}, bobot: null, templat: [] });
 
 /* ── Jejak: baris yang dibuat penyiapan dan belum diubah orang lain ── */
 const sidik = (baris, kolom) => JSON.stringify(kolom.map((k) => baris[k] ?? null));
@@ -26,11 +30,12 @@ const KOLOM = {
   treatments: ['nama_treatment', 'kategori', 'harga_dasar', 'durasi_menit', 'tier', 'kode_icd9cm'],
   overhead_costs: ['nama_biaya', 'kategori', 'jumlah_bulanan', 'catatan'],
   overhead_monthly_target: ['total_overhead_bulanan', 'total_bobot_estimasi'],
-  master_bahan: ['nama_bahan', 'satuan_dasar', 'stok_saat_ini', 'stok_minimum', 'harga_rata2'],
+  master_bahan: ['nama_bahan', 'satuan_dasar', 'stok_saat_ini', 'stok_minimum', 'harga_rata2', 'stok_belum_dihitung'],
   treatment_materials: ['qty_rata2'],
   staff_compensation_profiles: ['compensation_scheme', 'base_salary_idr', 'default_fee_type', 'default_fee_value', 'modal_deduction_mode'],
   doctor_schedules: ['jam_mulai', 'jam_selesai', 'is_active'],
   clinic_settings: ['value'],
+  recall_sop: ['perlu', 'interval_hari', 'wajib', 'tujuan'],
 };
 const kunciBaris = (tabel, b) => `${tabel}:${b.id ?? b.key}`;
 const milikPenyiapan = (db, tabel, b) => db.penyiapan.jejak[kunciBaris(tabel, b)] === sidik(b, KOLOM[tabel]);
@@ -84,7 +89,7 @@ export function stafBaru(db, staf) {
 function hitungTarget(db) {
   const total = db.overhead_costs.filter((o) => o.aktif !== false).reduce((s, o) => s + Number(o.jumlah_bulanan), 0);
   const ada = db.overhead_monthly_target.find((t) => t.periode === bulanIni());
-  if (ada && !milikPenyiapan(db, 'overhead_monthly_target', ada)) return;
+  if (db.overhead_monthly_target.some((t) => t.periode <= bulanIni() && !milikPenyiapan(db, 'overhead_monthly_target', t))) return;
   if (!total || !db.penyiapan.bobot) { if (ada) hapus(db, 'overhead_monthly_target', ada); return; }
   const isi = { total_overhead_bulanan: total, total_bobot_estimasi: db.penyiapan.bobot, overhead_per_unit_bobot: total / db.penyiapan.bobot, catatan: 'Perkiraan dari penyiapan klinik' };
   if (ada) perbarui(db, 'overhead_monthly_target', ada, isi); else tambah(db, 'overhead_monthly_target', { periode: bulanIni(), ...isi });
@@ -93,6 +98,7 @@ function hitungTarget(db) {
 /* ── Status ── */
 const punyaKlinik = (db, tabel) => db[tabel].filter((b) => !milikPenyiapan(db, tabel, b));
 export function status(db, profil) {
+  if (profil?.role !== 'admin') return { boleh: false };
   const p = db.penyiapan;
   const nilai = (key) => { const s = setelan(db, key); return s && !milikPenyiapan(db, 'clinic_settings', s) ? s.value || '' : ''; };
   const ada = {
@@ -105,7 +111,7 @@ export function status(db, profil) {
     dokter: db.users.filter((u) => u.role === 'dokter' && u.is_active !== false).length,
   };
   return {
-    boleh: profil?.role === 'admin',
+    boleh: true,
     kosong: !db.treatments.length && !db.overhead_costs.length && !db.master_bahan.length && !db.visits.length && !db.patients.length,
     status: p.status, layar: p.layar, bagian: p.bagian, draf: p.draf, ada,
   };
@@ -116,8 +122,8 @@ export function kemajuan(db, { p_status, p_layar, p_bagian, p_draf }) {
   const p = db.penyiapan;
   if (p.status !== 'selesai') p.status = p_status; // yang sudah selesai tetap selesai walau dibuka lagi
   p.layar = p_layar ?? null;
-  // Bagian yang sudah tersimpan tidak bisa mundur menjadi dilewati atau kosong.
-  p.bagian = { ...(p_bagian || {}), ...Object.fromEntries(Object.entries(p.bagian).filter(([, v]) => v === 'selesai')) };
+  // Hanya "dilewati" yang datang dari aplikasi; bagian yang sudah tersimpan tidak bisa mundur.
+  p.bagian = { ...Object.fromEntries(Object.entries(p_bagian || {}).filter(([, v]) => v === 'dilewati')), ...Object.fromEntries(Object.entries(p.bagian).filter(([, v]) => v === 'selesai')) };
   if (p_draf) p.draf = p_draf;
   return { ok: true };
 }
@@ -138,7 +144,7 @@ const BAGIAN = {
     const n = dokter.reduce((s, d) => s + terapkanJadwal(db, d), 0);
     if (n) ditambah.jadwal = n;
     if (dokter.length - n) dibiarkan.jadwal = dokter.length - n;
-    return { ditambah, dibiarkan };
+    return { ditambah, dibiarkan, belum_diisi: {} };
   },
 
   layanan(db, isi) {
@@ -155,11 +161,15 @@ const BAGIAN = {
       else dibiarkan.tindakan += 1;
     }
     for (const t of [...db.treatments]) {
-      if (kirim.has(kecil(t.kode_treatment)) || !milikPenyiapan(db, 'treatments', t) || db.visit_treatments.some((v) => v.treatment_id === t.id)) continue;
+      if (kirim.has(kecil(t.kode_treatment)) || !milikPenyiapan(db, 'treatments', t) || db.visit_treatments.some((v) => v.treatment_id === t.id)
+        || ['recall_sop', 'treatment_materials'].some((k) => db[k].some((r) => r.treatment_id === t.id && !milikPenyiapan(db, k, r)))) continue;
+      db.recall_sop.filter((r) => r.treatment_id === t.id).forEach((r) => hapus(db, 'recall_sop', r));
       db.treatment_materials.filter((m) => m.treatment_id === t.id).forEach((m) => hapus(db, 'treatment_materials', m));
       hapus(db, 'treatments', t);
     }
-    return { ditambah, dibiarkan };
+    isiKontrolUlang(db);
+    isiTemplat(db);
+    return { ditambah, dibiarkan, belum_diisi: {} };
   },
 
   keuangan(db, isi) {
@@ -194,16 +204,19 @@ const BAGIAN = {
       if ([b.stok_awal, b.harga_beli, b.stok_minimum].some((n) => n !== null && n !== undefined && Number(n) < 0)) tolak(`Angka untuk ${b.nama_bahan} tidak boleh minus.`);
       kirim.add(kecil(b.kode_bahan));
       const { stok_awal, stok_minimum, harga_beli, ...baris } = b;
-      const nilai = { ...baris, satuan_beli: baris.satuan_dasar, faktor_konversi: 1, stok_minimum: stok_minimum ?? 0, harga_rata2: harga_beli ?? 0, kode_kfa: null };
+      const nilai = { ...baris, satuan_beli: baris.satuan_dasar, faktor_konversi: 1, stok_minimum: stok_minimum ?? 0, harga_rata2: harga_beli ?? 0, kode_kfa: null, stok_belum_dihitung: (stok_awal ?? null) === null };
       let m = db.master_bahan.find((x) => kecil(x.kode_bahan) === kecil(b.kode_bahan) || kecil(x.nama_bahan) === kecil(b.nama_bahan));
       if (m && !milikPenyiapan(db, 'master_bahan', m)) { dibiarkan.bahan += 1; continue; }
-      const sebelum = m ? Number(m.stok_saat_ini) : 0;
+      const sebelum = m ? Number(m.stok_saat_ini) : 0; const belum = !m || m.stok_belum_dihitung;
       if (m) perbarui(db, 'master_bahan', m, { ...nilai, stok_saat_ini: stok_awal ?? 0 });
       else m = tambah(db, 'master_bahan', { ...nilai, stok_saat_ini: stok_awal ?? 0, is_active: true, supplier: null });
       diatur.add(m.id);
       ditambah.bahan += 1;
-      if (stok_awal === null || stok_awal === undefined) belum_diisi.stok += 1;
-      else { ditambah.stok += 1; if (stok_awal !== sebelum || !db.stok_opname.some((o) => o.material_id === m.id)) opname(m, sebelum, stok_awal); }
+      if (stok_awal === null || stok_awal === undefined) {
+        belum_diisi.stok += 1;
+        if (sebelum) tambah(db, 'stok_movements', { material_id: m.id, tipe: 'penyesuaian', jumlah: -sebelum, stok_sebelum: sebelum, stok_sesudah: 0, referensi_tipe: 'opname', referensi_id: null, catatan: 'Stok awal dari penyiapan klinik', created_by: profil?.id });
+      }
+      else { ditambah.stok += 1; if (stok_awal !== sebelum || belum) opname(m, sebelum, stok_awal); }
       if (harga_beli === null || harga_beli === undefined) belum_diisi.harga_beli += 1;
     }
     for (const m of [...db.master_bahan]) {
@@ -260,28 +273,51 @@ const KONTROL = [
   ['scaling|karang gigi', 180, false, 'Kontrol rutin & scaling berkala'], ['sealant|fluor', 180, false, 'Kontrol rutin gigi anak'], ['tambal|restorasi', 180, false, 'Kontrol tambalan'],
   ['cabut|ekstraksi', null, false, null], ['bleaching|pemutihan', null, false, null], ['rontgen|radiograf|foto', null, false, null], ['pemeriksaan|konsultasi|kontrol', 180, false, 'Kontrol rutin 6 bulan'],
 ].map(([pola, ...sisa]) => [new RegExp(pola), ...sisa]);
-export function selesai(db, profil) {
-  if (profil?.role !== 'admin') tolak('Penyiapan klinik hanya untuk akun manajer.');
-  let n = 0;
+function isiKontrolUlang(db) {
   for (const t of db.treatments) {
     const aturan = KONTROL.find(([pola]) => pola.test(`${t.nama_treatment} ${t.kategori || ''}`.toLowerCase()));
     if (!aturan || db.recall_sop.some((r) => r.treatment_id === t.id)) continue;
     const [, interval_hari, wajib, tujuan] = aturan;
     tambah(db, 'recall_sop', { treatment_id: t.id, perlu: interval_hari !== null, interval_hari, wajib, tujuan });
-    if (interval_hari !== null) n += 1;
   }
+}
+/** Templat SOAP dan edukasi untuk tindakan klinik. Jenis yang sudah punya templat buatan klinik dilewati seluruhnya. */
+function isiTemplat(db) {
+  const pernah = db.penyiapan.templat;
+  const punya = (tabel) => db[tabel].some((x) => !pernah.includes(x.treatment_type));
+  const soap = punya('soap_templates'); const edukasi = punya('treatment_education_templates');
+  for (const v of TEMPLAT) {
+    if (pernah.includes(v.nama) || !db.treatments.some((t) => t.is_active !== false && new RegExp(v.pola).test(t.nama_treatment.toLowerCase()))) continue;
+    if (!soap) tambah(db, 'soap_templates', { treatment_type: v.nama, keluhan: v.keluhan, pemeriksaan_fisik: v.pemeriksaan, diagnosa: '', terapi: v.terapi, bawaan_perlu_ditinjau: true });
+    if (!edukasi) tambah(db, 'treatment_education_templates', { treatment_type: v.nama, education_text: v.edukasi, medication_instructions: '', keywords: v.kata_kunci, bawaan_perlu_ditinjau: true });
+    db.penyiapan.templat = [...db.penyiapan.templat, v.nama];
+  }
+}
+function tandaiDitinjau(db, { p_jenis, p_id }, profil) {
+  if (!['admin', 'dokter'].includes(profil?.role)) tolak('Templat hanya bisa ditinjau dokter atau manajer.');
+  const t = (db[{ soap: 'soap_templates', edukasi: 'treatment_education_templates' }[p_jenis]] || []).find((x) => x.id === p_id);
+  if (!t) tolak('Templat tidak ditemukan.');
+  t.bawaan_perlu_ditinjau = false;
+  return true;
+}
+export function selesai(db, profil) {
+  if (profil?.role !== 'admin') tolak('Penyiapan klinik hanya untuk akun manajer.');
+  isiKontrolUlang(db);
+  isiTemplat(db);
   db.penyiapan.status = 'selesai';
   db.penyiapan.layar = null;
-  return { ok: true, kontrol_ulang: n };
+  return { ok: true, kontrol_ulang: db.recall_sop.filter((r) => r.perlu).length };
 }
 
 /** Pintu semua RPC penyiapan. undefined = bukan milik mesin ini. */
 export function jawabRpc(db, nama, argumen, profil) {
   if (nama === 'penyiapan_klinik_status') return status(db, profil);
+  if (nama === 'templat_tandai_ditinjau') return tandaiDitinjau(db, argumen, profil);
   if (!nama.startsWith('penyiapan_klinik_')) return undefined;
   if (profil?.role !== 'admin') tolak('Penyiapan klinik hanya untuk akun manajer.');
   if (nama === 'penyiapan_klinik_kemajuan') return kemajuan(db, argumen);
   if (nama === 'penyiapan_klinik_selesai') return selesai(db, profil);
+  if (nama === 'penyiapan_klinik_gaji_bawaan') return Object.keys(db.penyiapan.gaji || {}).length ? db.penyiapan.gaji : null;
   const bagian = nama.replace('penyiapan_klinik_', '');
   return BAGIAN[bagian] ? simpanBagian(db, bagian, argumen, profil) : undefined;
 }

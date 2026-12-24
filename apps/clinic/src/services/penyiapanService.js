@@ -86,6 +86,12 @@ export const penyiapanService = {
     return panggil(nama, { p_isi: isi, p_kunci: kunciUntuk(bagian, isi) });
   },
 
+  /** Aturan gaji bawaan klinik per peran, atau null (belum diatur, atau server belum mendukung). */
+  async gajiBawaan() {
+    const r = await panggil('penyiapan_klinik_gaji_bawaan');
+    return r.success && r.data && typeof r.data === 'object' ? r.data : null;
+  },
+
   /** Langkah terakhir: Dentiva mengisi setelan bawaan yang tidak ditanyakan, lalu menandai penyiapan selesai. */
   selesaikan() {
     return panggil('penyiapan_klinik_selesai');

@@ -34,7 +34,7 @@ export const GLOSSARY = [
   { id: 'bep', label: 'BEP (titik impas)', aliases: ['bep', 'titik impas', 'break even', 'break even point'], page: 'costing',
     def: 'Jumlah pasien/tindakan per bulan yang dibutuhkan agar pendapatan **sama dengan** biaya (belum untung, belum rugi). Rumus: biaya tetap ÷ (harga − biaya variabel per tindakan).' },
   { id: 'overhead', label: 'Biaya overhead', aliases: ['overhead', 'biaya overhead', 'biaya tetap'], page: 'costing',
-    def: 'Biaya tetap bulanan di luar bahan: sewa, listrik, gaji, internet, dan sejenisnya. Diisi di **Biaya & Modal**, lalu dibagi ke tiap tindakan.' },
+    def: 'Biaya tetap bulanan di luar bahan: sewa, listrik, internet, dan sejenisnya. Diisi di **Biaya & Modal**, lalu dibagi ke tiap tindakan. Gaji staf tidak dimasukkan di sini karena dihitung di **Penggajian & Fee**.' },
   { id: 'satusehat', label: 'SATUSEHAT', aliases: ['satusehat', 'satu sehat'], page: 'tab-satusehat',
     def: 'Platform integrasi data kesehatan nasional dari Kemenkes. Dentiva dapat mengirim data kunjungan ke sana setelah klinik terhubung.' },
   { id: 'qris', label: 'QRIS', aliases: ['qris'], page: 'tab-qris',
