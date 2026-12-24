@@ -375,7 +375,7 @@ export default function JendelaPenyiapan({ awal, onTutup }) {
             <div className="siap__tombol">
               {bisaKembali && <button type="button" className="siap-btn siap-btn--hantu" onClick={kembali} disabled={menyimpan} aria-label={info.hasil ? 'Ubah lagi' : 'Kembali'}><ArrowLeft size={17} aria-hidden="true" /> <span className="siap__kembali-teks">{info.hasil ? 'Ubah lagi' : 'Kembali'}</span></button>}
               {layar === 'lanjut' && <button type="button" className="siap-btn siap-btn--hantu" onClick={() => tutup('berjalan')}>Nanti saja</button>}
-              {letak === 'samping' && <button type="button" className="siap-btn siap-btn--hantu siap__lewati" onClick={lewati} disabled={menyimpan} aria-label="Lewati bagian ini">Lewati<span> bagian ini</span></button>}
+              {letak === 'samping' && <button type="button" className="siap-btn siap-btn--hantu siap__lewati" onClick={lewati} disabled={menyimpan} aria-label="Lewati bagian ini"><b>Lewati<span> bagian ini</span></b></button>}
               {layar === 'siap' ? (
                 <>
                   <button type="button" className="siap-btn siap-btn--hantu" onClick={() => akhiri(false)}>Lewati tur</button>

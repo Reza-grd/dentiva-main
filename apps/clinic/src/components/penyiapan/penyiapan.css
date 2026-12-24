@@ -109,6 +109,7 @@ html.dark .siap[data-letak="samping"] .siap__tirai { background: rgb(0 0 0 / .34
 .siap__halaman svg { flex: none; }
 .siap__halaman b { font-weight: 600; color: var(--s-teks); }
 .siap__halaman button { display: none; }
+.siap__lewati b { font-weight: inherit; }
 .siap__tombol { display: flex; align-items: center; justify-content: flex-end; gap: .55rem; }
 .siap__tombol > :first-child:not(.siap-btn--utama) { margin-right: auto; }
 .siap__titik { position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: flex; gap: .4rem; }
@@ -409,7 +410,7 @@ html.dark .siap input[type="time"] { color-scheme: dark; }
 .siap .siap-ringkas__sisa { font-size: .94rem; color: var(--s-redup); }
 .siap-ringkas__sisa b { color: var(--s-teks); font-weight: 600; }
 .siap[data-layar="proses"] .siap__gulung { display: grid; justify-items: center; padding: 2.4rem 0; text-align: center; }
-.siap[data-layar="proses"] .siap__sapa { flex-direction: column; gap: 1rem; }
+.siap[data-layar="proses"] .siap__sapa { flex-direction: column; align-items: center; gap: 1rem; }
 .siap[data-layar="proses"] .siap__kata { padding: 0; }
 .siap-proses { display: grid; gap: .9rem; text-align: left; }
 .siap-proses li { display: flex; align-items: center; gap: .85rem; color: var(--s-redup); transition: color .3s ease; }
@@ -479,6 +480,7 @@ html.dark .siap input[type="time"] { color-scheme: dark; }
   .siap__tombol .siap-btn { padding: 0 .75rem; font-size: .93rem; }
   .siap__tombol .siap-btn--utama { flex: 1; min-width: 0; }
   .siap[data-letak="tengah"] .siap__titik { position: static; translate: none; justify-content: center; margin-top: .9rem; }
+  .siap[data-layar="proses"] .siap__sapa .siap__eira { margin-left: 0; }
   .siap__lewati span, .siap[data-letak="samping"] .siap__kembali-teks { display: none; }
   .siap__tombol .siap__lewati { margin-right: 0; }
   .siap-urusan, .siap-dua, .siap-akhir, .siap-cara__lain { grid-template-columns: 1fr; }
