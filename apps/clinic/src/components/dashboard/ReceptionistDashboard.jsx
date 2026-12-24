@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Routes, Route, useNavigate } from 'react-router-dom';
+import TidakDitemukan from '../common/TidakDitemukan';
 import { visitService } from '../../services/visitService';
 import { paymentService } from '../../services/paymentService';
 import { cashierShiftService } from '../../services/cashierShiftService';
@@ -472,6 +473,7 @@ const ReceptionistDashboard = () => {
         />
         </PageTransition>
       } />
+      <Route path="*" element={<TidakDitemukan beranda="/resepsionis" />} />
     </Routes>
   );
 };

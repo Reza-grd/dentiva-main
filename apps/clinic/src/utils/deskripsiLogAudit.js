@@ -15,12 +15,28 @@ const LABEL_MODUL = {
   expenses: { INSERT: 'Pengeluaran dicatat', UPDATE: 'Pengeluaran diperbarui', DELETE: 'Pengeluaran dihapus' },
 };
 
+/** Kejadian khusus yang ditulis fungsi server (bukan tambah/ubah/hapus biasa). */
+const LABEL_KEJADIAN = {
+  CASHIER_SHIFT_CLOSED: 'Shift kasir ditutup', CASHIER_SHIFT_CORRECTED: 'Hitungan kas shift dikoreksi',
+  PAYMENT_AMOUNT_CORRECTION: 'Jumlah pembayaran dikoreksi', PAYMENT_CANCELLED_CORRECTION: 'Pembayaran dibatalkan',
+  VOID_INSTALLMENT_ALLOCATION: 'Cicilan paket dibatalkan', LAB_COST_EXPENSED: 'Biaya lab dicatat sebagai pengeluaran',
+  PAYROLL_FINALIZED: 'Penggajian disetujui dan dikunci', PAYROLL_PAID: 'Penggajian dicatat sebagai pengeluaran',
+  SET_MEDICAL_DIRECTOR: 'Dokter Penanggung Jawab Medis ditetapkan', CLINICAL_AUDIT_GENERATED: 'Sampel audit klinis dibuat',
+  CLINICAL_AUDIT_COMPLETED: 'Audit klinis selesai', CREATE_USER: 'Akun staf dibuat', EXPORT: 'Data diekspor',
+};
+const rupiah = (n) => `${Number(n) < 0 ? '-' : ''}Rp ${Math.abs(Number(n)).toLocaleString('id-ID')}`;
+
 const AKSI_LIHAT = new Set(['LIHAT', 'SELECT', 'VIEW', 'READ']);
 
 export function deskripsiLogAudit(log) {
   const modul = String(log?.module || '').trim().toLowerCase();
   const aksi = String(log?.action || '').trim().toUpperCase();
 
+  if (aksi === 'CASHIER_SHIFT_CORRECTED' && log?.previous_value?.variance_idr != null && log?.new_value?.variance_idr != null) {
+    return `${LABEL_KEJADIAN[aksi]}: selisih ${rupiah(log.previous_value.variance_idr)} → ${rupiah(log.new_value.variance_idr)}`;
+  }
+  if (LABEL_KEJADIAN[aksi]) return LABEL_KEJADIAN[aksi];
+  if (modul === 'akses_rekam_medis' && aksi === 'CETAK') return 'Rekam medis dicetak';
   if (AKSI_LIHAT.has(aksi) || modul === 'akses_rekam_medis') {
     return log?.visit_id ? 'Detail rekam medis dilihat' : log?.patient_id ? 'Profil pasien dilihat' : 'Data dilihat';
   }

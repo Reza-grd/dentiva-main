@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { terjemahkanGalat } from '../../utils/galatDatabase';
 import {
   Clock, Plus, Pencil, Trash2, ToggleLeft, ToggleRight,
   RefreshCw, X, CheckCircle, AlertCircle, UserCheck,
@@ -390,7 +391,7 @@ const DoctorSchedulePage = () => {
               {formError && (
                 <div className="flex items-start gap-2 p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700">
                   <AlertCircle size={15} className="shrink-0 mt-0.5" />
-                  {formError}
+                  {terjemahkanGalat(formError)}
                 </div>
               )}
 

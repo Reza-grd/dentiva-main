@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { terjemahkanGalat } from '../../utils/galatDatabase';
 import { Activity, Download, RefreshCw, BarChart3 } from 'lucide-react';
 import LoadingSpinner from '../common/LoadingSpinner';
 import StatCard from '../ui/StatCard';
@@ -203,7 +204,7 @@ const ProfitabilityReport = ({ initialStartDate, initialEndDate } = {}) => {
           role="alert"
           className="rounded-xl border border-red-200 dark:border-red-900/50 bg-red-50 dark:bg-red-950/30 p-4 text-sm text-red-700 dark:text-red-300 flex items-center justify-between gap-3"
         >
-          <span>{error}</span>
+          <span>{terjemahkanGalat(error)}</span>
           <button
             type="button"
             onClick={loadReport}

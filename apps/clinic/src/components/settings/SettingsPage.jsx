@@ -266,11 +266,12 @@ const SettingsPage = () => {
     }
   };
 
+  // Peran baru diketahui → buka tab dari alamat (?tab=), atau tab bawaan peran itu
+  const peran = userProfile?.role;
   useEffect(() => {
-    if (userProfile) {
-      setActiveTab(userProfile.role === 'admin' ? 'profile' : 'security');
-    }
-  }, [userProfile]);
+    if (peran) setActiveTab(tabDariUrl(location.search) || (peran === 'admin' ? 'profile' : 'security'));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [peran]);
 
   // Password Update States
   const [currentPassword, setCurrentPassword] = useState('');

@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { terjemahkanGalat } from '../../utils/galatDatabase';
 import * as XLSX from 'xlsx';
 import { X, FileSpreadsheet, Download } from 'lucide-react';
 import { Button } from '@dentiva/ui';
@@ -94,7 +95,7 @@ export default function EksporLengkapModal({ onClose }) {
             <p className="mt-2">{URUTAN_SHEET.join(' · ')}</p>
           </details>
 
-          {galat && <p className="text-sm text-red-600" role="alert">{galat}</p>}
+          {galat && <p className="text-sm text-red-600" role="alert">{terjemahkanGalat(galat)}</p>}
           {proses && <p className="text-sm text-text-muted" aria-live="polite">{proses}</p>}
         </div>
 

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { terjemahkanGalat } from '../../utils/galatDatabase';
 import { useParams, useNavigate } from 'react-router-dom';
 
 import ScheduleVisitForm from './ScheduleVisitForm';
@@ -429,7 +430,7 @@ const PatientDetail = () => {
       <div className="glass-panel text-center py-12">
         <AlertCircle className="mx-auto text-rose-500 mb-4 opacity-80" size={64} />
         <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-2">Pasien Tidak Ditemukan</h2>
-        <p className="text-gray-500 dark:text-gray-400 mb-6">{error}</p>
+        <p className="text-gray-500 dark:text-gray-400 mb-6">{terjemahkanGalat(error)}</p>
         <button onClick={() => navigate('/pasien')} className="px-6 py-2.5 bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-900 dark:text-white font-semibold rounded-xl transition-colors">Kembali ke Daftar Pasien</button>
       </div>
     </div>
@@ -483,7 +484,7 @@ const PatientDetail = () => {
 
       {error && (
         <div className="p-4 bg-rose-50 dark:bg-rose-500/10 border-l-4 border-rose-500 rounded-r-xl text-rose-700 dark:text-rose-400 font-medium">
-          {error}
+          {terjemahkanGalat(error)}
         </div>
       )}
 

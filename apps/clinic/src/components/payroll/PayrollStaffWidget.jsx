@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { terjemahkanGalat } from '../../utils/galatDatabase';
 import Memuat from '../ui/Memuat';
 import {
   Wallet,
@@ -110,7 +111,7 @@ export default function PayrollStaffWidget() {
       <Card>
         <CardContent className="p-6 text-center text-sm text-red-600 dark:text-red-400 flex flex-col items-center gap-2">
           <AlertCircle size={20} />
-          <span>{error}</span>
+          <span>{terjemahkanGalat(error)}</span>
           <Button size="sm" variant="outline" onClick={loadData}>
             Coba Lagi
           </Button>

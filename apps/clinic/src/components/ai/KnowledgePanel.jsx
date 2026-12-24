@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { terjemahkanGalat } from '../../utils/galatDatabase';
 import { BookCheck, Trash2, Search, X } from 'lucide-react';
 import { Card, CardContent } from '@dentiva/ui';
 import { aiService } from '../../services/aiService';
@@ -52,7 +53,7 @@ export default function KnowledgePanel({ onClose, refreshKey }) {
             className="w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-transparent pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)]" />
         </div>
 
-        {error && <p className="text-sm text-red-600">Gagal memuat: {error}</p>}
+        {error && <p className="text-sm text-red-600">Gagal memuat: {terjemahkanGalat(error)}</p>}
         {!rows && !error && <p className="text-sm text-gray-500">Memuat…</p>}
         {rows && visible.length === 0 && (
           <p className="text-sm text-gray-500 py-4 text-center">

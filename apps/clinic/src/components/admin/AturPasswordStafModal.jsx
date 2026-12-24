@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { terjemahkanGalat } from '../../utils/galatDatabase';
 import { Eye, EyeOff, KeyRound, Loader2, X } from 'lucide-react';
 
 /** Aturan sama dengan server (admin-atur-password-staf): ≥ 8 karakter, huruf + angka. */
@@ -71,7 +72,7 @@ export default function AturPasswordStafModal({ staf, onSubmit, onClose }) {
             <input type="checkbox" checked={resetMfa} onChange={(e) => setResetMfa(e.target.checked)} className="mt-0.5" />
             <span>Matikan juga verifikasi dua langkah <span className="text-text-muted">(bila HP staf hilang atau ganti HP)</span></span>
           </label>
-          {galat && <p role="alert" className="text-sm text-red-700 dark:text-red-400">{galat}</p>}
+          {galat && <p role="alert" className="text-sm text-red-700 dark:text-red-400">{terjemahkanGalat(galat)}</p>}
           <p className="text-xs text-text-muted">Minimal 8 karakter, berisi huruf dan angka. Staf akan keluar dari semua perangkat dan masuk lagi dengan password ini. Sampaikan password secara langsung, lalu sarankan staf menggantinya.</p>
           <div className="flex justify-end gap-2">
             <button type="button" onClick={onClose} disabled={proses} className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-text-primary hover:bg-background">Batal</button>

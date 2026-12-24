@@ -28,7 +28,9 @@ function DrawingCanvas({
   ariaLabel = 'Area tanda tangan',
 }) {
   const drawingRef = useRef(false);
-  const hasStrokeRef = useRef(Boolean(initialDataUrl));
+  // Isi terakhir yang diketahui. Goresan yang baru dibuat di kanvas ini tidak perlu digambar ulang.
+  const isiRef = useRef(null);
+  const muatRef = useRef(0);
 
   const setupCanvas = useCallback((preserveDataUrl) => {
     const canvas = canvasRef.current;
@@ -40,8 +42,6 @@ function DrawingCanvas({
 
     const targetW = Math.round(cssW * dpr);
     const targetH = Math.round(cssH * dpr);
-
-    const prevSnapshot = preserveDataUrl || (hasStrokeRef.current && canvas.width > 0 && canvas.height > 0 ? canvas.toDataURL('image/png') : null);
 
     if (canvas.width !== targetW || canvas.height !== targetH) {
       canvas.width = targetW;
@@ -57,31 +57,47 @@ function DrawingCanvas({
     ctx.strokeStyle = strokeColor;
     ctx.lineWidth = strokeWidth;
 
-    if (prevSnapshot) {
+    muatRef.current += 1;
+    const muatan = muatRef.current;
+    if (preserveDataUrl) {
       const img = new Image();
       img.onload = () => {
+        // Abaikan gambar lama bila kanvas sudah dibersihkan atau disiapkan ulang.
+        if (muatan !== muatRef.current) return;
         ctx.save();
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
         ctx.restore();
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       };
-      img.src = prevSnapshot;
+      img.src = preserveDataUrl;
     }
   }, [canvasRef, strokeColor, strokeWidth]);
 
   useEffect(() => {
-    hasStrokeRef.current = Boolean(initialDataUrl);
+    if (isiRef.current !== null && isiRef.current === (initialDataUrl || '')) return;
+    isiRef.current = initialDataUrl || '';
     setupCanvas(initialDataUrl);
+  }, [setupCanvas, initialDataUrl]);
 
+  useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || typeof ResizeObserver === 'undefined') return undefined;
+    const ukuran = () => {
+      const r = canvas.getBoundingClientRect();
+      return `${Math.round(r.width)}x${Math.round(r.height)}`;
+    };
+    let terakhir = ukuran();
     const ro = new ResizeObserver(() => {
-      setupCanvas(null);
+      // ResizeObserver selalu memanggil sekali di awal; siapkan ulang hanya bila ukurannya berubah.
+      const kini = ukuran();
+      if (kini === terakhir) return;
+      terakhir = kini;
+      setupCanvas(drawingRef.current ? canvas.toDataURL('image/png') : isiRef.current);
     });
     ro.observe(canvas);
     return () => ro.disconnect();
-  }, [setupCanvas, initialDataUrl, canvasRef]);
+  }, [setupCanvas, canvasRef]);
 
   const getPoint = (e) => {
     const canvas = canvasRef.current;
@@ -110,7 +126,6 @@ function DrawingCanvas({
 
     const { x, y } = getPoint(e);
     drawingRef.current = true;
-    hasStrokeRef.current = true;
     ctx.strokeStyle = strokeColor;
     ctx.lineWidth = strokeWidth;
     ctx.beginPath();
@@ -144,7 +159,9 @@ function DrawingCanvas({
       }
     }
     if (canvas && onStrokeEnd) {
-      onStrokeEnd(canvas.toDataURL('image/png'));
+      const url = canvas.toDataURL('image/png');
+      isiRef.current = url;
+      onStrokeEnd(url);
     }
   };
 

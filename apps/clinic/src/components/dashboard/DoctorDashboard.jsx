@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Routes, Route, useNavigate } from 'react-router-dom';
+import TidakDitemukan from '../common/TidakDitemukan';
 import { visitService } from '../../services/visitService';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../components/common/ToastNotification';
@@ -383,6 +384,7 @@ const DoctorDashboard = () => {
           />
           </PageTransition>
         } />
+      <Route path="*" element={<TidakDitemukan beranda="/dokter" />} />
     </Routes>
   );
 };

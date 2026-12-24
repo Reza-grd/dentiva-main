@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { terjemahkanGalat } from '../../utils/galatDatabase';
 import { useNavigate } from 'react-router-dom';
 import Memuat from '../ui/Memuat';
 import { visitService } from '../../services/visitService';
@@ -29,7 +30,7 @@ export default function SiapDitagihTab({ onJumlah }) {
   const rp = (n) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(n || 0);
 
   if (memuat) return <Memuat bentuk="kartu"><p className="text-sm text-text-muted">Memuat…</p></Memuat>;
-  if (galat) return <p role="alert" className="text-sm text-red-600">Daftar gagal dimuat: {galat}</p>;
+  if (galat) return <p role="alert" className="text-sm text-red-600">Daftar gagal dimuat: {terjemahkanGalat(galat)}</p>;
   if (!baris.length) return <div className="glass-panel p-8 text-center text-sm text-text-muted">Semua kunjungan yang selesai sudah punya tagihan.</div>;
   return (
     <div className="glass-panel overflow-hidden">

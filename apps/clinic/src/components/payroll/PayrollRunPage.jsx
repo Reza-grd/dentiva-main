@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { terjemahkanGalat } from '../../utils/galatDatabase';
 import Memuat from '../ui/Memuat';
 import {
   Calculator,
@@ -376,7 +377,7 @@ export default function PayrollRunPage() {
       ) : loadError ? (
         <Card>
           <CardContent className="p-6 text-center text-red-600 dark:text-red-400">
-            <p className="text-sm">{loadError}</p>
+            <p className="text-sm">{terjemahkanGalat(loadError)}</p>
             <Button variant="outline" size="sm" className="mt-3" onClick={loadPeriod}>
               Muat Ulang
             </Button>
@@ -762,7 +763,7 @@ export default function PayrollRunPage() {
             <form onSubmit={handleSaveManual} className="p-6 space-y-4">
               {editError && (
                 <div className="p-3 rounded-lg bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-xs text-red-700 dark:text-red-300">
-                  {editError}
+                  {terjemahkanGalat(editError)}
                 </div>
               )}
 

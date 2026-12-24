@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { terjemahkanGalat } from '../../utils/galatDatabase';
 import { useLocation, useNavigate } from 'react-router-dom';
 import DOMPurify from 'dompurify';
 import {
@@ -515,7 +516,7 @@ export default function AiAssistantPage() {
       <div className="space-y-5 max-w-4xl mx-auto">
         {header}
         <Card><CardContent className="p-6 text-sm text-gray-600 dark:text-gray-300">
-          Asisten Keuangan hanya dapat dibuka oleh admin klinik. ({statusError})
+          Asisten Keuangan hanya dapat dibuka oleh admin klinik. ({terjemahkanGalat(statusError)})
         </CardContent></Card>
       </div>
     );
