@@ -145,3 +145,18 @@ describe('Bahan (F3, F4)', () => {
     }
   });
 });
+
+describe('Cek layar 24 Des (Resepsionis)', () => {
+  it('jendela konfirmasi tertutup dengan Esc tanpa menjalankan tindakannya', async () => {
+    const { default: ConfirmDialog } = await import('../components/common/ConfirmDialog');
+    const onClose = vi.fn(); const onConfirm = vi.fn();
+    const { rerender } = render(<ConfirmDialog isOpen onClose={onClose} onConfirm={onConfirm} title="Batalkan kunjungan?" />);
+    expect(screen.getByRole('alertdialog', { name: 'Batalkan kunjungan?' })).toBeInTheDocument();
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onConfirm).not.toHaveBeenCalled();
+    rerender(<ConfirmDialog isOpen={false} onClose={onClose} onConfirm={onConfirm} title="Batalkan kunjungan?" />);
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
