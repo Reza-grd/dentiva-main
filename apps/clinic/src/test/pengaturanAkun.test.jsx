@@ -11,6 +11,13 @@ vi.mock('../services/akunService', () => ({
     putuskanWa: vi.fn(async () => ({ ok: true })),
   },
 }));
+// Bagian Keamanan Akun ikut dirender: tanpa tiruan ini ia memanggil jaringan sungguhan dan jawabannya bisa datang sesudah uji ditutup.
+vi.mock('../services/supabase', () => ({
+  supabase: {
+    rpc: vi.fn(async () => ({ data: [], error: null })),
+    auth: { mfa: { listFactors: vi.fn(async () => ({ data: { all: [], totp: [] }, error: null })) } },
+  },
+}));
 vi.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ user: { email: 'lama@klinik.test' }, userProfile: { role: 'admin' } }) }));
 const toast = { success: vi.fn(), error: vi.fn() };
 vi.mock('../components/common/ToastNotification', () => ({ useToast: () => toast }));
