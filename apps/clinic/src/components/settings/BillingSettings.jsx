@@ -75,7 +75,7 @@ export default function BillingSettings() {
             <div>
               <div className="text-xs text-gray-500 dark:text-gray-400 font-medium">Paket Langganan</div>
               <div className="text-lg font-semibold text-gray-900 dark:text-gray-100 mt-0.5">
-                {plan?.name || "Starter (Default)"}
+                {plan?.name || "Starter"}
               </div>
             </div>
             <div>

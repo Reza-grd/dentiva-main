@@ -226,8 +226,8 @@ const ConsentFormModal = ({ patient, visit, userProfile, onClose, onSaveSuccess 
       setSavedResult(data);
       toast.success(
         isTolak
-          ? 'Penolakan tindakan kedokteran berhasil disimpan dan dikunci dengan hash SHA-256.'
-          : 'Informed consent berhasil disimpan dan dikunci dengan hash SHA-256.'
+          ? 'Penolakan tindakan kedokteran berhasil disimpan dan dikunci.'
+          : 'Informed consent berhasil disimpan dan dikunci.'
       );
       if (onSaveSuccess) await onSaveSuccess(data);
     } else {
@@ -293,7 +293,7 @@ const ConsentFormModal = ({ patient, visit, userProfile, onClose, onSaveSuccess 
                     ? new Date(savedResult.signed_at).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }) + ' WIB'
                     : '-'}
                 </div>
-                <div><span className="text-gray-500">SHA-256:</span> {savedResult.content_sha256}</div>
+                <div><span className="text-gray-500">Kode keaslian:</span> {savedResult.content_sha256}</div>
               </div>
             </div>
           ) : (
@@ -726,7 +726,7 @@ const ConsentFormModal = ({ patient, visit, userProfile, onClose, onSaveSuccess 
         <div className="flex items-center justify-between gap-3 px-5 py-4 border-t border-gray-100 dark:border-gray-800 shrink-0">
           <div className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1.5">
             <ShieldCheck size={14} className="text-emerald-600" />
-            Hash SHA-256 &amp; waktu tanda tangan dikunci oleh server.
+            Isi dan waktu tanda tangan dikunci otomatis saat disimpan.
           </div>
           <div className="flex items-center gap-2">
             {savedResult ? (

@@ -26,11 +26,11 @@ export default function ConsentListItems({ consents = [], clinicSettings, patien
     }
     setVerifyMap((prev) => ({ ...prev, [consent.id]: res.data }));
     if (res.data?.utuh === true) {
-      toast.success(`Consent v${consent.versi || 2} terverifikasi utuh (hash SHA-256 cocok).`);
+      toast.success('Consent asli dan tidak berubah sejak ditandatangani.');
     } else if (res.data?.utuh === false) {
-      toast.error('Peringatan: hash integritas consent tidak cocok!');
+      toast.error('Peringatan: isi consent berubah setelah ditandatangani!');
     } else {
-      toast.info('Consent versi lama (v1) tidak memiliki hash SHA-256.');
+      toast.info('Consent versi lama ini belum bisa diperiksa keasliannya.');
     }
   };
 

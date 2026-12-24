@@ -1,0 +1,21 @@
+import { describe, it, expect } from 'vitest';
+import { namaAksiRinci, saringanModul } from '../utils/logAudit';
+import { tandaVitalHariIni } from '../utils/pemeriksaanHelper';
+
+describe('Temuan buku panduan 24 Des 2026', () => {
+  it('Cari modul di Audit Log cocok dengan nama Indonesia dan kode, tanpa meloloskan karakter filter', () => {
+    expect(saringanModul('pembayaran')).toContain('module.ilike."PAYMENTS"');
+    expect(saringanModul('payments')).toBe('module.ilike."%payments%"');
+    expect(saringanModul('  ')).toBe('');
+    expect(saringanModul('x"),id.eq.(1')).toBe('module.ilike."%xideq1%"');
+  });
+  it('aksi yang belum punya nama tetap terbaca', () => {
+    expect(namaAksiRinci('UPDATE')).toBe('Diubah');
+    expect(namaAksiRinci('LOCK_VISIT')).toBe('lock visit');
+  });
+  it('batas hari tanda vital memakai WIB', () => {
+    expect(tandaVitalHariIni({ diukur_pada: '2026-12-23T17:30:00Z' }, '2026-12-24')).toBe(true);
+    expect(tandaVitalHariIni({ diukur_pada: '2026-12-23T16:30:00Z' }, '2026-12-24')).toBe(false);
+    expect(tandaVitalHariIni(undefined, '2026-12-24')).toBe(false);
+  });
+});

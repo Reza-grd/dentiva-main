@@ -286,8 +286,8 @@ const SettingsPage = () => {
       toast.error('Masukkan password saat ini');
       return;
     }
-    if (!newPassword || newPassword.length < 6) {
-      toast.error('Password baru minimal 6 karakter');
+    if (!newPassword || newPassword.length < 8 || !/[a-z]/i.test(newPassword) || !/\d/.test(newPassword)) {
+      toast.error('Password baru minimal 8 karakter, memuat huruf dan angka');
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -575,7 +575,7 @@ const SettingsPage = () => {
 
                   {/* WhatsApp Notification Toggles */}
                   <div className="space-y-4">
-                    <h3 className="text-sm font-semibold text-gray-400 dark:text-gray-500">Toggles Notifikasi Otomatis</h3>
+                    <h3 className="text-sm font-semibold text-gray-400 dark:text-gray-500">Notifikasi Otomatis</h3>
                     
                     <div className="flex items-center justify-between p-5 bg-gray-50/50 dark:bg-gray-800/30 rounded-xl border border-gray-100 dark:border-gray-800">
                       <div>
@@ -705,7 +705,7 @@ const SettingsPage = () => {
                   {/* Test Send Section */}
                   <div className="p-5 border border-dashed border-gray-200 dark:border-gray-800 rounded-2xl bg-gray-50/20">
                     <h3 className="font-semibold text-gray-900 dark:text-white mb-2 text-sm">Uji Coba Pengiriman Pesan</h3>
-                    <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">Gunakan fitur ini untuk mengetes koneksi gateway Whapi.cloud dengan mengirimkan pesan uji coba ke nomor Anda.</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">Kirim pesan uji coba ke nomor Anda untuk memastikan WhatsApp klinik tersambung.</p>
                     <div className="flex flex-col sm:flex-row gap-3">
                       <input
                         type="text"
@@ -814,7 +814,7 @@ const SettingsPage = () => {
                             Memproses...
                           </>
                         ) : (
-                          'Update Password'
+                          'Ganti Password'
                         )}
                       </button>
                     </div>
@@ -1201,7 +1201,7 @@ const SettingsPage = () => {
                                           ? 'bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-400'
                                           : 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-400'
                                       }`}>
-                                        {item.status}
+                                        {{ success: 'Terkirim', processing: 'Diproses', pending: 'Menunggu', failed_retryable: 'Akan dicoba lagi', failed_permanent: 'Gagal' }[item.status] || item.status}
                                       </span>
                                     </td>
                                     <td className="py-2.5 px-3 font-mono text-gray-600 dark:text-gray-400">
@@ -1223,7 +1223,7 @@ const SettingsPage = () => {
                                           className="inline-flex items-center gap-1 py-1 px-2.5 bg-amber-50 hover:bg-amber-100 dark:bg-amber-500/10 dark:hover:bg-amber-500/20 text-amber-700 dark:text-amber-400 font-semibold rounded-lg text-xs transition-all"
                                         >
                                           {retryingOutboxId === item.id ? <Loader className="animate-spin" size={10} /> : <Shield size={10} />}
-                                          Retry Manual
+                                          Kirim ulang
                                         </button>
                                       )}
                                     </td>

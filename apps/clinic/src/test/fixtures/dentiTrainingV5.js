@@ -190,7 +190,7 @@ export const CYCLES_V5 = [
       ],
     },
     replies: [
-      ['cara buat jadwal kunjungan', 'Tambah Jadwal Kunjungan', resp], ['cara konfirmasi booking', 'Kabari via WA', resp], ['cara konfirmasi booking', 'Daftarkan pasien', resp],
+      ['cara buat jadwal kunjungan', 'Tambah Jadwal', resp], ['cara konfirmasi booking', 'Kabari via WA', resp], ['cara konfirmasi booking', 'Daftarkan pasien', resp],
       ['cara recall pasien', 'tidak ada yang terkirim otomatis', resp], ['cara recall pasien', 'Dihubungi', resp], ['cara mulai kunjungan', 'Mulai', dok], ['cara mulai kunjungan', 'Selesai', dok],
       ['cara isi rekam medis', 'Simpan Rekam Medis', dok], ['cara isi rekam medis', 'Kunci Catatan', dok], ['cara tulis resep', 'E-Prescription', dok], ['cara tulis resep', 'aturan pakai', dok],
       ['cara mulai kunjungan', 'peran lain'], ['cara isi rekam medis', 'peran lain', resp],

@@ -21,7 +21,17 @@ const bersih = (s) => String(s || '').replace(/_/g, ' ').toLowerCase();
 export const modulPerubahan = (modul) => Boolean(MODUL[String(modul || '').toUpperCase()]);
 export const namaModul = (modul) => MODUL[String(modul || '').toUpperCase()] || MODUL_KEJADIAN[String(modul || '').toUpperCase()] || bersih(modul) || '-';
 export const namaAksi = (aksi) => AKSI[String(aksi || '').toUpperCase()] || (aksi ? 'Kejadian' : '-');
+/** Seperti namaAksi, tetapi aksi yang belum punya nama tetap ditulis apa adanya (halaman Audit Log penuh). */
+export const namaAksiRinci = (aksi) => AKSI[String(aksi || '').toUpperCase()] || bersih(aksi) || '-';
 export const namaPeran = (peran) => PERAN[peran] || bersih(peran) || '-';
+/** Saringan PostgREST untuk kotak "Cari modul": cocok dengan nama Indonesia maupun kode modulnya. */
+export const saringanModul = (kata, tambahan = {}) => {
+  const k = String(kata || '').replace(/[^\p{L}\p{N}_ &-]/gu, '').trim().toLowerCase();
+  if (!k) return '';
+  const semua = { ...MODUL, ...MODUL_KEJADIAN, ...tambahan };
+  const kode = Object.keys(semua).filter((m) => semua[m].toLowerCase().includes(k));
+  return [`module.ilike."%${k.replace(/ /g, '_')}%"`, ...kode.map((m) => `module.ilike."${m}"`)].join(',');
+};
 export const namaRisiko = (r) => RISIKO[r] || r || '-';
 
 const PENANDA = ['nama_treatment', 'nama_bahan', 'nama_biaya', 'nama', 'title', 'judul', 'key', 'deskripsi', 'kode_treatment', 'kode_bahan', 'kategori'];

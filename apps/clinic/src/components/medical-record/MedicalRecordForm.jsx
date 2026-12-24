@@ -49,6 +49,7 @@ import {
   tandaVitalTidakNormal,
   validasiTandaVital,
   apakahTandaVitalBerubah,
+  tandaVitalHariIni,
   formatRingkasanTandaVital,
   normalisasiDaftarDiagnosa,
   validasiDaftarDiagnosa,
@@ -387,7 +388,9 @@ const MedicalRecordForm = () => {
       if (tvRes.success && !tvRes.restricted) {
         const tvList = tvRes.data || [];
         setTandaVitalHistory(tvList);
-        if (tvList.length > 0) {
+        // Hanya pengukuran hari ini yang mengisi formulir. Angka kunjungan lama cukup tampil sebagai
+        // "Pengukuran terakhir" supaya tidak tersimpan sebagai hasil hari ini.
+        if (tandaVitalHariIni(tvList[0])) {
           const latestTv = tvList[0];
           setTandaVitalForm({
             sistol: latestTv.sistol !== null && latestTv.sistol !== undefined ? String(latestTv.sistol) : '',
@@ -415,6 +418,7 @@ const MedicalRecordForm = () => {
               ? visitService.getVisitDiagnosa(v.id)
               : Promise.resolve({ success: true, data: [] }),
           ]);
+          const obatTersimpan = rxRes.success && rxRes.data ? rxRes.data : [];
           const daftarDiagnosa = normalisasiDaftarDiagnosa(
             diagRes?.success ? diagRes.data : [],
             v.kode_icd10,
@@ -426,7 +430,8 @@ const MedicalRecordForm = () => {
           );
           const lengkap = {
             ...v,
-            prescriptions: rxRes.success && rxRes.data ? rxRes.data : [],
+            prescriptions: obatTersimpan,
+            _obatTersimpan: obatTersimpan, // Cetak Resep hanya untuk resep yang sudah tersimpan
             daftar_diagnosa: daftarDiagnosa,
             _diagnosaEditedManually: editedManually,
           };
@@ -710,6 +715,9 @@ const MedicalRecordForm = () => {
     toast.success('Kondisi gigi dihapus');
   };
 
+  // Tindakan yang dipilih mengisi Terapi/Tindakan (P) selama dokter belum menulis sendiri di kolom itu.
+  const teksTindakan = (daftar) => [...new Set((daftar || []).filter((t) => !t._lama).map((t) => t.name).filter(Boolean))].join(', ');
+
   // K-3 & K-4: Pembuat draf kunjungan baru yang bersih (tidak mewarisi diagnosis kunjungan lama)
   const buatDrafKunjunganBaru = (overrides = {}) => ({
     id: Date.now() + Math.floor(Math.random() * 1000),
@@ -719,12 +727,24 @@ const MedicalRecordForm = () => {
     pemeriksaan_fisik: '',
     diagnosa: '',
     _diagnosaEditedManually: false,
-    terapi: '',
+    terapi: teksTindakan(clinicalData?.treatment_list),
     kode_icd10: '',
     daftar_diagnosa: [],
     prescriptions: [],
     ...overrides,
   });
+
+  const handleTreatmentListChange = (daftar) => {
+    const sebelumnya = teksTindakan(clinicalData?.treatment_list);
+    const teks = teksTindakan(daftar);
+    setVisits((prev) => {
+      const aktif = cariKunjunganAktif(prev);
+      if (!aktif) return prev;
+      const isi = String(aktif.terapi || '').trim();
+      if (isi && isi !== sebelumnya) return prev;
+      return prev.map((v) => (v.id === aktif.id ? { ...v, terapi: teks } : v));
+    });
+  };
 
   const addVisit = () => {
     const drafBaru = buatDrafKunjunganBaru();
@@ -948,6 +968,34 @@ const MedicalRecordForm = () => {
     setSoapTemplates((d) => d.map((x) => (x.id === templatDipakai.id ? { ...x, bawaan_perlu_ditinjau: false } : x)));
     setTemplatDipakai(null);
     toast.success('Templat ditandai sudah ditinjau');
+  };
+
+  // Persetujuan harus bisa ditandatangani sebelum tindakan. Kunjungan baru dicatat dulu sebagai "terjadwal"
+  // (belum selesai, belum terkirim ke SATUSEHAT); isian formulir lain tetap menunggu Simpan Rekam Medis.
+  const bukaConsent = async (visit) => {
+    let sasaran = visit;
+    if (visit._isNew) {
+      setSaving(true);
+      const awal = {
+        patient_id: patientId,
+        tanggal_kunjungan: visit.tanggal_kunjungan,
+        jam_kunjungan: visit.jam_kunjungan || getJamSekarangWIB(),
+        keluhan: visit.keluhan || '',
+        status: 'scheduled',
+      };
+      const res = await visitService.createVisit(awal);
+      setSaving(false);
+      if (!res.success || !res.data) {
+        toast.error('Kunjungan belum bisa dicatat untuk consent: ' + (res.error || 'coba lagi'));
+        return;
+      }
+      const { id, status, tanggal_kunjungan, jam_kunjungan, visit_number, dokter_id } = res.data;
+      const tercatat = { id, status: status || 'scheduled', tanggal_kunjungan: tanggal_kunjungan || awal.tanggal_kunjungan, jam_kunjungan, visit_number, dokter_id, patient_id: patientId, _isNew: false, _sidik: sidikKunjungan({ keluhan: awal.keluhan }) };
+      sasaran = { ...visit, ...tercatat };
+      setVisits((prev) => prev.map((v) => (v.id === visit.id ? { ...v, ...tercatat } : v)));
+    }
+    setSelectedConsentVisit(sasaran);
+    setShowConsentModal(true);
   };
 
   const handleToggleLock = (visitId, currentLockStatus) => {
@@ -1271,7 +1319,7 @@ const MedicalRecordForm = () => {
       if (
         tvCheck.hasValue &&
         tvCheck.payload &&
-        apakahTandaVitalBerubah(tvCheck.payload, tandaVitalHistory[0])
+        (!tandaVitalHariIni(tandaVitalHistory[0]) || apakahTandaVitalBerubah(tvCheck.payload, tandaVitalHistory[0]))
       ) {
         const tvSaveRes = await patientService.insertTandaVital(patientId, {
           ...tvCheck.payload,
@@ -1680,7 +1728,7 @@ const MedicalRecordForm = () => {
                   <div>
                     <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1.5">Pemeriksaan Ekstra Oral (Wajah)</label>
                     <div className="flex gap-6 mt-2">
-                      <span className="text-sm text-gray-500 dark:text-gray-400 italic">Lihat bagian Pemeriksaan Extra Oral di bawah</span>
+                      <span className="text-sm text-gray-500 dark:text-gray-400 italic">Lihat bagian Pemeriksaan Ekstra Oral di bawah</span>
                     </div>
                   </div>
                   <div>
@@ -1762,7 +1810,7 @@ const MedicalRecordForm = () => {
             {/* Pemeriksaan Extra Oral */}
             <div className="glass-panel overflow-hidden mb-6 break-inside-avoid">
               <div className="px-6 py-4 border-b border-gray-100 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-800/30">
-                <h3 className="font-semibold text-lg text-gray-900 dark:text-white">Pemeriksaan Extra Oral</h3>
+                <h3 className="font-semibold text-lg text-gray-900 dark:text-white">Pemeriksaan Ekstra Oral</h3>
               </div>
               <div className="p-6 space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -2282,6 +2330,7 @@ const MedicalRecordForm = () => {
               clinicalData={clinicalData}
               setClinicalData={setClinicalData}
               onDiagnosisListChange={handleDiagnosisListChange}
+              onTreatmentListChange={handleTreatmentListChange}
               isLocked={isTreatmentLocked}
             />
 
@@ -2485,10 +2534,11 @@ const MedicalRecordForm = () => {
                         <div className="flex justify-between items-center mb-5 border-b border-gray-100 dark:border-gray-800 pb-3">
                           <span className="font-semibold text-[var(--color-accent)] bg-[var(--color-accent)]/10 px-3 py-1 rounded-md text-xs">Kunjungan #{index + 1}</span>
                           <div className="flex gap-2 no-print">
-                            {!visit._isNew && !visit.is_locked && (
+                            {!(simulasi && visit._isNew) && !visit.is_locked && (
                               <button
                                 type="button"
-                                onClick={() => { setSelectedConsentVisit(visit); setShowConsentModal(true); }}
+                                disabled={saving}
+                                onClick={() => bukaConsent(visit)}
                                 className="px-2.5 py-1 text-xs font-semibold text-teal-600 hover:bg-teal-50 dark:text-teal-400 dark:hover:bg-teal-500/10 rounded-lg transition-colors flex items-center gap-1"
                               >
                                 <PenTool size={14} /> Informed Consent
@@ -2516,7 +2566,7 @@ const MedicalRecordForm = () => {
                                 Riwayat Versi
                               </button>
                             )}
-                            {!visit._isNew && visit.prescriptions && visit.prescriptions.length > 0 && (
+                            {!visit._isNew && visit.prescriptions?.length > 0 && visit.prescriptions === visit._obatTersimpan && (
                               <button
                                 type="button"
                                 onClick={() => {
@@ -2593,6 +2643,19 @@ const MedicalRecordForm = () => {
                             {validationErrors.visits?.[visit.id]?.keluhan && (
                               <p className="text-rose-500 text-xs mt-1 font-medium">{validationErrors.visits[visit.id].keluhan}</p>
                             )}
+                          </div>
+                          <div>
+                            <label htmlFor={`pemeriksaan-${visit.id}`} className="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1.5">
+                              Pemeriksaan (O)
+                            </label>
+                            <textarea
+                              id={`pemeriksaan-${visit.id}`}
+                              rows={2}
+                              value={visit.pemeriksaan_fisik || ''}
+                              onChange={e => updateVisit(visit.id, 'pemeriksaan_fisik', e.target.value)}
+                              className="glass-input w-full px-3 py-2 rounded-lg text-sm resize-y"
+                              disabled={visit.is_locked || saving}
+                            />
                           </div>
                           <div>
                             <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1.5">

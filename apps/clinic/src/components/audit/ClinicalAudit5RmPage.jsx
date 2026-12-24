@@ -347,7 +347,7 @@ export default function ClinicalAudit5RmPage({
             </Badge>
           </div>
           <p className="text-sm text-text-muted mt-1">
-            Sampling acak 5 kunjungan selesai per bulan (prioritas kunjungan dokter lain, idempoten).
+            Sampling acak 5 kunjungan selesai per bulan (mengutamakan kunjungan dokter lain).
           </p>
         </div>
 

@@ -171,7 +171,7 @@ const TreatmentEducationTemplates = () => {
                 placeholder="Contoh: cabut, ekstraksi, odontektomi"
                 disabled={saving}
               />
-              <p className="text-xs text-gray-500 mt-1">Digunakan untuk fuzzy matching jika nama treatment sedikit berbeda.</p>
+              <p className="text-xs text-gray-500 mt-1">Dipakai untuk mencocokkan bila nama tindakan ditulis sedikit berbeda.</p>
             </div>
             <div>
               <label className="block text-sm font-medium mb-1.5">Edukasi Umum (Teks WA)</label>

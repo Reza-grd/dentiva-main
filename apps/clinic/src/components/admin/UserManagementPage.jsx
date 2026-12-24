@@ -215,7 +215,7 @@ const UserManagementPage = () => {
                           className="text-sm bg-card text-text-primary border border-border rounded-lg px-2 py-1 font-medium focus:ring-2 focus:ring-accent-primary outline-none"
                           disabled={!isActive}
                         >
-                          <option value="admin">Admin</option>
+                          <option value="admin">Manajer</option>
                           {/* Peran dokter diberikan saat membuat akun baru; mengubah akun lama menjadi dokter ditolak server */}
                           {u.role === 'dokter' && <option value="dokter">Dokter</option>}
                           <option value="resepsionis">Resepsionis</option>

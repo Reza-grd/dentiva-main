@@ -325,7 +325,7 @@ const SchedulePage = () => {
           >
             <RefreshCw size={14} /> Muat ulang
           </button>
-          {userProfile?.role !== 'resepsionis' && (
+          {(isAdminOrResepsionis || isDokter) && (
             <button
               onClick={openModal}
               className="flex items-center gap-2 px-4 py-2 bg-[var(--color-accent)] text-white rounded-lg text-sm hover:bg-[var(--color-accent-secondary)] transition-colors shadow-lg"

@@ -221,7 +221,7 @@ export default function AccountsReceivableTab({ role: propRole, initialAsOf } = 
               hint={`Per ${formatDateID(report?.as_of || asOf)}`}
             />
             <StatCard
-              label="Collection Ratio"
+              label="Tagihan Tertagih"
               value={formatPersen(ringkasan.collection_ratio_persen)}
               tone={collectionTone}
               hint={`Masuk ${formatRupiah(ringkasan.total_uang_masuk_periode_idr)} / ${formatRupiah(ringkasan.total_tagihan_periode_idr)}`}

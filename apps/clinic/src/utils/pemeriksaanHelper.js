@@ -330,6 +330,14 @@ export function validasiTandaVital(form = {}) {
   };
 }
 
+/** Apakah pengukuran tanda vital ini diambil hari ini (WIB). */
+export function tandaVitalHariIni(row, hariIni = getTanggalHariIniWIB()) {
+  if (!row?.diukur_pada) return false;
+  const waktu = new Date(row.diukur_pada);
+  if (Number.isNaN(waktu.getTime())) return false;
+  return new Date(waktu.getTime() + 7 * 3600 * 1000).toISOString().slice(0, 10) === hariIni;
+}
+
 /**
  * Cek apakah payload tanda vital berbeda dari pengukuran terakhir di DB.
  */
