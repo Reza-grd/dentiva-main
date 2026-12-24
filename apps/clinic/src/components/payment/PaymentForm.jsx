@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { ringkasGalatFormulir } from '../../utils/stringUtils';
 import { useParams, useNavigate } from 'react-router-dom';
 import LoadingSpinner from '../common/LoadingSpinner';
 import { paymentService } from '../../services/paymentService';
@@ -430,7 +431,7 @@ const PaymentForm = () => {
       errors.status_pembayaran = 'Sudah ada uang yang diterima. Pilih Bayar Sebagian atau Lunas.';
     }
     setFormErrors(errors);
-    return Object.keys(errors).length === 0;
+    return errors;
   };
 
   const handleSavePayment = async () => {
@@ -440,8 +441,9 @@ const PaymentForm = () => {
       pdata = { ...pdata, jumlah_bayar: Math.max(0, calculateTotals().totalBayar - sudahDibayar) };
       setPaymentData(pdata);
     }
-    if (!validateForm(pdata)) {
-      toast.error('Mohon perbaiki error pada form sebelum menyimpan');
+    const galatIsian = validateForm(pdata);
+    if (Object.keys(galatIsian).length > 0) {
+      toast.error(ringkasGalatFormulir(galatIsian), 8000);
       return;
     }
 

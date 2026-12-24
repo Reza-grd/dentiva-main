@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { AlertTriangle, Info, Trash2, X } from 'lucide-react';
 
 const ConfirmDialog = ({
@@ -12,6 +12,16 @@ const ConfirmDialog = ({
   type = 'warning', // warning | danger | info
   onCancel, // opsional: dipanggil hanya saat tombol Batal (cancelText) diklik
 }) => {
+  // Esc sama dengan tombol silang: menutup tanpa melakukan apa pun.
+  const tutupRef = useRef(onClose);
+  useEffect(() => { tutupRef.current = onClose; });
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const tekan = (e) => { if (e.key === 'Escape') { e.stopPropagation(); tutupRef.current?.(); } };
+    document.addEventListener('keydown', tekan, true);
+    return () => document.removeEventListener('keydown', tekan, true);
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
   const config = {
@@ -71,6 +81,9 @@ const ConfirmDialog = ({
     >
       <div
         onClick={e => e.stopPropagation()}
+        role="alertdialog"
+        aria-modal="true"
+        aria-label={title}
         className="jendela-tanya__kotak"
         style={{
           background: 'white',

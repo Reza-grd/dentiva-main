@@ -1180,7 +1180,10 @@ const MedicalRecordForm = () => {
           diagnosa: v.diagnosa || '', 
           terapi: v.terapi || '', 
           kode_icd10: primerCode,
-          asisten_staff_id: v.asisten_staff_id || null
+          asisten_staff_id: v.asisten_staff_id || null,
+          // D1: tanpa status, bawaan database adalah 'completed' sehingga tindakannya langsung terkunci
+          // dan tidak pernah tercatat (kasir kosong). Selesai baru ditandai di akhir penyimpanan.
+          status: 'scheduled',
         });
         if (!res.success) {
           toast.error('Gagal membuat kunjungan baru: ' + res.error);

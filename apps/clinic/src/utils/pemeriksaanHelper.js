@@ -443,7 +443,9 @@ export function validasiDaftarDiagnosa(list = []) {
     if (jenis === 'primer') {
       primerCount += 1;
     }
-    if (!kode || !ICD10_CODE_REGEX.test(kode)) {
+    if (!kode) {
+      errors.push(`Baris #${idx + 1} masih kosong. Pilih diagnosisnya, atau hapus baris itu.`);
+    } else if (!ICD10_CODE_REGEX.test(kode)) {
       errors.push(`Baris #${idx + 1}: kode ICD-10 tidak valid (contoh: K02.1).`);
     }
 

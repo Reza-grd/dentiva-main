@@ -325,6 +325,7 @@ export const visitService = {
       const { data, error } = await supabase
         .from('visits')
         .insert([{
+          status: 'scheduled', // bawaan kolom di database 'completed'; pemanggil boleh menimpanya
           ...visitDataClean,
           dokter_id: finalDokterID,
         }])

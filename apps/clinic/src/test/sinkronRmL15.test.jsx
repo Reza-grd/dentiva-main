@@ -450,6 +450,8 @@ describe('L15 · Sinkronisasi Rekam Medis, Hapus Kunjungan Jujur, ICD-10 Primer,
     const payload = visitServiceMock.createVisit.mock.calls[0][0];
     expect(payload.jam_kunjungan).toMatch(/^([01]\d|2[0-3]):[0-5]\d$/);
     expect(payload.kode_icd10).toBe('K02.1');
+    // D1 (24 Des 2026): kunjungan baru tidak boleh lahir berstatus selesai, tindakannya jadi tidak tercatat.
+    expect(payload.status).toBe('scheduled');
     expect(allTextInputs.length).toBeGreaterThan(0);
 
     // Uji helper getJamSekarangWIB pada timestamp UTC yang diketahui (03:05 UTC = 10:05 WIB)
