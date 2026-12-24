@@ -313,7 +313,7 @@ describe('catatAksesRekamMedis & pemantauan akses data sensitif (#22)', () => {
     expect(screen.getByText('Mengekspor rekam medis')).toBeInTheDocument();
     expect(screen.getByText('Mengunduh rekam medis')).toBeInTheDocument();
     expect(screen.getAllByText('Akses Rekam Medis')).toHaveLength(4);
-    expect(screen.getByText('patients')).toBeInTheDocument();
-    expect(screen.getByText('UPDATE')).toBeInTheDocument();
+    expect(screen.getAllByText('Pasien').length).toBeGreaterThan(1);
+    expect(screen.getByText('Diubah')).toBeInTheDocument();
   });
 });

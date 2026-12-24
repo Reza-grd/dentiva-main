@@ -3,7 +3,7 @@ import { Search, Plus, Trash2, Tag, Stethoscope, AlertCircle } from 'lucide-reac
 import { DIAGNOSIS_OPTIONS } from '../../data/clinicalOptions';
 import { treatmentService } from '../../services/treatmentService';
 
-const DiagnosisTreatment = ({ clinicalData, setClinicalData, isLocked, onDiagnosisListChange }) => {
+const DiagnosisTreatment = ({ clinicalData, setClinicalData, isLocked, onDiagnosisListChange, onTreatmentListChange }) => {
   const [diagSearch, setDiagSearch] = useState('');
   const [treatSearch, setTreatSearch] = useState('');
   const [allTreatments, setAllTreatments] = useState([]);
@@ -79,6 +79,7 @@ const DiagnosisTreatment = ({ clinicalData, setClinicalData, isLocked, onDiagnos
       treatment_list: newList,
       total_treatment_cost: newTotal
     }));
+    onTreatmentListChange?.(newList);
     setTreatSearch('');
   };
 
@@ -90,6 +91,7 @@ const DiagnosisTreatment = ({ clinicalData, setClinicalData, isLocked, onDiagnos
       treatment_list: newList,
       total_treatment_cost: newTotal
     }));
+    onTreatmentListChange?.(newList);
   };
 
   const formatCurrency = (amount) => {

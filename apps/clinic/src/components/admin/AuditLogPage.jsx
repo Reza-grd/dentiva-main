@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import Memuat from '../ui/Memuat';
 import { supabase } from '../../services/supabase';
+import { namaAksiRinci, namaModul, namaRisiko, saringanModul } from '../../utils/logAudit';
 import { Shield, Clock, User, AlertTriangle, Info, AlertOctagon, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
 
 // ─── Pemetaan Label Modul & Aksi ──────────────────────────────────────────────
@@ -17,7 +18,7 @@ export const LABEL_AKSI_AKSES_RM = {
 
 export function formatModulAudit(moduleName) {
   if (!moduleName) return '—';
-  return LABEL_MODUL_AUDIT[moduleName] || moduleName;
+  return LABEL_MODUL_AUDIT[moduleName] || namaModul(moduleName);
 }
 
 export function formatAksiAudit(moduleName, action) {
@@ -26,7 +27,7 @@ export function formatAksiAudit(moduleName, action) {
     const key = String(action).toLowerCase();
     if (LABEL_AKSI_AKSES_RM[key]) return LABEL_AKSI_AKSES_RM[key];
   }
-  return action;
+  return namaAksiRinci(action);
 }
 
 // ─── Risk Level Badge ─────────────────────────────────────────────────────────
@@ -41,7 +42,7 @@ const RiskBadge = ({ level }) => {
   return (
     <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold ${color}`}>
       <Icon size={11} />
-      {level}
+      {namaRisiko(level)}
     </span>
   );
 };
@@ -81,7 +82,8 @@ const AuditLogPage = () => {
 
       if (dateFrom)     query = query.gte('timestamp', dateFrom);
       if (dateTo)       query = query.lte('timestamp', dateTo + 'T23:59:59');
-      if (moduleFilter) query = query.ilike('module', `%${moduleFilter}%`);
+      const saringan = saringanModul(moduleFilter, LABEL_MODUL_AUDIT);
+      if (saringan) query = query.or(saringan);
       if (riskFilter)   query = query.eq('risk_level', riskFilter);
 
       const { data, error, count } = await query;
@@ -170,10 +172,10 @@ const AuditLogPage = () => {
               className="w-full px-3 py-2 rounded-lg border border-border bg-card text-text-primary text-sm focus:outline-none focus:ring-2 focus:ring-accent-primary"
             >
               <option value="">Semua</option>
-              <option value="LOW">LOW</option>
-              <option value="MEDIUM">MEDIUM</option>
-              <option value="HIGH">HIGH</option>
-              <option value="CRITICAL">CRITICAL</option>
+              <option value="LOW">Rendah</option>
+              <option value="MEDIUM">Sedang</option>
+              <option value="HIGH">Tinggi</option>
+              <option value="CRITICAL">Kritis</option>
             </select>
           </div>
         </div>

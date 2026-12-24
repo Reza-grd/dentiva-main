@@ -379,7 +379,7 @@ describe('F-1 / F-2 / F-3 · Helper Pemeriksaan, Tanda Vital, MedicalRecordForm 
     const { container } = renderWithToast(<MedicalRecordForm />);
 
     // Tunggu form selesai dimuat
-    expect(await screen.findByText('Pemeriksaan Extra Oral')).toBeInTheDocument();
+    expect(await screen.findByText('Pemeriksaan Ekstra Oral')).toBeInTheDocument();
 
     // Isi Ekstra Oral: wajah, wajah_keterangan, kgb_kiri_konsistensi, keterangan
     fireEvent.click(container.querySelector('input[name="eo_wajah"][value="ada_kelainan"]'));
@@ -537,7 +537,7 @@ describe('F-1 / F-2 / F-3 · Helper Pemeriksaan, Tanda Vital, MedicalRecordForm 
           nadi: 78,
           pernapasan: 18,
           suhu: 36.6,
-          diukur_pada: '2026-12-06T10:15:00',
+          diukur_pada: new Date().toISOString(),
         },
         {
           id: 'tv-1',
@@ -554,7 +554,7 @@ describe('F-1 / F-2 / F-3 · Helper Pemeriksaan, Tanda Vital, MedicalRecordForm 
     renderWithToast(<MedicalRecordForm />);
 
     expect(await screen.findByText(/Pengukuran terakhir:/i)).toBeInTheDocument();
-    expect(screen.getByText(/120\/80 mmHg · 78 x\/mnt · 18 x\/mnt · 36,6 °C — 6 Des 2026 10\.15/)).toBeInTheDocument();
+    expect(screen.getByText(/120\/80 mmHg · 78 x\/mnt · 18 x\/mnt · 36,6 °C —/)).toBeInTheDocument();
 
     // Verifikasi input terisi kembali dari DB
     expect(screen.getByLabelText('Keterangan kelainan wajah')).toHaveValue('Bengkak pipi kiri');

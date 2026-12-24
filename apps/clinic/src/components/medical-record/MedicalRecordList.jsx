@@ -193,10 +193,10 @@ const MedicalRecordList = () => {
                     Kontak
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500">
-                    Jumlah Record
+                    Jumlah Kunjungan
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500">
-                    Terakhir Update
+                    Kunjungan Terakhir
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500">
                     Aksi
@@ -234,11 +234,11 @@ const MedicalRecordList = () => {
                       </td>
                       <td className="table-cell">
                         <span className="px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm font-semibold">
-                          Lihat Detail
+                          {patient.total_visits ?? 0}
                         </span>
                       </td>
                       <td className="table-cell text-sm text-gray-600">
-                        {formatDate(patient.created_at)}
+                        {formatDate(patient.last_visit)}
                       </td>
                       <td className="table-cell">
                         <div className="flex gap-2">

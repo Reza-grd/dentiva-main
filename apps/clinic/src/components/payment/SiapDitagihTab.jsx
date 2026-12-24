@@ -45,8 +45,8 @@ export default function SiapDitagihTab({ onJumlah }) {
                 <td className="px-4 py-3 whitespace-nowrap">{formatDateID(v.tanggal_kunjungan)}</td>
                 <td className="px-4 py-3"><span className="font-medium text-text-primary">{v.patient?.nama_lengkap || '-'}</span><span className="block text-xs text-text-muted">{v.patient?.no_rm}</span></td>
                 <td className="px-4 py-3">{v.dokter?.full_name || '-'}</td>
-                <td className="px-4 py-3">{(v.visit_treatments || []).map((t) => t.treatment?.nama_treatment).filter(Boolean).join(', ') || 'Belum ada tindakan'}</td>
-                <td className="px-4 py-3 whitespace-nowrap">{rp((v.visit_treatments || []).reduce((s, t) => s + Number(t.subtotal || 0), 0))}</td>
+                <td className="px-4 py-3">{(v.visit_treatments || []).map((t) => t.treatment?.nama_treatment).filter(Boolean).join(', ') || <span className="text-amber-700 dark:text-amber-400">Dokter belum mencatat tindakan</span>}</td>
+                <td className="px-4 py-3 whitespace-nowrap">{v.visit_treatments?.length ? rp(v.visit_treatments.reduce((s, t) => s + Number(t.subtotal || 0), 0)) : '-'}</td>
                 <td className="px-4 py-3 text-right">
                   <button type="button" onClick={() => navigate(`/pembayaran/${v.id}`)} className="px-3 py-1.5 rounded-lg border border-accent-primary/25 bg-accent-primary/10 text-accent-primary hover:bg-accent-primary/15 text-xs font-semibold whitespace-nowrap">Buat Tagihan</button>
                 </td>

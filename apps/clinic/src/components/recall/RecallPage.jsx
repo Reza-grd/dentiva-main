@@ -267,7 +267,7 @@ export default function RecallPage() {
       )}
 
       <p className="text-xs text-gray-400">
-        Pesan WA dibuka di WhatsApp perangkat Anda; belum ada yang terkirim otomatis. Jadwal kunjungan yang dibuat untuk pasien otomatis
+        Tombol WhatsApp di halaman ini membuka WhatsApp di perangkat Anda; pesannya Anda kirim sendiri. Pesan otomatis hanya terkirim bila diaktifkan manajer di Pengaturan → SOP Recall. Jadwal kunjungan yang dibuat untuk pasien otomatis
         menandai recall-nya &ldquo;Sudah dijadwalkan&rdquo;, dan kunjungan yang selesai menutupnya.
       </p>
 

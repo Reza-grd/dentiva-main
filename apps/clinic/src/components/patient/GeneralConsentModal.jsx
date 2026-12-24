@@ -449,6 +449,7 @@ export default function GeneralConsentModal({
             <SignaturePad
               ref={petugasSigRef}
               label="Tanda Tangan Petugas"
+              allowFullscreen={false}
               signerName={petugasNama}
               treatmentTitle="Persetujuan Umum (General Consent)"
               required

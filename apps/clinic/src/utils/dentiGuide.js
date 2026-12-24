@@ -307,7 +307,7 @@ const TUTORIALS = [
     tip: 'Saya hanya membaca angka ringkasan klinik — bukan nama atau data identitas pasien.' },
   { id: 'buat-kunjungan', re: /(buat|bikin|tambah|jadwalkan|atur|input|daftarkan)( jadwal| janji)? (kunjungan|jadwal kunjungan|janji temu|appointment)|cara (buat|bikin|jadwalkan) (kunjungan|jadwal|janji)/,
     title: 'membuat jadwal kunjungan pasien', to: { resepsionis: '/resepsionis/jadwal' }, label: 'Jadwal', roles: ['resepsionis'],
-    steps: ['Buka **Jadwal**, lalu klik **Tambah Jadwal Kunjungan**.', 'Pilih **dokter**, lalu cari pasien lewat nama atau **No. RM** (atau ketik manual).', 'Pilih tanggal dan jam — slot mengikuti jadwal praktik dokter.', 'Isi **keluhan** bila ada, lalu simpan. Pengingat WhatsApp H-1 hari dan H-1 jam terkirim otomatis.'],
+    steps: ['Buka **Jadwal**, lalu klik **Tambah Jadwal**.', 'Pilih **dokter**, lalu cari pasien lewat nama atau **No. RM** (atau ketik manual).', 'Pilih tanggal dan jam — slot mengikuti jadwal praktik dokter.', 'Isi **keluhan** bila ada, lalu simpan. Pengingat WhatsApp H-1 hari dan H-1 jam terkirim otomatis.'],
     tip: 'Pasien baru? Daftarkan dulu lewat **Daftar Pasien** (centang izin WhatsApp).' },
   { id: 'booking-konfirmasi', re: /(konfirmasi|terima|tolak|proses|setujui)( permintaan)? booking|permintaan booking( masuk)? (diproses|dikonfirmasi|diapakan)|booking masuk (diapakan|bagaimana|gimana)|cara (proses|konfirmasi) booking/,
     title: 'memproses permintaan booking pasien', to: '/booking-requests', label: 'Permintaan Booking', roles: ['resepsionis'],

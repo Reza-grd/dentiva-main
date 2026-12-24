@@ -1092,7 +1092,7 @@ const PatientDetail = () => {
                         {new Date(visit.tanggal_kunjungan).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })}
                       </span>
                       <span className={`text-xs font-semibold px-2 py-0.5 rounded border ${visit.status === 'completed' ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-800' : 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-800'}`}>
-                        {visit.status === 'completed' ? 'Selesai' : 'Ongoing'}
+                        {{ completed: 'Selesai', scheduled: 'Terjadwal', cancelled: 'Dibatalkan' }[visit.status] || 'Berlangsung'}
                       </span>
                     </div>
                     <p className="text-xs text-gray-600 dark:text-gray-400 line-clamp-2 font-medium">{visit.diagnosa || visit.keluhan || 'Tidak ada catatan'}</p>

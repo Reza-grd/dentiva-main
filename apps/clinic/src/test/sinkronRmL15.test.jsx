@@ -177,6 +177,7 @@ vi.mock('../components/payroll/AssistantStaffSelect', () => ({
   default: () => <div data-testid="assistant-stub" />,
 }));
 
+vi.mock('../components/medical-record/ConsentFormModal', () => ({ default: ({ visit }) => <div data-testid="consent-stub">{visit.id}</div> }));
 vi.mock('../components/recall/RecallSectionRM', () => ({ default: () => null }));
 vi.mock('../components/recall/RecallKonfirmasiModal', () => ({ default: () => null }));
 vi.mock('../components/treatment-plan/CompleteStageOfferModal', () => ({ default: () => null }));
@@ -690,5 +691,69 @@ describe('L15 · Sinkronisasi Rekam Medis, Hapus Kunjungan Jujur, ICD-10 Primer,
     await waitFor(() => expect(patientServiceMock.getPatientWithDetails).toHaveBeenCalledTimes(2));
     expect(visitServiceMock.updateVisit).not.toHaveBeenCalled();
     expect(visitServiceMock.createVisit).not.toHaveBeenCalled();
+  });
+
+  // ── Temuan saat menulis buku panduan (24 Des 2026) ──
+  const hariIni = () => new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
+
+  it('tanda vital kunjungan lama tidak mengisi formulir hari ini; pengukuran hari ini tetap terisi', async () => {
+    const baris = { id: 'tv-1', sistol: 151, diastol: 97, nadi: 88, pernapasan: 20, suhu: 36.5, kesadaran: 0 };
+    patientServiceMock.getPatientWithDetails.mockResolvedValue(makePatientPayload([]));
+    patientServiceMock.getTandaVitalByPatient.mockResolvedValue({ success: true, data: [{ ...baris, diukur_pada: '2026-01-05T03:00:00Z' }] });
+    const { unmount } = renderWithToast(<MedicalRecordForm />);
+    expect(await screen.findByText(/151\/97 mmHg/)).toBeTruthy();
+    expect(screen.queryByDisplayValue('151')).toBeNull();
+    unmount();
+
+    patientServiceMock.getTandaVitalByPatient.mockResolvedValue({ success: true, data: [{ ...baris, diukur_pada: new Date().toISOString() }] });
+    renderWithToast(<MedicalRecordForm />);
+    expect(await screen.findByDisplayValue('151')).toBeTruthy();
+  });
+
+  it('Informed Consent pada kunjungan baru mencatat kunjungan terjadwal lebih dulu, sekali saja', async () => {
+    visitServiceMock.createVisit.mockResolvedValue({ success: true, data: { id: 'visit-consent', tanggal_kunjungan: hariIni(), status: 'scheduled' } });
+    patientServiceMock.getPatientWithDetails.mockResolvedValue(makePatientPayload([
+      { id: 'visit-lalu', tanggal_kunjungan: '2026-01-05', status: 'completed', is_locked: true, keluhan: 'Ngilu', diagnosa: 'K02.1', terapi: 'Tambal', kode_icd10: 'K02.1' },
+    ]));
+    renderWithToast(<MedicalRecordForm />);
+    fireEvent.change(await screen.findByPlaceholderText('Keluhan utama pasien saat ini...'), { target: { value: 'Gigi goyang' } });
+    fireEvent.click(await screen.findByRole('button', { name: /Informed Consent/ }));
+    expect((await screen.findByTestId('consent-stub')).textContent).toBe('visit-consent');
+    expect(visitServiceMock.createVisit).toHaveBeenCalledTimes(1);
+    expect(visitServiceMock.createVisit.mock.calls[0][0]).toMatchObject({ status: 'scheduled', keluhan: 'Gigi goyang' });
+    // Kunjungan sudah tercatat: membuka consent lagi tidak membuat kunjungan kedua.
+    fireEvent.click(screen.getByRole('button', { name: /Informed Consent/ }));
+    await waitFor(() => expect(screen.getByTestId('consent-stub')).toBeTruthy());
+    expect(visitServiceMock.createVisit).toHaveBeenCalledTimes(1);
+  });
+
+  it('Pemeriksaan (O) terlihat dan bisa diubah; tindakan mengisi Terapi (P) tanpa menimpa tulisan dokter', async () => {
+    const { treatmentService } = await import('../services/treatmentService');
+    treatmentService.getAllTreatments.mockResolvedValue({ success: true, data: [
+      { id: 't1', nama_treatment: 'Scaling', harga_dasar: 300000, is_active: true },
+      { id: 't2', nama_treatment: 'Tambal Komposit', harga_dasar: 400000, is_active: true },
+    ] });
+    patientServiceMock.getPatientWithDetails.mockResolvedValue(makePatientPayload([
+      { id: 'visit-kini', tanggal_kunjungan: hariIni(), status: 'scheduled', keluhan: 'Karang gigi', pemeriksaan_fisik: 'Kalkulus regio bawah', diagnosa: '', terapi: '', kode_icd10: '' },
+    ]));
+    const { container } = renderWithToast(<MedicalRecordForm />);
+    const o = await screen.findByLabelText('Pemeriksaan (O)');
+    expect(o.value).toBe('Kalkulus regio bawah');
+    fireEvent.change(o, { target: { value: 'Kalkulus semua regio' } });
+    expect(screen.getByLabelText('Pemeriksaan (O)').value).toBe('Kalkulus semua regio');
+
+    const kolomP = () => screen.getByText(/Terapi\/Tindakan \(P\)/).parentElement.querySelector('input');
+    const pilih = async (nama) => {
+      const cari = container.querySelector('#cari-tindakan');
+      fireEvent.focus(cari);
+      fireEvent.change(cari, { target: { value: nama } });
+      const opsi = await screen.findAllByText(nama);
+      fireEvent.click(opsi[opsi.length - 1]);
+    };
+    await pilih('Scaling');
+    await waitFor(() => expect(kolomP().value).toBe('Scaling'));
+    fireEvent.change(kolomP(), { target: { value: 'Scaling rahang bawah, kontrol 1 minggu' } });
+    await pilih('Tambal Komposit');
+    expect(kolomP().value).toBe('Scaling rahang bawah, kontrol 1 minggu');
   });
 });
