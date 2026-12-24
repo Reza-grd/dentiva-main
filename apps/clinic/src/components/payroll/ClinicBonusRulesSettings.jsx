@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { terjemahkanGalat } from '../../utils/galatDatabase';
 import Memuat from '../ui/Memuat';
 import {
   Gift,
@@ -184,7 +185,7 @@ export default function ClinicBonusRulesSettings() {
         <Card>
           <CardContent className="p-6 text-center text-red-600 dark:text-red-400 flex flex-col items-center gap-2">
             <AlertCircle size={20} />
-            <p className="text-sm">{loadError}</p>
+            <p className="text-sm">{terjemahkanGalat(loadError)}</p>
             <Button size="sm" variant="outline" onClick={loadData}>
               Coba Lagi
             </Button>
@@ -328,7 +329,7 @@ export default function ClinicBonusRulesSettings() {
                   role="alert"
                   className="p-3 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-xs text-red-700 dark:text-red-300"
                 >
-                  {formError}
+                  {terjemahkanGalat(formError)}
                 </div>
               )}
 

@@ -38,6 +38,9 @@ describe('Aturan Eira', () => {
 
   it('ekspresi mengikuti isi jawaban', () => {
     expect(moodForAnswer('Pendapatan naik 12% dan tertinggi tahun ini.')).toMatchObject({ state: 'celebrate', line: 'Kabar baik — naik 12%! 🎉' });
+    // "belum lunas" memuat kata "lunas", tetapi bukan kabar baik
+    expect(moodForAnswer('Ada **12 kunjungan selesai** dalam 30 hari terakhir yang belum lunas, perkiraan nilai **Rp 8.550.000**.')).toMatchObject({ state: 'think', line: 'Hmm, 12 kunjungan — ada yang perlu dipantau.' });
+    expect(moodForAnswer('Semua tagihan bulan ini sudah lunas.')).toMatchObject({ state: 'celebrate' });
     expect(moodForAnswer('Ada 3 bahan kadaluarsa dan stok menipis.').state).toBe('surprise');
     expect(moodForAnswer('Kunjungan menurun dan 2 tagihan belum dibayar.').state).toBe('think');
     expect(moodForAnswer('Buka menu Pengaturan, lalu klik Layar Antrean.').state).toBe('point');

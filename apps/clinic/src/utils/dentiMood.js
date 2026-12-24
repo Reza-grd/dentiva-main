@@ -625,13 +625,15 @@ export function topicOf(question) {
 
 const ALERT = ['menipis', 'habis', 'kadaluarsa', 'kedaluwarsa', 'belum dibayar', 'tunggakan', 'defisit', 'rugi', 'turun', 'menurun',
   'anjlok', 'terlambat', 'perlu perhatian', 'waspada', 'penurunan', 'stagnan', 'berkurang', 'di bawah target', 'minus', 'negatif',
-  'belum tersedia', 'tidak tersedia', 'belum ada data', 'tidak ada data', 'melonjak', '⟨costup⟩'];
+  'belum tersedia', 'tidak tersedia', 'belum ada data', 'tidak ada data', 'melonjak', '⟨costup⟩', '⟨belumbayar⟩'];
 const STRONG = ['kadaluarsa', 'kedaluwarsa', 'defisit', 'rugi', 'anjlok', 'minus', 'negatif'];
 const GOOD = ['naik', 'meningkat', 'tertinggi', 'untung', 'surplus', 'bertumbuh', 'tumbuh', 'rekor', 'melampaui', 'lebih tinggi', 'aman',
   'lunas', 'kenaikan', 'bertambah', 'di atas target', 'membaik', '⟨costdown⟩'];
 /** Untuk biaya/pengeluaran, arah dibalik: "biaya naik" = buruk, "pengeluaran turun" = baik. */
 const COST_UP = /\b(biaya|pengeluaran|beban|ongkos|expense)((?:\s+\S+){0,3}?)\s+(naik|meningkat|bertambah|melonjak)/g;
 const COST_DOWN = /\b(biaya|pengeluaran|beban|ongkos|expense)((?:\s+\S+){0,3}?)\s+(turun|menurun|berkurang)/g;
+/** "Belum lunas" memuat kata "lunas", tetapi bukan kabar baik. */
+const BELUM_LUNAS = /\b(belum|tidak|tak) (semua(?:nya)? )?lunas\b/g;
 const GUIDE = ['langkah', 'buka menu', 'klik', 'pilih menu', 'pengaturan →', 'tekan tombol'];
 /** Penyangkal sebelum kata peringatan: "tidak ada bahan yang kadaluarsa" bukan peringatan. */
 const NEGATION = /(?:^|\s)(tidak ada|tak ada|belum ada|tidak ditemukan|tanpa|bebas|nihil|tidak|bukan|nol|0)\s+(\S+\s+){0,3}$/;
@@ -669,7 +671,8 @@ export function highlightOf(answer) {
 /** Ekspresi Eira + kalimat singkatnya setelah jawaban AI diterima (menyebut angka penting bila ada). */
 export function moodForAnswer(answer, { error = false } = {}) {
   if (error) return { state: 'sorry', line: 'Maaf, ada kendala. Coba sebentar lagi, ya.' };
-  const t = norm(answer).replace(COST_UP, '$1$2 ⟨costup⟩').replace(COST_DOWN, '$1$2 ⟨costdown⟩');
+  const t = norm(answer).replace(COST_UP, '$1$2 ⟨costup⟩').replace(COST_DOWN, '$1$2 ⟨costdown⟩')
+    .replace(BELUM_LUNAS, '⟨belumbayar⟩');
   const bad = countMeant(t, ALERT);
   const good = countMeant(t, GOOD);
   const hl = highlightOf(answer);

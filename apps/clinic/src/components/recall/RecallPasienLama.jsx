@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { terjemahkanGalat } from '../../utils/galatDatabase';
 import Memuat from '../ui/Memuat';
 import { MessageCircle, Phone, Search, Sparkles, Save, RotateCcw, Check } from 'lucide-react';
 import { Card, CardContent, Button, Badge } from '@dentiva/ui';
@@ -179,7 +180,7 @@ export default function RecallPasienLama() {
           {loading ? (
             <Memuat bentuk="tabel"><p className="p-6 text-sm text-gray-500">Memuat…</p></Memuat>
           ) : loadError ? (
-            <p className="p-6 text-sm text-red-600">Gagal memuat: {loadError}</p>
+            <p className="p-6 text-sm text-red-600">Gagal memuat: {terjemahkanGalat(loadError)}</p>
           ) : visible.length === 0 ? (
             <p className="p-10 text-center text-sm text-gray-500">
               {rows.length === 0 ? 'Tidak ada pasien yang perlu di-recall untuk periode ini.' : 'Tidak ada pasien yang cocok dengan filter.'}

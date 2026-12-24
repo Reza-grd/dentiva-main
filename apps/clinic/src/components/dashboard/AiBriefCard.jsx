@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { terjemahkanGalat } from '../../utils/galatDatabase';
 import { useNavigate } from 'react-router-dom';
 import { Sparkles, RefreshCw, ArrowRight, Lightbulb, ChevronRight } from 'lucide-react';
 import { aiService } from '../../services/aiService';
@@ -148,7 +149,7 @@ export default function AiBriefCard({ variant = 'admin' }) {
 
         {state.phase === 'error' && (
           <div className="space-y-2">
-            <p className="ai-brief__lead opacity-80">Catatan hari ini belum dapat disusun. {state.error}</p>
+            <p className="ai-brief__lead opacity-80">Catatan hari ini belum dapat disusun. {terjemahkanGalat(state.error)}</p>
             <button type="button" onClick={() => { setState({ phase: 'loading' }); load(true); }} className="ai-brief__link">
               Coba lagi <ArrowRight size={14} />
             </button>

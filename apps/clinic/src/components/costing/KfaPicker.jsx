@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { terjemahkanGalat } from '../../utils/galatDatabase';
 import { Search, ShieldCheck, AlertTriangle, X, Loader } from 'lucide-react';
 import { supabase } from '../../services/supabase';
 
@@ -104,7 +105,7 @@ const KfaPicker = ({ value, selected, onSelect, onClear, defaultKeyword = '' }) 
         </button>
       </div>
 
-      {error && <p className="text-xs text-red-600">{error}</p>}
+      {error && <p className="text-xs text-red-600">{terjemahkanGalat(error)}</p>}
 
       {results && (
         <div className="max-h-56 overflow-y-auto rounded-lg border border-gray-200 dark:border-gray-700 divide-y divide-gray-100 dark:divide-gray-700">

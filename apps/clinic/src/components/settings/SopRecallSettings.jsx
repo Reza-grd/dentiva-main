@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { terjemahkanGalat } from '../../utils/galatDatabase';
 import Memuat from '../ui/Memuat';
 import { AlertTriangle, Search, ListChecks, Save, RotateCcw } from 'lucide-react';
 import { Button } from '@dentiva/ui';
@@ -105,7 +106,7 @@ export default function SopRecallSettings() {
       </div>
 
       {memuat ? <Memuat bentuk="baris"><p className="text-sm text-gray-500">Memuat…</p></Memuat>
-        : galat ? <p className="text-sm text-red-600">Gagal memuat: {galat}</p>
+        : galat ? <p className="text-sm text-red-600">Gagal memuat: {terjemahkanGalat(galat)}</p>
         : tampil.length === 0 ? <p className="text-sm text-gray-500">Tidak ada perawatan aktif{cari ? ' yang cocok' : ''}.</p>
         : (
           <div className="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700">

@@ -87,7 +87,7 @@ export default function PatientImportModal({ onClose, onImported }) {
           </div>
 
           {memeriksa && <p className="text-sm text-gray-500" aria-live="polite">Memeriksa pasien yang sudah terdaftar…</p>}
-          {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+          {error && <p role="alert" className="text-sm text-red-600">{terjemahkanGalat(error)}</p>}
 
           {parsed?.missingRequired?.length > 0 && (
             <p className="text-sm text-red-600">Kolom wajib tidak ditemukan: {parsed.missingRequired.join(', ')}. Gunakan templat.</p>

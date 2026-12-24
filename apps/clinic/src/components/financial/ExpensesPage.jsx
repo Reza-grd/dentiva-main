@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { terjemahkanGalat } from '../../utils/galatDatabase';
 import Memuat from '../ui/Memuat';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -262,7 +263,7 @@ export default function ExpensesPage() {
           {loading ? (
             <Memuat bentuk="tabel"><p className="p-6 text-sm text-gray-500">Memuat…</p></Memuat>
           ) : loadError ? (
-            <p className="p-6 text-sm text-red-600">Gagal memuat: {loadError}</p>
+            <p className="p-6 text-sm text-red-600">Gagal memuat: {terjemahkanGalat(loadError)}</p>
           ) : rows.length === 0 ? (
             <div className="keadaan-kosong p-10 text-center space-y-2">
               <Receipt className="mx-auto text-gray-300" size={36} />

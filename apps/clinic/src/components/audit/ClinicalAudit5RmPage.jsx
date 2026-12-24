@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { terjemahkanGalat } from '../../utils/galatDatabase';
 import {
   ClipboardCheck,
   ShieldCheck,
@@ -238,7 +239,7 @@ export default function ClinicalAudit5RmPage({
             className="rounded-xl border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/30 p-4 text-sm text-red-700 dark:text-red-300 flex items-center gap-2"
           >
             <AlertTriangle size={16} />
-            <span>{adminError}</span>
+            <span>{terjemahkanGalat(adminError)}</span>
           </div>
         ) : bulanan.length === 0 ? (
           <Card>
@@ -398,7 +399,7 @@ export default function ClinicalAudit5RmPage({
           className="rounded-xl border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/30 p-4 text-sm text-red-700 dark:text-red-300 flex items-center gap-2"
         >
           <AlertTriangle size={16} />
-          <span>{pjError}</span>
+          <span>{terjemahkanGalat(pjError)}</span>
         </div>
       ) : items.length === 0 ? (
         <Card>

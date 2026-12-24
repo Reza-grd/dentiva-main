@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { terjemahkanGalat } from '../../utils/galatDatabase';
 import { DollarSign, Search, Calendar, Filter, CheckCircle, Clock, XCircle, Wallet } from 'lucide-react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import LoadingSpinner from '../common/LoadingSpinner';
@@ -303,7 +304,7 @@ const PaymentList = () => {
           </div>
         ) : loadError ? (
           <div role="alert" className="m-4 rounded-xl border border-red-200 bg-red-50 dark:bg-red-950/30 p-4 text-sm text-red-700 dark:text-red-300 flex items-center justify-between gap-3">
-            <span>{loadError}</span>
+            <span>{terjemahkanGalat(loadError)}</span>
             <button type="button" onClick={loadPayments} className="shrink-0 rounded-lg border border-red-300 px-3 py-1 font-medium hover:bg-red-100">Coba lagi</button>
           </div>
         ) : filteredPayments.length === 0 ? (

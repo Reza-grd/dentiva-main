@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { terjemahkanGalat } from '../../utils/galatDatabase';
 import {
   Layers,
   CreditCard,
@@ -207,7 +208,7 @@ export default function CashierInstallmentPanel({
               <p className="font-semibold">
                 Pembayaran sudah tercatat lunas, namun alokasi cicilan gagal:
               </p>
-              <p className="mt-0.5 font-mono text-[11px]">{failedAllocation.error}</p>
+              <p className="mt-0.5 font-mono text-[11px]">{terjemahkanGalat(failedAllocation.error)}</p>
             </div>
           </div>
           <button

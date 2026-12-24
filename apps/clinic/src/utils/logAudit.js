@@ -7,19 +7,25 @@ const MODUL = {
   STAFF_TREATMENT_FEE_RULES: 'Override fee', DOCTOR_SCHEDULES: 'Jadwal dokter', RECALL_SOP: 'SOP recall',
   SOAP_TEMPLATES: 'Templat SOAP', CONSENT_TEMPLATES: 'Templat persetujuan', TREATMENT_EDUCATION_TEMPLATES: 'Edukasi tindakan',
 };
-const AKSI = { INSERT: 'Ditambah', CREATE: 'Ditambah', UPDATE: 'Diubah', DELETE: 'Dihapus', HARD_DELETE: 'Dihapus', SOFT_DELETE: 'Dinonaktifkan' };
+/** Modul kejadian (bukan perubahan kolom), jadi keterangannya dari deskripsiLogAudit. */
+const MODUL_KEJADIAN = {
+  FINANCE: 'Keuangan', REPORTS: 'Laporan', CLINICAL: 'Audit klinis', CLINIC: 'Klinik', PAYROLL: 'Penggajian',
+  USER_MANAGEMENT: 'Kelola pengguna', PATIENTS: 'Pasien', VISITS: 'Kunjungan', PAYMENTS: 'Pembayaran', USERS: 'Akun staf',
+};
+const AKSI = { INSERT: 'Ditambah', CREATE: 'Ditambah', UPDATE: 'Diubah', DELETE: 'Dihapus', HARD_DELETE: 'Dihapus', SOFT_DELETE: 'Dinonaktifkan',
+  EXPORT: 'Diekspor', LIHAT: 'Dilihat', CETAK: 'Dicetak', CREATE_USER: 'Ditambah' };
 const PERAN = { admin: 'Manajer', owner: 'Owner', dokter: 'Dokter', resepsionis: 'Resepsionis' };
 const RISIKO = { LOW: 'Rendah', MEDIUM: 'Sedang', HIGH: 'Tinggi', CRITICAL: 'Kritis' };
 const bersih = (s) => String(s || '').replace(/_/g, ' ').toLowerCase();
 
 export const modulPerubahan = (modul) => Boolean(MODUL[String(modul || '').toUpperCase()]);
-export const namaModul = (modul) => MODUL[String(modul || '').toUpperCase()] || bersih(modul) || '-';
-export const namaAksi = (aksi) => AKSI[String(aksi || '').toUpperCase()] || aksi || '-';
+export const namaModul = (modul) => MODUL[String(modul || '').toUpperCase()] || MODUL_KEJADIAN[String(modul || '').toUpperCase()] || bersih(modul) || '-';
+export const namaAksi = (aksi) => AKSI[String(aksi || '').toUpperCase()] || (aksi ? 'Kejadian' : '-');
 export const namaPeran = (peran) => PERAN[peran] || bersih(peran) || '-';
 export const namaRisiko = (r) => RISIKO[r] || r || '-';
 
 const PENANDA = ['nama_treatment', 'nama_bahan', 'nama_biaya', 'nama', 'title', 'judul', 'key', 'deskripsi', 'kode_treatment', 'kode_bahan', 'kategori'];
-const LEWATI = new Set(['id', 'clinic_id', 'created_at', 'created_by', 'updated_at']);
+const LEWATI = new Set(['id', 'clinic_id', 'created_at', 'created_by', 'updated_by', 'diubah_oleh', 'updated_at']);
 const tulis = (v) => {
   if (v === null || v === undefined || v === '') return 'kosong';
   if (typeof v === 'boolean') return v ? 'ya' : 'tidak';

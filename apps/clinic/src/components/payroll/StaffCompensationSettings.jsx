@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { terjemahkanGalat } from '../../utils/galatDatabase';
 import Memuat from '../ui/Memuat';
 import {
   Users,
@@ -524,7 +525,7 @@ export default function StaffCompensationSettings() {
         <Card>
           <CardContent className="p-6 text-center text-red-600 dark:text-red-400 flex flex-col items-center gap-2">
             <AlertCircle size={22} />
-            <p className="text-sm">{loadError}</p>
+            <p className="text-sm">{terjemahkanGalat(loadError)}</p>
             <Button variant="outline" size="sm" onClick={loadAll}>
               Coba Lagi
             </Button>
@@ -753,7 +754,7 @@ export default function StaffCompensationSettings() {
             <form onSubmit={handleSaveProfile} className="p-6 overflow-y-auto space-y-4">
               {profileError && (
                 <div className="p-3 rounded-lg bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-sm text-red-700 dark:text-red-300">
-                  {profileError}
+                  {terjemahkanGalat(profileError)}
                 </div>
               )}
 
@@ -1072,7 +1073,7 @@ export default function StaffCompensationSettings() {
                     role="alert"
                     className="p-2.5 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-xs text-red-700 dark:text-red-300"
                   >
-                    {tierError}
+                    {terjemahkanGalat(tierError)}
                   </div>
                 )}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -1251,7 +1252,7 @@ export default function StaffCompensationSettings() {
             <div className="p-6 overflow-y-auto space-y-5">
               {ruleError && (
                 <div className="p-3 rounded-lg bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-sm text-red-700 dark:text-red-300">
-                  {ruleError}
+                  {terjemahkanGalat(ruleError)}
                 </div>
               )}
 

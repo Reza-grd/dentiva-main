@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { terjemahkanGalat } from '../../utils/galatDatabase';
 import {
   ClipboardList, Search, Calendar, User, FileText, Filter,
   ChevronDown, ChevronUp, X, Eye, CreditCard, Stethoscope,
@@ -127,7 +128,7 @@ const VisitDetailModal = ({ visitId, onClose, navigate, role }) => {
           ) : error ? (
             <div className="text-center py-12 text-rose-500">
               <AlertCircle size={40} className="mx-auto mb-3 opacity-50" />
-              <p className="font-medium">{error}</p>
+              <p className="font-medium">{terjemahkanGalat(error)}</p>
             </div>
           ) : detail ? (
             <>
@@ -748,7 +749,7 @@ const VisitHistory = () => {
           <div className="text-center py-16">
             <AlertCircle size={48} className="mx-auto mb-4 text-rose-500 opacity-80" />
             <p className="font-semibold text-gray-900 dark:text-white text-lg">Gagal memuat data</p>
-            <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">{error}</p>
+            <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">{terjemahkanGalat(error)}</p>
             <button onClick={loadData} className="mt-6 px-5 py-2 bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 rounded-xl font-semibold transition-colors text-gray-900 dark:text-white">Coba Lagi</button>
           </div>
         ) : filteredVisits.length === 0 ? (

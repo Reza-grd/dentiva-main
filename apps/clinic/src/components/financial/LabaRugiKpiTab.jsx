@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { terjemahkanGalat } from '../../utils/galatDatabase';
 import {
   RefreshCw,
   SlidersHorizontal,
@@ -327,7 +328,7 @@ export default function LabaRugiKpiTab({ initialStartDate, initialEndDate } = {}
       {error && (
         <div role="alert" className="flex items-center gap-2 px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-700 dark:text-red-400 text-sm">
           <AlertTriangle size={16} aria-hidden="true" />
-          <span>{error}</span>
+          <span>{terjemahkanGalat(error)}</span>
         </div>
       )}
 

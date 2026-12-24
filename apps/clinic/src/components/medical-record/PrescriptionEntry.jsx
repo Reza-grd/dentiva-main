@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { terjemahkanGalat } from '../../utils/galatDatabase';
 import { Search, X, Plus, Trash2, Pill, AlertTriangle, CheckCircle2, Clock, Sparkles, Lock, Info } from 'lucide-react';
 import { prescriptionService } from '../../services/prescriptionService';
 import { useAuth } from '../../contexts/AuthContext';
@@ -624,7 +625,7 @@ const PrescriptionEntry = ({
 
       {statusError && (
         <div role="alert" className="text-xs text-rose-600 dark:text-rose-400 font-medium">
-          {statusError}
+          {terjemahkanGalat(statusError)}
         </div>
       )}
 

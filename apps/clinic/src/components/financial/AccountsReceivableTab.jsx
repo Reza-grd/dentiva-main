@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { terjemahkanGalat } from '../../utils/galatDatabase';
 import {
   Clock,
   RefreshCw,
@@ -194,7 +195,7 @@ export default function AccountsReceivableTab({ role: propRole, initialAsOf } = 
         >
           <div className="flex items-center gap-2">
             <AlertTriangle size={16} />
-            <span>{error}</span>
+            <span>{terjemahkanGalat(error)}</span>
           </div>
           <button
             type="button"

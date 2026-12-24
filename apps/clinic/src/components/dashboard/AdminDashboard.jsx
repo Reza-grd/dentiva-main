@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { terjemahkanGalat } from '../../utils/galatDatabase';
 import Memuat from '../ui/Memuat';
+import TidakDitemukan from '../common/TidakDitemukan';
 import { Routes, Route, useNavigate } from 'react-router-dom';
 import { financialService } from '../../services/financialService';
 import { dashboardService } from '../../services/dashboardService';
@@ -211,7 +213,7 @@ const AdminDashboard = () => {
               <AlertCircle size={18} className="flex-shrink-0" />
               <div className="flex-1">
                 <span className="font-semibold">Gagal memuat data: </span>
-                {statsError}
+                {terjemahkanGalat(statsError)}
               </div>
               <button onClick={loadStats} className="text-red-600 hover:text-red-800 font-medium underline">
                 Coba lagi
@@ -406,6 +408,7 @@ const AdminDashboard = () => {
 
               </div>
       } />
+      <Route path="*" element={<TidakDitemukan beranda="/admin" />} />
     </Routes>
   );
 };

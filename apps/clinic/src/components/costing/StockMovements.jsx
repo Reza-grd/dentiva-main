@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { terjemahkanGalat } from '../../utils/galatDatabase';
 
 import LoadingSpinner from '../common/LoadingSpinner';
 import { inventoryService } from '../../services/inventoryService';
@@ -113,7 +114,7 @@ const StockMovements = () => {
         {loading ? (
           <div className="py-12"><LoadingSpinner /></div>
         ) : error ? (
-          <div className="p-6 text-center text-red-500">{error}</div>
+          <div className="p-6 text-center text-red-500">{terjemahkanGalat(error)}</div>
         ) : (
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">

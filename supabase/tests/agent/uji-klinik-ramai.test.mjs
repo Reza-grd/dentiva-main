@@ -51,6 +51,13 @@ test("F51 & F50: angsuran ikut pendapatan di semua laporan dan di ekspor Manajer
   assert.equal(n((await total("select public.ai_today_summary() x", [])).x.pembayaran_hari_ini.total), 1250000);
   assert.equal(n((await total("select public.ai_doctor_performance($1,$2) x")).x.dokter[0].pendapatan), 1250000);
   assert.equal(n((await total("select public.ai_unbilled_visits(60) x", [])).x.jumlah_kunjungan), 0);
+  // Selesai tanpa tagihan dinilai dari tindakannya; yang sebagian dibayar hanya sisanya.
+  const tanpa = await kunjungan({ p: P3, jam: "11:00", status: "ongoing" });
+  await db.query("insert into public.visit_treatments (visit_id,treatment_id,quantity,harga_satuan,subtotal,clinic_id) values ($1,$2,1,350000,350000,$3)", [tanpa, T1, A]);
+  await db.query("update public.visits set status='completed' where id = any($1)", [[tanpa, cicil]]);
+  const belum = (await total("select public.ai_unbilled_visits(60) x", [])).x;
+  assert.deepEqual([n(belum.jumlah_kunjungan), n(belum.perkiraan_nilai)], [2, 1600000]);
+  await db.query("update public.visits set status='cancelled' where id=$1", [tanpa]);
   await total("select public.ai_expense_summary($1,$2) x"); await total("select public.ai_cashflow_projection(3,3) x", []); await total("select public.ai_break_even(3) x", []);
   await asUser(ADMIN, async () => {
     const trx = await rows("select * from public.ekspor_transaksi($1,$2)", [HARI, HARI]);
