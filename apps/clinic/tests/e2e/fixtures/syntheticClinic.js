@@ -812,6 +812,26 @@ export async function setupSyntheticClinic(page, options = {}) {
             }))
           );
 
+        // Cerminan public.jadwal_terisi: jam terisi dari kunjungan yang tidak batal pada rentang tanggal.
+        case 'jadwal_terisi':
+          return respondJson(
+            route,
+            state.visits
+              .filter(
+                (v) =>
+                  v.status !== 'cancelled' &&
+                  v.tanggal_kunjungan >= body.p_dari &&
+                  v.tanggal_kunjungan <= body.p_sampai
+              )
+              .map((v) => ({
+                dokter_id: v.dokter_id,
+                tanggal: v.tanggal_kunjungan,
+                jam: v.jam_kunjungan,
+                sumber: 'kunjungan',
+                ref_id: v.id,
+              }))
+          );
+
         case 'get_queue_display': {
           const token = body.p_token || '';
           if (token === 'token-tidak-valid') {
