@@ -36,11 +36,11 @@ beforeEach(() => {
 });
 
 describe('Stok belum dihitung', () => {
-  it('Gudang menulis "Belum dihitung", bukan angka atau Low Stock; server lama tetap seperti dulu', async () => {
+  it('Gudang menulis "Belum dihitung", bukan angka atau Stok menipis; server lama tetap seperti dulu', async () => {
     render(<MasterBahan />);
     expect(await screen.findByText('Belum dihitung')).toBeInTheDocument();
     expect(screen.queryByText(/-3/)).toBeNull();
-    expect(screen.getAllByText('Low Stock')).toHaveLength(2);
+    expect(screen.getAllByText('Stok menipis')).toHaveLength(2);
     expect((await inventoryService.getLowStockAlerts()).data.map((x) => x.id)).toEqual(['C', 'D']);
   });
   it('resep obat tidak memperingatkan stok habis untuk obat yang belum dihitung', () => {

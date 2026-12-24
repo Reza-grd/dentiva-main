@@ -64,6 +64,8 @@ import {
   cariKunjunganKerja,
   pilihKunjunganDisimpan,
   sidikKunjungan,
+  tanpaKerangkaKosong,
+  tanpaTitikKosong,
   buangTindakanLama,
   totalTindakan,
   nomorGigiValid,
@@ -1067,14 +1069,16 @@ const MedicalRecordForm = () => {
     const lewatiCekTindakan = opsi?.lewatiCekTindakan === true;
     setValidationErrors({});
     const errors = {};
-    const activeVisit = cariKunjunganAktif(visits);
-    const chiefPlain = htmlKeTeksPolos(clinicalData.chief_complaint);
+    const kunjunganSimpan = visits.map(tanpaKerangkaKosong);
+    const activeVisit = cariKunjunganAktif(kunjunganSimpan);
+    const chiefAsli = htmlKeTeksPolos(clinicalData.chief_complaint);
+    const chiefPlain = tanpaTitikKosong(chiefAsli);
     // L15c: Wajibkan Keluhan Utama hanya bila ada kunjungan aktif yang akan disimpan
     if (activeVisit && !chiefPlain) {
       errors.chief_complaint = 'Keluhan Utama wajib diisi';
     }
     // F32: hanya kunjungan baru, kunjungan hari ini, dan kunjungan yang benar-benar diubah yang disimpan.
-    const disimpan = pilihKunjunganDisimpan(visits);
+    const disimpan = pilihKunjunganDisimpan(kunjunganSimpan);
     const visitErrors = {};
     const visitDiagnosaPayloads = {};
     let missingPrimerDiagnosis = false;
@@ -1195,6 +1199,7 @@ const MedicalRecordForm = () => {
         patientService.saveMedicalHistory(patientId, medicalHistory),
         patientService.saveClinicalData(patientId, {
           ...clinicalData,
+          ...(chiefPlain !== chiefAsli.trim() ? { chief_complaint: chiefPlain } : {}),
           treatment_list: (clinicalData.treatment_list || []).map(({ _lama, ...t }) => t),
         }),
         patientService.saveToothConditions(patientId, toothConditions),
@@ -1213,7 +1218,7 @@ const MedicalRecordForm = () => {
 
       // Kunjungan sasaran tindakan, tanda vital & recall. Kunjungan lama yang belum selesai dan tidak diubah
       // (mis. pasien tidak datang) tidak ikut disentuh.
-      const kerja = cariKunjunganKerja(visits);
+      const kerja = cariKunjunganKerja(kunjunganSimpan);
       const kerjaDisimpan = disimpan.some((d) => d.kunjungan === kerja);
       const kerjaLama = kerja && !kerja._isNew && (kerjaDisimpan || kerja.status === 'completed') ? kerja : null;
       let latestVisitId = kerjaLama?.id || null;
