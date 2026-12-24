@@ -1,0 +1,5 @@
+/_app/
+/_mentah/*
+!/_mentah/jpg/
+/situs/*
+!/situs/aset/

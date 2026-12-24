@@ -1,0 +1,40 @@
+@page{size:A4;margin:18mm 17mm 20mm;@bottom-left{content:"Buku Panduan Dentiva";font:9pt "Nunito Sans",sans-serif;color:#4B5B70}@bottom-right{content:counter(page);font:9pt "Nunito Sans",sans-serif;color:#4B5B70}}
+@page sampul{margin:0;@bottom-left{content:none}@bottom-right{content:none}}
+html{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+body{background:#fff;font-size:10.5pt;line-height:1.5}
+.p-sampul{page:sampul;width:210mm;height:296.5mm;background:var(--deep);color:var(--on-deep);padding:26mm 24mm;display:flex;flex-direction:column;overflow:hidden}
+.p-sampul .merek{font-size:20pt}.p-sampul .merek img{width:13mm;height:13mm}
+.p-sampul h1{font-size:50pt;margin-top:34mm}.p-sampul .lead{font-size:14pt;color:var(--on-deep-soft);max-width:110mm;margin-top:8mm}
+.p-sampul .maskot{width:72mm;margin:auto 0 0 auto}.p-sampul .versi{color:var(--on-deep-soft);font-size:10pt;margin-top:-10mm}
+.p-daftar{break-before:page;break-after:page}.p-daftar h2{font-size:28pt;margin-bottom:7mm}
+.p-daftar .b{display:flex;gap:4mm;padding:2.1mm 0;border-top:1px solid var(--line);align-items:baseline}.p-daftar .b>b{width:9mm;font:400 14pt/1 var(--display);color:var(--ink-soft)}.p-daftar .b em{margin-left:auto;font-style:normal;color:var(--ink-soft);white-space:nowrap}
+.p-daftar .b.siap>b,.p-daftar .b.siap em{color:var(--gold)}.p-daftar .b.siap{font-weight:700}
+.p-daftar a{display:flex;gap:3mm;margin-left:13mm;color:inherit;text-decoration:none;padding:.8mm 0}.p-daftar a span{width:10mm;color:var(--gold);font-weight:700}.p-daftar a i{flex:1;border-bottom:1px dotted #9AA8B8;transform:translateY(-1.4mm)}
+.isi{padding:0;max-width:none}.buka h1{font-size:34pt}.buka .bno{font-size:14pt}.buka .lead{font-size:13pt;margin-top:4mm}.buka .data{font-size:10pt;margin-top:4mm}
+.topik{padding-top:9mm}.topik h2{font-size:21pt;break-after:avoid}.topik .guna{font-size:12pt;margin:2mm 0 5mm;max-width:none;break-inside:avoid;break-after:avoid}.topik h3{font-size:13pt;margin:5mm 0 3mm;break-after:avoid}
+.langkah{margin-bottom:4mm;max-width:none}.langkah li{padding:.8mm 0 2.4mm 10mm;break-inside:avoid}.langkah li::before{width:7mm;height:7mm;font-size:10pt}.langkah li::after{display:none}
+.layar,.bagan,.kotak,.eira,.ringkas{break-inside:avoid}
+.layar{margin-bottom:6mm}.bingkai{box-shadow:none;width:fit-content;max-width:100%;margin:auto}.bingkai img{width:auto;max-width:100%;max-height:90mm}.layar.sempit{max-width:none}
+.tanda{width:4mm;height:4mm;font-size:7pt;box-shadow:0 0 0 .3mm #fff}.ket .huruf{width:5mm;height:5mm;font-size:8.5pt}figcaption{font-size:9.8pt;margin-top:2.5mm}.ket{gap:1.4mm 6mm;margin-top:1.8mm}
+.kotak{padding:3.6mm 4.5mm;margin-bottom:3.5mm;border-radius:3mm}.kotak h4{font-size:11pt;margin-bottom:1mm}.kotak svg{width:5mm;height:5mm}.salah dl div+div{margin-top:1.8mm;padding-top:1.8mm}
+.eira{padding:3mm 4.5mm}.eira img{width:11mm}
+.bagan{padding:5mm;margin:1mm 0 6mm;border-radius:4mm}.b-kepala h3{font-size:16pt!important}.b-kepala p{margin-bottom:3.5mm}.b-kendali{display:none!important}.b-isi{gap:5mm}.panggung{padding:3.5mm}
+.b-langkah button{min-height:0;padding:1mm 1mm 1mm 8mm;font-size:10pt}.b-langkah button::before{left:0;top:1mm;width:5.6mm;height:5.6mm;font-size:8.5pt}.b-langkah span{font-size:9.4pt}
+.rm,.fb,.alur li{font-size:9.6pt}.rm-baris{padding:1.8mm 3mm}.fp h4{font-size:10.5pt}
+.ringkas{margin-top:9mm;padding:7mm}.ringkas h2{font-size:20pt}.ringkas ul{font-size:10pt}.lanjut{display:none}
+.isi{padding-right:.4mm}.bingkai img[src*="d-rujukan"]{max-height:76mm}
+.p-daftar{columns:1}.babc{break-before:page}.babc:first-child{break-before:auto}.p-daftar .b{break-after:avoid;break-inside:avoid}.p-daftar h2{font-size:24pt;margin-bottom:4mm}.p-daftar a{padding:0;font-size:9.6pt;line-height:1.42}.p-daftar .b{padding:.9mm 0 .4mm;margin-top:1mm}.p-daftar .b>b{font-size:12pt}
+.layar.tinggi{max-width:none}.layar.tinggi .bingkai img{max-height:108mm}
+.nota b{font-size:9.4pt}.tm{font-size:9.6pt}.tm h4{font-size:10.5pt}.tumpukan{height:30mm}.kunci,.saldo dt{font-size:9pt}.saldo dd{font-size:15pt}.cicil{gap:3mm 7mm}
+.tabel{font-size:9.8pt;margin-bottom:5mm}.tabel th,.tabel td{padding:1.9mm 4mm 1.9mm 0}.tabel thead th{font-size:9.4pt}.tabel tr{break-inside:avoid}
+.periksa{padding:4mm 5mm;margin-bottom:4mm;border-radius:4mm;break-inside:avoid}.periksa li{padding:1.1mm 0 1.1mm 8mm;max-width:none}.periksa li::before{top:1.8mm;width:4mm;height:4mm}
+.istilah div{padding:1.7mm 0;grid-template-columns:44mm 1fr;gap:5mm;break-inside:avoid}.pindah{display:none}
+.kartu{break-before:page;break-inside:avoid;border:0;padding:0;margin:0;border-radius:0}.kartu header h3{font-size:25pt}.kartu .kk{gap:6mm 9mm}.kartu h4{font-size:12pt}.kartu li{font-size:10.2pt;padding:1mm 0}.kartu .cek li{padding-left:7mm}.kartu .cek li::before{width:3.8mm;height:3.8mm;top:1.7mm}.kartu .menu-k li{grid-template-columns:32mm 1fr;gap:3mm}.kartu footer{font-size:9.6pt}.kartu header p{font-size:10pt}
+.p-daftar .catat{margin-top:6mm;font-size:9.6pt;color:var(--ink-soft)}.p-daftar .titik{display:inline;margin:0;padding:0}
+.kotak.salah{break-inside:auto;box-decoration-break:clone;-webkit-box-decoration-break:clone}.kotak.salah h4{break-after:avoid}.kotak.salah dl div{break-inside:avoid}
+.topik{padding-top:7mm}.kotak{padding:3mm 4.5mm;margin-bottom:3mm}
+.kartu{font-size:12pt}.kartu .kk{gap:9mm 11mm}.kartu h4{font-size:14pt;margin-bottom:2mm}.kartu li{font-size:12pt;padding:1.5mm 0}.kartu .cek li::before{top:2.4mm}.kartu .menu-k li{grid-template-columns:30mm 1fr}.kartu header h3{font-size:30pt}.kartu footer{margin-top:9mm;font-size:10.5pt}
+.bingkai img[src*="k-log"]{max-height:46mm}
+.bingkai img[src*="e-tautan"]{max-height:36mm}
+/* Bab 2: gambar dibuat pas supaya tidak pindah halaman dan menyisakan halaman setengah kosong */
+.layar.tinggi .bingkai img[src*="/s-"]{max-height:92mm}.bingkai img[src*="s-pilih"]{max-height:56mm}.bingkai img[src*="s-panel"]{max-height:78mm}.bingkai img[src*="s-tersimpan"]{max-height:60mm}.layar.tinggi .bingkai img[src*="s-harga"],.layar.tinggi .bingkai img[src*="s-gaji"]{max-height:84mm}.bingkai img[src*="s-siap"],.bingkai img[src*="s-ringkasan"]{max-height:82mm}
