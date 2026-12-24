@@ -454,9 +454,9 @@ html.dark .siap input[type="time"] { color-scheme: dark; }
 
 /* ── Ponsel & tablet tegak: memenuhi layar; hasil tampil sebagai lembar bawah supaya halamannya terlihat ── */
 @media (max-width: 767px) {
-  .siap .tiga-peran__kartu { gap: .55rem; }
-  .siap .tiga-peran__kartu li { grid-template-columns: 3.1rem 1fr; padding: .8rem .9rem; }
-  .siap .tiga-peran__ikon { margin: 0; }
+  .siap .tiga-peran__kartu { grid-template-columns: 1fr; gap: .55rem; }
+  .siap .tiga-peran__kartu li { grid-template-columns: 3.1rem 1fr; column-gap: .75rem; padding: .8rem .9rem; }
+  .siap .tiga-peran__ikon { grid-row: 1 / span 3; margin: 0; align-self: center; }
   .siap .tiga-peran__tugas { margin-top: .1rem; line-height: 1.45; }
   .siap .siap__jendela, .siap[data-letak="samping"] .siap__jendela { --l: 100vw; --t: 100dvh; left: 0; top: 0; border: 0; border-radius: 0; }
   .siap[data-letak="pojok"] .siap__jendela { --l: 100vw; --t: min(var(--isi, 400px), 78dvh); left: 0; top: calc(100dvh - var(--t)); border-radius: 1.5rem 1.5rem 0 0; }
