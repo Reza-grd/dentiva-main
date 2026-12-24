@@ -21,6 +21,8 @@ describe('Temuan buku panduan 24 Des 2026', () => {
   it('baris kerangka templat yang belum dilengkapi tidak ikut tersimpan; kunjungan lama tidak disentuh', () => {
     const isi = { keluhan: 'Keluhan utama: ngilu\nSejak: …', pemeriksaan_fisik: 'Gigi: …\nPerkusi: ...', terapi: 'Scaling… lanjut minggu depan\nKontrol: …' };
     expect(tanpaKerangkaKosong({ ...isi, _isNew: true })).toMatchObject({ keluhan: 'Keluhan utama: ngilu', pemeriksaan_fisik: '', terapi: 'Scaling… lanjut minggu depan' });
+    // Baris yang menyatu tetapi sudah berisi tulisan dokter tidak boleh terbuang.
+    expect(tanpaKerangkaKosong({ terapi: 'Area: rahang bawahKontrol: …', _isNew: true }).terapi).toBe('Area: rahang bawahKontrol: …');
     const lama = { ...isi, id: 'x' }; lama._sidik = sidikKunjungan(lama);
     expect(tanpaKerangkaKosong(lama)).toBe(lama);
   });

@@ -95,7 +95,7 @@ const ICD10Picker = ({ value = '', onChange, disabled = false, id }) => {
       {/* Selected badge OR search input */}
       {selectedEntry && !isOpen ? (
         <div className="flex items-center gap-2">
-          <div className="flex-1 flex items-center gap-2 glass-input px-3 py-2 rounded-lg text-sm bg-[var(--color-accent)]/5 border-[var(--color-accent)]/30">
+          <div className="flex-1 min-w-0 flex items-center gap-2 glass-input px-3 py-2 rounded-lg text-sm bg-[var(--color-accent)]/5 border-[var(--color-accent)]/30">
             <span className="font-mono font-semibold text-[var(--color-accent)] text-xs shrink-0">
               {selectedEntry.code}
             </span>

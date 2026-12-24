@@ -420,7 +420,7 @@ describe('L15 · Sinkronisasi Rekam Medis, Hapus Kunjungan Jujur, ICD-10 Primer,
     const diagLabel = screen.getByText(/Diagnosa \(A\)/i);
     const diagInput = diagLabel.parentElement.querySelector('input');
     const terapiLabel = screen.getByText(/Terapi\/Tindakan \(P\)/i);
-    const terapiInput = terapiLabel.parentElement.querySelector('input');
+    const terapiInput = terapiLabel.parentElement.querySelector('textarea');
     fireEvent.change(diagInput, { target: { value: 'Karies dentin' } });
     fireEvent.change(terapiInput, { target: { value: 'Tambal komposit' } });
 
@@ -490,7 +490,7 @@ describe('L15 · Sinkronisasi Rekam Medis, Hapus Kunjungan Jujur, ICD-10 Primer,
 
     // Isi Terapi (P) pada kunjungan baru (terakhir)
     const terapiLabels = screen.getAllByText(/Terapi\/Tindakan \(P\)/i);
-    const newTerapiInput = terapiLabels[terapiLabels.length - 1].parentElement.querySelector('input');
+    const newTerapiInput = terapiLabels[terapiLabels.length - 1].parentElement.querySelector('textarea');
     fireEvent.change(newTerapiInput, { target: { value: 'Tambal komposit' } });
 
     // "Pilih Tindakan" menutup peringatan, menggulir ke pemilih tindakan, dan TIDAK menyimpan.
@@ -742,7 +742,7 @@ describe('L15 · Sinkronisasi Rekam Medis, Hapus Kunjungan Jujur, ICD-10 Primer,
     fireEvent.change(o, { target: { value: 'Kalkulus semua regio' } });
     expect(screen.getByLabelText('Pemeriksaan (O)').value).toBe('Kalkulus semua regio');
 
-    const kolomP = () => screen.getByText(/Terapi\/Tindakan \(P\)/).parentElement.querySelector('input');
+    const kolomP = () => screen.getByText(/Terapi\/Tindakan \(P\)/).parentElement.querySelector('textarea');
     const pilih = async (nama) => {
       const cari = container.querySelector('#cari-tindakan');
       fireEvent.focus(cari);

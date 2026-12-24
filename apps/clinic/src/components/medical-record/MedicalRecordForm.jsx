@@ -2681,11 +2681,11 @@ const MedicalRecordForm = () => {
                             <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1.5">
                               Terapi/Tindakan (P) <span className="text-rose-500">*</span>
                             </label>
-                            <input 
-                              type="text" 
+                            <textarea
+                              rows={2}
                               value={visit.terapi || ''} 
                               onChange={e => updateVisit(visit.id, 'terapi', e.target.value)} 
-                              className={`glass-input w-full px-3 py-2 rounded-lg text-sm ${validationErrors.visits?.[visit.id]?.terapi ? 'border-rose-500 ring-rose-500 focus:border-rose-500 focus:ring-rose-500 border-2' : ''}`}
+                              className={`glass-input w-full px-3 py-2 rounded-lg text-sm resize-y ${validationErrors.visits?.[visit.id]?.terapi ? 'border-rose-500 ring-rose-500 focus:border-rose-500 focus:ring-rose-500 border-2' : ''}`}
                               disabled={visit.is_locked || saving}
                             />
                             {validationErrors.visits?.[visit.id]?.terapi && (

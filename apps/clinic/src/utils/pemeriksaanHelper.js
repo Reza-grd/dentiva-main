@@ -752,8 +752,9 @@ export function cariKunjunganKerja(visits = [], { hariIni = getTanggalHariIniWIB
   }, null);
 }
 
-/** Buang baris kerangka templat yang belum dilengkapi dokter, mis. "Tekanan darah: …", supaya tidak masuk rekam medis. */
-export const tanpaTitikKosong = (teks) => String(teks || '').split('\n').filter((b) => !/:\s*(…|\.{3})\s*$/.test(b)).join('\n').trim();
+/** Buang baris kerangka templat yang belum dilengkapi dokter, mis. "Tekanan darah: …", supaya tidak masuk rekam medis.
+ *  Hanya baris yang isinya satu label kosong; baris yang sudah berisi tulisan lain dibiarkan utuh. */
+export const tanpaTitikKosong = (teks) => String(teks || '').split('\n').filter((b) => !/^[^:…]*:\s*(…|\.{3})\s*$/.test(b)).join('\n').trim();
 
 /** Kunjungan siap simpan. Hanya kunjungan baru atau yang diubah; kunjungan lama tidak disentuh. */
 export function tanpaKerangkaKosong(v) {
