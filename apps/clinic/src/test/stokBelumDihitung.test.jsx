@@ -17,7 +17,6 @@ vi.mock('../services/supabase', () => {
   const supabase = { from: kueri, rpc: (nama, a) => { db.rpc.push([nama, a]); return Promise.resolve({ data: true, error: null }); }, auth: { getUser: () => Promise.resolve({ data: {} }) }, functions: { invoke: vi.fn() } };
   return { supabase, default: supabase };
 });
-vi.mock('../services/supabase.js', async () => import('../services/supabase'));
 vi.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ userProfile: { id: 'u' } }) }));
 vi.mock('../components/common/ToastNotification', () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn() }) }));
 

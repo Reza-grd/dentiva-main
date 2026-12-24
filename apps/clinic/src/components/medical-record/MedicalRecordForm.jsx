@@ -2562,7 +2562,7 @@ const MedicalRecordForm = () => {
                         )}
                         {templatDipakai && !isTreatmentLocked && !visit.is_locked && (
                           <p className="-mt-2 mb-4 text-xs text-gray-600 dark:text-gray-400">
-                            Templat "{templatDipakai.treatment_type}" bawaan Dentiva, periksa dulu.{' '}
+                            Templat &quot;{templatDipakai.treatment_type}&quot; bawaan Dentiva, periksa dulu.{' '}
                             <button type="button" onClick={tandaiTemplatDitinjau} className="font-semibold text-[var(--color-accent)] hover:underline">Tandai sudah ditinjau</button>
                           </p>
                         )}

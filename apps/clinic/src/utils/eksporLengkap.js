@@ -1,5 +1,6 @@
 import * as XLSX from 'xlsx';
 import { daftarBulan, formatTanggal, tanggalWib } from './periodeEkspor';
+import { stokBelumDihitung } from './stokBahan';
 
 /**
  * "Ekspor Lengkap Klinik": menyusun satu workbook Excel dengan sheet yang SELALU sama urutan & judul kolomnya
