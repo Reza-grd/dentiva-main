@@ -99,4 +99,17 @@ describe('SignaturePad (B2-1)', () => {
       dataUrl: 'data:image/png;base64,iVBORw0KGgo=',
     });
   });
+
+  it('goresan yang baru dibuat tidak dihapus: kanvas tidak dikosongkan lagi setelah pena diangkat', () => {
+    render(<SignaturePad label="Tanda Tangan Pasien" />);
+    const canvas = screen.getByLabelText('Tanda Tangan Pasien');
+    mockCtx.fillRect.mockClear();
+
+    fireEvent.pointerDown(canvas, { clientX: 20, clientY: 20, pointerId: 1 });
+    fireEvent.pointerMove(canvas, { clientX: 80, clientY: 60, pointerId: 1 });
+    fireEvent.pointerUp(canvas, { clientX: 80, clientY: 60, pointerId: 1 });
+
+    expect(screen.getByText('Tanda tangan tercatat.')).toBeInTheDocument();
+    expect(mockCtx.fillRect).not.toHaveBeenCalled();
+  });
 });
