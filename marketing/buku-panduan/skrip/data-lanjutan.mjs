@@ -94,7 +94,7 @@ export function jawabLanjutan(db, { rpc, a, masuk, omzet, estimasi }) {
   if (rpc === "get_booking_page") return { ok: true, clinic: { name: "Klinik Gigi Senyum Sehat", phone: "081200000090", address: "Jl. Contoh Riau No. 18", city: "Bandung" }, today: HARI_INI, doctors: dokterBooking(["2026-12-17 09:00", "2026-12-17 10:30"]) };
   if (rpc === "submit_booking_request") return { ok: true, reference_code: "BK-CTH9", code: "BK-CTH9" };
   if (rpc === "get_queue_display") return { ok: true, clinic_name: "Klinik Gigi Senyum Sehat", date: HARI_INI, hours: { open: "08:00", close: "16:00" }, visits: [[1, "B. S.", "08:30", "completed"], [2, "S. R.", "10:00", "ongoing"], [3, "D. A.", "11:00", "waiting"], [4, "R. P.", "13:00", "waiting"], [5, "H. G.", "14:00", "waiting"]].map(([no, i, t, s]) => ({ no, initials: i, doctor: "drg. Andi Wijaya", time: t, status: s, kid: false })) };
-  if (rpc === "create_queue_display_link") return { token: "contohtautanlayarantrean0123456789abcd" };
+  if (rpc === "create_queue_display_link") return { token: "contohcontohcontohcontohcontohcontohco" };
   if (rpc === "kode_klinik_saya") return "KGSS";
   if (rpc === "ai_status") return { paket: "Pro", tersedia_di_paket: true, aktif: true, kuota_bulanan: 300, terpakai_bulan_ini: 42 };
   if (rpc === "ai_staff_chat_status") return { peran: masuk, aktif: true, tersedia_di_paket: true, kuota_bulanan: 300, terpakai_bulan_ini: 42, batas_harian: 30, terpakai_hari_ini: 3 };

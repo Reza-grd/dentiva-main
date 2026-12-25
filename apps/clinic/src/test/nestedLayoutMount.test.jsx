@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Link, Outlet, useLocation } from 'react-router-dom';
 
 const authState = vi.hoisted(() => ({
@@ -96,7 +96,7 @@ describe('Nested MainLayout route (tanpa full-shell teardown)', () => {
     );
 
     expect(await screen.findByTestId('page-admin')).toBeInTheDocument();
-    expect(layoutStats.mounts).toBe(1);
+    await waitFor(() => expect(layoutStats.mounts).toBe(1));
     expect(layoutStats.unmounts).toBe(0);
 
     fireEvent.click(screen.getByRole('link', { name: 'Ke Laporan' }));
@@ -120,7 +120,7 @@ describe('Nested MainLayout route (tanpa full-shell teardown)', () => {
     );
 
     expect(await screen.findByTestId('page-dokter')).toBeInTheDocument();
-    expect(layoutStats.mounts).toBe(1);
+    await waitFor(() => expect(layoutStats.mounts).toBe(1));
 
     fireEvent.click(screen.getByRole('link', { name: 'Ke Laporan' }));
     expect(await screen.findByText('Akses Ditolak')).toBeInTheDocument();

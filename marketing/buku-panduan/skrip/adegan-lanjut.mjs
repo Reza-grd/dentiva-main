@@ -97,7 +97,7 @@ export async function lanjutan({ sesi, ambil, bagian, dialog, tombol, jeda, kunj
     await ambil("r-antrean", { isi: isi(), penanda: [[tombol("Buat tautan"), "pojok"], [m().getByRole("button", { name: /Salin/ }).first(), "kiri", 6], [m().getByText("Cabut").last(), "atas"]] });
   });
   await sesi("p-antrean", { role: null, lebar: 1160, tinggi: 660 }, async () => {
-    await p().goto("http://127.0.0.1:4173/antrean/contohtautanlayarantrean0123456789abcd"); await jeda(14000);
+    await p().goto("http://127.0.0.1:4173/antrean/contohcontohcontohcontohcontohcontohco"); await jeda(14000);
     await ambil("p-antrean", {});
   });
   await sesi("r-kasir-buka", { ...R, tinggi: 900, db: (() => { const d = buatDb(); d.cashier_shifts.shift(); return d; })() }, async () => {
