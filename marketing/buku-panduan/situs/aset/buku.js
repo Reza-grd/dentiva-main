@@ -79,6 +79,10 @@
     document.addEventListener("click", function (e) { if (!c.contains(e.target)) tutup(); });
   });
 
+  /* Halaman pembuka: di ponsel daftar topik tiap bab dilipat */
+  if (innerWidth <= 760) $$(".bab details").forEach(function (x) { x.open = false; });
+  addEventListener("resize", function () { if (innerWidth > 760) $$(".bab details").forEach(function (x) { x.open = true; }); });
+
   /* Navigasi topik */
   var m = document.querySelector(".menu"), s = document.querySelector(".sisi");
   if (s) {

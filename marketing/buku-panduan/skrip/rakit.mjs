@@ -4,7 +4,8 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { SEMUA } from "../sumber/semua-bab.mjs";
 import { KARTU, kartu } from "../sumber/lampiran.mjs";
-import { DAFTAR } from "../sumber/daftar-isi.mjs";
+import { DAFTAR, PERAN } from "../sumber/daftar-isi.mjs";
+import { sampul } from "../sumber/sampul.mjs";
 const B = dirname(dirname(fileURLToPath(import.meta.url))), S = join(B, "situs");
 const PDF = "Buku-Panduan-Dentiva.pdf";
 const baca = (f) => readFileSync(join(B, "sumber", f), "utf8");
@@ -26,17 +27,21 @@ writeFileSync(join(S, "aset/indeks.js"), "window.INDEKS=" + JSON.stringify(SEMUA
 const merek = (h = "index.html") => `<a class="merek" href="${h}"><img src="aset/logo.svg" alt="" width="36" height="36"><span>Dentiva</span></a>`;
 const cari = (id) => `<div class="cari" role="search"><input type="search" id="${id}" autocomplete="off" aria-label="Cari di buku panduan" placeholder="Cari, misalnya resep"><ul hidden></ul></div>`;
 const kepala = (j, d, css = "") => `<!DOCTYPE html>
-<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${j}</title><meta name="description" content="${d}"><meta name="theme-color" content="#0F2842"><link rel="icon" href="aset/logo.svg"><link rel="stylesheet" href="aset/buku.css">${css}</head>`;
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${j}</title><meta name="description" content="${d}"><meta name="theme-color" content="#F4F6FA"><link rel="icon" href="aset/logo.svg"><link rel="stylesheet" href="aset/buku.css">${css}</head>`;
 const naskah = `<script src="aset/indeks.js"></script><script src="aset/buku.js"></script>`;
 const LEAD = "Cara memakai Dentiva sehari-hari, untuk dokter gigi, resepsionis, dan manajer klinik.";
 const DATA = "Nama, nomor, dan angka pada gambar adalah data contoh. Buku ini menjelaskan cara memakai aplikasi, bukan saran pengobatan.";
 
-writeFileSync(join(S, "index.html"), `${kepala("Buku Panduan Dentiva", LEAD)}<body><a class="lewati" href="#daftar">Langsung ke daftar isi</a>
-<header class="sampul"><div class="wrap"><div class="s-atas">${merek()}</div><div class="s-isi"><div><h1>Buku Panduan Dentiva</h1><p class="lead">${LEAD}</p><div class="s-aksi"><a class="tombol emas" href="#daftar">Lihat daftar isi</a><a class="tombol garis" href="${PDF}">Versi cetak (PDF)</a></div>${cari("c1")}<p class="s-info">Mulai dari bab untuk peran Anda: <a href="bab-4.html">resepsionis</a>, <a href="bab-5.html">dokter</a>, atau <a href="bab-6.html">manajer</a>.</p></div><div class="s-gambar"><img src="aset/eira-wave.webp" width="968" height="1180" alt="Eira, asisten Dentiva, melambaikan tangan"></div></div></div></header>
-<main class="wrap daftar" id="daftar"><h2>Daftar isi</h2>
-${DAFTAR.map(([n, j, d, u]) => { const b = SEMUA.find((x) => x.no === n); const no = `<span class="n"${n === "L" ? ' aria-hidden="true"' : ""}>${n === "L" ? "" : n}</span>`;
-  return b ? `<section class="bab siap">${no}<div><h3><a href="${b.berkas}">${j}</a></h3><p>${d}</p></div><span class="st">${u}</span><ul class="topiknya">${b.topik.map((x) => `<li><a href="${b.berkas}#${x.id}"><span>${x.no}</span>${x.judul}</a></li>`).join("")}</ul></section>`
-    : `<section class="bab">${no}<div><h3>${j}</h3><p>${d}</p></div><span class="st">${u}<br>Segera hadir</span></section>`; }).join("\n")}
+const ke = (t) => { const [id, tulis] = [t].flat(), b = RUMAH[id], x = b.topik.find((y) => y.id === id); return `<li><a href="${b.berkas}#${id}">${tulis || x.judul}</a></li>`; };
+writeFileSync(join(S, "index.html"), `${kepala("Buku Panduan Dentiva", LEAD)}<body class="muka"><a class="lewati" href="#daftar">Langsung ke daftar isi</a>
+<header class="m-atas wrap">${merek()}<nav aria-label="Utama"><a href="#daftar">Daftar isi</a><a href="${PDF}">Unduh PDF</a><a class="m-app" href="https://app.dentiva.id">Buka aplikasi</a></nav></header>
+<main><section class="m-buka wrap"><div class="m-teks"><h1>Dari pasien datang <em>sampai kasir tutup.</em></h1><p class="lead">Buku panduan Dentiva untuk resepsionis, dokter gigi, dan manajer klinik. Setiap langkah disertai gambar layarnya.</p>${cari("c1")}<p class="m-pdf">Lebih suka kertas? <a href="${PDF}">Unduh PDF siap cetak</a></p></div>
+<a class="m-buku" href="#daftar" aria-label="Buka daftar isi"><span class="buku"><span class="j-balik"></span>${sampul()}<span class="punggung"></span></span></a></section>
+<section class="m-peran" aria-labelledby="h-peran"><div class="wrap"><h2 id="h-peran">Mulai dari pekerjaan Anda</h2><div class="peran3">${PERAN.map((p) => { const b = SEMUA.find((x) => x.no === p.bab); return `<div><span class="p-ikon" aria-hidden="true"><svg viewBox="0 0 24 24">${p.ikon}</svg></span><h3>${p.nama}</h3><p>${p.ket}</p><ul>${p.topik.map(ke).join("")}</ul><p class="p-kaki"><a class="p-semua" href="${b.berkas}">Buka bab ${b.no}</a><a href="${PDFK({ peran: p.nama })}">Kartu ringkas</a></p></div>`; }).join("")}</div></div></section>
+<section class="wrap daftar" id="daftar"><h2>Daftar isi</h2>
+${DAFTAR.map(([n, j, d, u]) => { const b = SEMUA.find((x) => x.no === n); return `<article class="bab"><p class="n"${n === "L" ? ' aria-hidden="true"' : ""}>${n === "L" ? "" : n}</p><div class="b-kepala"><h3><a href="${b.berkas}">${j}</a></h3><p>${d}</p>${u === "Semua" ? "" : `<p class="st">Untuk ${u.toLowerCase().replace(", ", " dan ")}</p>`}</div><details open><summary>${b.topik.length} topik</summary><ul class="topiknya">${b.topik.map((x) => `<li><a href="${b.berkas}#${x.id}"><span>${x.no}</span>${x.judul}</a></li>`).join("")}</ul></details></article>`; }).join("\n")}
+</section>
+<section class="wrap m-bantu"><img src="aset/eira-point.webp" alt="Eira, asisten Dentiva" loading="lazy"><div><h2>Belum ketemu jawabannya?</h2><p>Tanya Eira langsung di aplikasi, atau lihat <a href="bab-10.html">Bila ada kendala</a> untuk masalah yang paling sering terjadi.</p></div></section>
 </main><footer class="wrap kaki">${DATA}<br>Disusun dari versi aplikasi Desember 2026.</footer>${naskah}</body></html>`);
 
 const isiBab = (b) => `<header class="buka"><p class="bno">${b.no === "L" ? "" : b.sebut}</p><h1>${b.judul}</h1><p class="lead">${b.lead}</p></header>
@@ -57,7 +62,7 @@ const cetakCss = `<style>${baca("cetak.css")}</style>`;
 export function naskahCetak(hal = {}) {
   const daftar = DAFTAR.map(([n, j]) => { const b = SEMUA.find((x) => x.no === n); return `<div class="b${b ? " siap" : ""}"><b>${n === "L" ? "" : n}</b><span>${j}</span><em>${b ? hal["bab-" + n] || "" : "Segera hadir"}</em></div>` + (b ? b.topik.map((x) => `<a href="#${x.id}"><span>${x.no}</span>${x.judul}<i></i>${hal[x.id] || ""}</a>`).join("") : ""); }).join("");
   const isi = SEMUA.map((b) => `<div class="babc" id="bab-${b.no}">${arah(isiBab(b), (id) => "#" + id)}</div>`).join("\n");
-  return `${kepala("Buku Panduan Dentiva", LEAD, cetakCss)}<body><section class="p-sampul">${merek("#")}<h1>Buku Panduan Dentiva</h1><p class="lead">${LEAD}</p><img class="maskot" src="aset/eira-wave.webp" alt="Eira, asisten Dentiva"><p class="versi">Desember 2026</p></section>
+  return `${kepala("Buku Panduan Dentiva", LEAD, cetakCss)}<body><section class="p-sampul">${sampul("Buku panduan pengguna Dentiva, edisi 2026")}</section>
 <section class="p-daftar"><h2>Daftar isi</h2>${daftar}<p class="catat">${DATA} Tampilan di klinik Anda bisa sedikit berbeda setelah aplikasi diperbarui.${SEMUA.map((b) => `<a class="titik" href="#bab-${b.no}"></a>`).join("")}</p></section><main class="isi">${isi.replaceAll(' loading="lazy"', "").replace(/src="aset\/layar\/([\w-]+)\.webp"/g, 'src="../_mentah/jpg/$1.jpg"')}</main></body></html>`;
 }
 export const naskahKartu = (k) => `${kepala(`Kartu ringkas ${k.peran}, Dentiva`, LEAD, cetakCss)}<body><main class="isi">${kartu(k)}</main></body></html>`;

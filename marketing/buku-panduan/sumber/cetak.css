@@ -2,10 +2,7 @@
 @page sampul{margin:0;@bottom-left{content:none}@bottom-right{content:none}}
 html{print-color-adjust:exact;-webkit-print-color-adjust:exact}
 body{background:#fff;font-size:10.5pt;line-height:1.5}
-.p-sampul{page:sampul;width:210mm;height:296.5mm;background:var(--deep);color:var(--on-deep);padding:26mm 24mm;display:flex;flex-direction:column;overflow:hidden}
-.p-sampul .merek{font-size:20pt}.p-sampul .merek img{width:13mm;height:13mm}
-.p-sampul h1{font-size:50pt;margin-top:34mm}.p-sampul .lead{font-size:14pt;color:var(--on-deep-soft);max-width:110mm;margin-top:8mm}
-.p-sampul .maskot{width:72mm;margin:auto 0 0 auto}.p-sampul .versi{color:var(--on-deep-soft);font-size:10pt;margin-top:-10mm}
+.p-sampul{page:sampul;width:210mm;height:296.9mm;overflow:hidden;background:#F4F6FA}.p-sampul .jilid{display:block;width:210mm;height:297.1mm;max-width:none}
 .p-daftar{break-before:page;break-after:page}.p-daftar h2{font-size:28pt;margin-bottom:7mm}
 .p-daftar .b{display:flex;gap:4mm;padding:2.1mm 0;border-top:1px solid var(--line);align-items:baseline}.p-daftar .b>b{width:9mm;font:400 14pt/1 var(--display);color:var(--ink-soft)}.p-daftar .b em{margin-left:auto;font-style:normal;color:var(--ink-soft);white-space:nowrap}
 .p-daftar .b.siap>b,.p-daftar .b.siap em{color:var(--gold)}.p-daftar .b.siap{font-weight:700}
